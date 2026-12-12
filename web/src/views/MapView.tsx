@@ -1,92 +1,73 @@
-import { Zoom } from "@visx/zoom";
 import clsx from "clsx/lite";
 import { Map as MapIcon, Search } from "lucide-react";
 import { useState } from "react";
 import { asArray, statusCategory, type MapReport } from "../../../src/shared/types.ts";
 import { pretty, type Latest, type Options } from "../api.ts";
-import { Button, Empty, ErrorText, Field, Input, Legend, PageHeader, Panel, Responsive, Select, Stat, STATUS, SvgIcon, Updated, useQuery } from "../components.tsx";
+import { Button, Empty, ErrorText, Field, Input, Legend, MapCanvas, PageHeader, Panel, Responsive, Select, Stat, STATUS, SvgIcon, Updated, useQuery } from "../components.tsx";
 
 type Props = { latest: Latest["map"]; options: Options | null };
-
-const HEIGHT = 640;
 
 function AreaMap({ report, width, coverage }: { report: MapReport; width: number; coverage: boolean }) {
   const machines = asArray(report.machines);
   const belts = asArray(report.belts);
   const roboports = coverage ? asArray(report.roboports) : [];
-  // Fit the search circle into the view; one world tile becomes `scale` pixels.
-  const scale = Math.min(width, HEIGHT) / (report.radius * 2);
-  const toX = (x: number) => (x - report.center.x) * scale + width / 2;
-  const toY = (y: number) => (y - report.center.y) * scale + HEIGHT / 2;
 
   return (
-    <Zoom<SVGSVGElement> width={width} height={HEIGHT} scaleXMin={0.5} scaleXMax={12} scaleYMin={0.5} scaleYMax={12}>
-      {(zoom) => (
-        <svg
-          width={width}
-          height={HEIGHT}
-          ref={zoom.containerRef}
-          className={clsx("touch-none rounded-sm bg-neutral-950 shadow-inner shadow-black", zoom.isDragging ? "cursor-grabbing" : "cursor-grab")}
-          onPointerDown={zoom.dragStart}
-          onPointerMove={zoom.dragMove}
-          onPointerUp={zoom.dragEnd}
-          onPointerLeave={zoom.dragEnd}
-          onDoubleClick={zoom.reset}
-        >
-          <g transform={zoom.toString()}>
-            {/* Group opacity composites each layer once, so overlapping squares merge into a flat union. */}
-            <g className="pointer-events-none opacity-10">
-              {roboports.map((port, i) => (
-                <rect
-                  key={i}
-                  x={toX(port.x - port.construction_radius)}
-                  y={toY(port.y - port.construction_radius)}
-                  width={port.construction_radius * 2 * scale}
-                  height={port.construction_radius * 2 * scale}
-                  className="fill-sky-400"
-                />
-              ))}
-            </g>
-            <g className="pointer-events-none opacity-20">
-              {roboports.map((port, i) => (
-                <rect
-                  key={i}
-                  x={toX(port.x - port.logistic_radius)}
-                  y={toY(port.y - port.logistic_radius)}
-                  width={port.logistic_radius * 2 * scale}
-                  height={port.logistic_radius * 2 * scale}
-                  className="fill-amber-400"
-                />
-              ))}
-            </g>
-            {belts.map((belt, i) => (
-              <rect key={i} x={toX(belt.x - 0.5)} y={toY(belt.y - 0.5)} width={scale} height={scale} className="fill-neutral-800" />
+    <MapCanvas center={report.center} radius={report.radius} width={width}>
+      {({ toX, toY, scale }) => (
+        <>
+          {/* Group opacity composites each layer once, so overlapping squares merge into a flat union. */}
+          <g className="pointer-events-none opacity-10">
+            {roboports.map((port, i) => (
+              <rect
+                key={i}
+                x={toX(port.x - port.construction_radius)}
+                y={toY(port.y - port.construction_radius)}
+                width={port.construction_radius * 2 * scale}
+                height={port.construction_radius * 2 * scale}
+                className="fill-sky-400"
+              />
             ))}
-            {machines.map((machine) => {
-              const size = Math.min(machine.w, machine.h) * scale;
-              return (
-                <g key={machine.ref}>
-                  <rect
-                    x={toX(machine.x)}
-                    y={toY(machine.y)}
-                    width={machine.w * scale}
-                    height={machine.h * scale}
-                    rx={1}
-                    className={clsx(machine.status === "beacon" ? "fill-neutral-700" : STATUS[statusCategory(machine.status)].fill, "stroke-neutral-950")}
-                    fillOpacity={0.85}
-                  >
-                    <title>{`${pretty(machine.name)}${machine.recipe ? ` (${pretty(machine.recipe)})` : ""}\n${machine.status.replaceAll("_", " ")}\n${machine.ref}`}</title>
-                  </rect>
-                  {machine.recipe && size >= 12 && (
-                    <SvgIcon name={machine.recipe} x={toX(machine.x + machine.w / 2)} y={toY(machine.y + machine.h / 2)} size={size * 0.7} />
-                  )}
-                </g>
-              );
-            })}
           </g>
-        </svg>
+          <g className="pointer-events-none opacity-20">
+            {roboports.map((port, i) => (
+              <rect
+                key={i}
+                x={toX(port.x - port.logistic_radius)}
+                y={toY(port.y - port.logistic_radius)}
+                width={port.logistic_radius * 2 * scale}
+                height={port.logistic_radius * 2 * scale}
+                className="fill-amber-400"
+              />
+            ))}
+          </g>
+          {belts.map((belt, i) => (
+            <rect key={i} x={toX(belt.x - 0.5)} y={toY(belt.y - 0.5)} width={scale} height={scale} className="fill-neutral-800" />
+          ))}
+          {machines.map((machine) => {
+            const size = Math.min(machine.w, machine.h) * scale;
+            return (
+              <g key={machine.ref}>
+                <rect
+                  x={toX(machine.x)}
+                  y={toY(machine.y)}
+                  width={machine.w * scale}
+                  height={machine.h * scale}
+                  rx={1}
+                  className={clsx(machine.status === "beacon" ? "fill-neutral-700" : STATUS[statusCategory(machine.status)].fill, "stroke-neutral-950")}
+                  fillOpacity={0.85}
+                >
+                  <title>{`${pretty(machine.name)}${machine.recipe ? ` (${pretty(machine.recipe)})` : ""}\n${machine.status.replaceAll("_", " ")}\n${machine.ref}`}</title>
+                </rect>
+                {machine.recipe && size >= 12 && (
+                  <SvgIcon name={machine.recipe} x={toX(machine.x + machine.w / 2)} y={toY(machine.y + machine.h / 2)} size={size * 0.7} />
+                )}
+              </g>
+            );
+          })}
+        </>
       )}
-    </Zoom>
+    </MapCanvas>
   );
 }
 

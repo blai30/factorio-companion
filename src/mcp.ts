@@ -28,8 +28,10 @@ Typical workflow:
    on a rocket delivery, thrusters out of fuel, turrets without ammo, full hub).
 8. Trains: get_trains lists stuck trains (no path, destination full, no schedule), trains waiting at signals, and per
    station the train limit vs trains assigned, heading there, and queued. Pass station or train for detail.
+9. Belts: get_belt_flow measures belts in an area: each lane's fill and actual items/s against capacity, and whether
+   it's backed up (the problem is downstream), at capacity (the belt is the limit), flowing, sparse, or imbalanced.
 
-Visual dashboard: results of calculate_ratios, find_machines, inspect_circuit_network, get_logistics, get_space_platforms, get_trains and show_area_map are
+Visual dashboard: results of calculate_ratios, find_machines, inspect_circuit_network, get_logistics, get_space_platforms, get_trains, get_belt_flow and show_area_map are
 also drawn in a local web dashboard (production flow diagram, machine status heatmap, circuit graph). Call
 open_dashboard to get its URL and share it with the user when a picture would help.
 Positions are shown as [gps=x,y,surface] strings which the user can paste into Factorio chat to ping the spot.
@@ -221,18 +223,7 @@ circuit signals/machine states and watch behavior over time. Only affects the pr
 to the saved state.`,
       inputSchema: { ticks: z.number().int().default(60).describe("Game ticks to simulate (60 = 1 second, max 36000).") },
     },
-    ({ ticks }) =>
-      wrap(async () => {
-        if (backend.mode !== "snapshot") throw new UserError("advance_ticks is only available in snapshot mode (it would change the live game).");
-        const start = (await service.call("advance", { ticks })) as { started_at_tick: number; ticks: number };
-        const deadline = Date.now() + 120_000;
-        while (Date.now() < deadline) {
-          const now = (await backend.runBody("out(game.tick)")) as { value: number };
-          if (now.value >= start.started_at_tick + start.ticks) return { tick: now.value, advanced: now.value - start.started_at_tick };
-          await new Promise((r) => setTimeout(r, 50));
-        }
-        throw new UserError("Simulation did not advance in time.");
-      }),
+    ({ ticks }) => wrap(() => service.advanceTicks(ticks)),
   );
 
   server.registerTool(
@@ -302,6 +293,30 @@ train has waited, so long signal waits aren't flagged. Also shown in the dashboa
       },
     },
     (args) => wrap(() => service.trains(args)),
+  );
+
+  server.registerTool(
+    "get_belt_flow",
+    {
+      description: `Belt throughput in an area. Groups belts into runs (connected belts, split at splitters, merges, side-loads
+and speed changes) and measures each lane's fill and actual items/s against capacity by following item movement over
+several sample pairs spread out in time. Lane states: backed_up (not moving and at least 25% full: the problem is downstream), at_capacity (the
+belt itself is the limit), flowing, sparse (under 25% full), empty. States judge belt slots, so a full belt of single
+items moving at speed is at_capacity even though items/s is below the stacked capacity. imbalance flags lanes whose flow or fill differ by more than 50%.
+Also splitter input/output flow per belt. Capacity uses the belt stack size from research. Snapshot mode advances the
+private copy about 11 ticks per sample (56 at the default 6; other tools see it that much later until the next save
+reloads); live mode samples in real time without changing anything. Also shown in the dashboard.`,
+      inputSchema: {
+        surface,
+        position,
+        radius: z.number().positive().optional().describe("Radius in tiles around the position/tag (default 16, max 48)."),
+        tag,
+        item: z.string().optional().describe("Only runs carrying this item."),
+        samples: z.number().int().min(1).max(20).default(6).describe("Sample pairs to average (more is steadier but slower)."),
+        player,
+      },
+    },
+    (args) => wrap(() => service.beltFlow(args)),
   );
 
   server.registerTool(
@@ -472,12 +487,12 @@ machines needed for a target, and power. Handy for 'is it better to use prod mod
     "open_dashboard",
     {
       description: `Get the URL of the local visual dashboard (save overview, production flow diagrams, machine status heatmaps,
-logistic networks, space platforms, trains, circuit network graphs, ratio calculator). Share it with the user when a visual would help; it updates live as you call tools.`,
+logistic networks, space platforms, trains, belt flow, circuit network graphs, ratio calculator). Share it with the user when a visual would help; it updates live as you call tools.`,
     },
     () =>
       wrap(async () => {
         if (!dashboard) throw new UserError("The dashboard is disabled (FACTORIO_AGENT_DASHBOARD=0).");
-        return { url: dashboard.url, views: ["#/overview", "#/statistics", "#/ratios", "#/machines", "#/logistics", "#/platforms", "#/trains", "#/map", "#/circuits"] };
+        return { url: dashboard.url, views: ["#/overview", "#/statistics", "#/ratios", "#/machines", "#/logistics", "#/platforms", "#/trains", "#/belts", "#/map", "#/circuits"] };
       }),
   );
 

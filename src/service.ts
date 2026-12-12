@@ -1,5 +1,6 @@
 // Game operations shared by the MCP tools and the dashboard API.
 import { createBackend, GameError, listSaves, SnapshotBackend, type Backend } from "./backend.ts";
+import { buildBeltReport, type RawLayout, type RawSample, type SamplePair } from "./belts.ts";
 import { Calculator, CalcError, type FactorySetup, type GameData, type SolveOptions } from "./calc.ts";
 import { savesDir, type Settings } from "./config.ts";
 import { buildLogisticsReport, type RawLogisticsReport } from "./logistics.ts";
@@ -7,6 +8,7 @@ import { buildPlatformsReport, type RawPlatformsReport } from "./platforms.ts";
 import { buildTrainsReport, type RawTrainsReport } from "./trains.ts";
 import {
   asArray,
+  type BeltReport,
   type CircuitReport,
   type GameStatus,
   type LogisticsReport,
@@ -43,6 +45,7 @@ export type Latest = {
   logistics?: { request: Record<string, unknown>; result: LogisticsReport; at: number };
   platforms?: { request: Record<string, unknown>; result: PlatformsReport; at: number };
   trains?: { request: Record<string, unknown>; result: TrainsReport; at: number };
+  belts?: { request: Record<string, unknown>; result: BeltReport; at: number };
 }
 
 const clean = (args: Record<string, unknown>) =>
@@ -83,6 +86,19 @@ export class GameService {
       if (err instanceof GameError) throw new UserError(err.message);
       throw err;
     }
+  }
+
+  /** Snapshot mode: runs the copy forward and waits until it has advanced. */
+  async advanceTicks(ticks: number, speed?: number) {
+    if (this.backend.mode !== "snapshot") throw new UserError("advance_ticks is only available in snapshot mode (it would change the live game).");
+    const start = (await this.call("advance", { ticks, speed })) as unknown as { started_at_tick: number; ticks: number };
+    const deadline = Date.now() + 120_000;
+    while (Date.now() < deadline) {
+      const now = (await this.backend.runBody("out(game.tick)")) as { value: number };
+      if (now.value >= start.started_at_tick + start.ticks) return { tick: now.value, advanced: now.value - start.started_at_tick };
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    throw new UserError("Simulation did not advance in time.");
   }
 
   async getGameData(): Promise<GameData> {
@@ -141,6 +157,50 @@ export class GameService {
     const report = buildTrainsReport(raw as unknown as RawTrainsReport);
     this.remember("trains", { request: args, result: report, at: Date.now() });
     return { ...report, _source: raw._source };
+  }
+
+  /** Samples belt lanes in pairs one tick apart, spread out so inserter bursts average out, and measures flow. */
+  async beltFlow(args: Record<string, unknown>) {
+    const requested = Math.round(Number(args.samples));
+    const samples = Number.isFinite(requested) ? Math.max(1, Math.min(20, requested)) : 6;
+    const live = this.backend.mode === "live";
+    const layout = (await this.call("belts", { ...args, phase: "layout" })) as unknown as RawLayout & { _source?: unknown };
+    // Sample the layout's resolved area so a moving player can't shift it.
+    const sample = async () =>
+      (await this.call("belts", { ...args, surface: layout.surface, position: layout.center, radius: layout.radius, tag: undefined, phase: "sample" })) as unknown as RawSample;
+    const hasLanes = Array.isArray(layout.lanes) && layout.lanes.length > 0;
+    const pairs: SamplePair[] = [];
+    let ticksAdvanced = 0;
+    if (hasLanes) {
+      try {
+        for (let i = 0; i < samples; i++) {
+          const before = await sample();
+          if (live) {
+            await new Promise((resolve) => setTimeout(resolve, 50));
+          } else {
+            ticksAdvanced += (await this.advanceTicks(1, 10)).advanced;
+          }
+          const after = await sample();
+          // Live mode can read the same tick twice (paused game), which carries no movement.
+          if (after.tick !== before.tick) pairs.push([before, after]);
+          if (i < samples - 1) {
+            if (live) await new Promise((resolve) => setTimeout(resolve, 150));
+            else ticksAdvanced += (await this.advanceTicks(10, 10)).advanced;
+          }
+        }
+      } finally {
+        if (!live) {
+          try {
+            await this.backend.runBody("game.speed = 1 out(game.speed)");
+          } catch {
+            // A failing reset must not replace the original error.
+          }
+        }
+      }
+    }
+    const report = buildBeltReport(layout, pairs, { ...(typeof args.item === "string" ? { item: args.item } : {}), ticksAdvanced, measured: !hasLanes || pairs.length > 0 });
+    this.remember("belts", { request: args, result: report, at: Date.now() });
+    return { ...report, _source: layout._source };
   }
 
   /** Save metadata, research, surfaces, power and the biggest production flows, for the dashboard's overview page. */

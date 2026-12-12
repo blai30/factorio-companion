@@ -1,8 +1,9 @@
 import clsx from "clsx/lite";
-import { Bot, Cable, ChartLine, Factory, Gauge, LayoutDashboard, Map as MapIcon, Rocket, TrainFront, Workflow } from "lucide-react";
+import { Bot, Cable, ChartLine, ChevronsRight, Factory, Gauge, LayoutDashboard, Map as MapIcon, Rocket, TrainFront, Workflow } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { SourceInfo } from "../../src/shared/types.ts";
 import { api, useLatest, useOptions } from "./api.ts";
+import { BeltsView } from "./views/BeltsView.tsx";
 import { CircuitsView } from "./views/CircuitsView.tsx";
 import { LogisticsView } from "./views/LogisticsView.tsx";
 import { MachinesView } from "./views/MachinesView.tsx";
@@ -21,6 +22,7 @@ const ROUTES = [
   { id: "logistics", label: "Logistics", icon: Bot },
   { id: "platforms", label: "Space platforms", icon: Rocket },
   { id: "trains", label: "Trains", icon: TrainFront },
+  { id: "belts", label: "Belts", icon: ChevronsRight },
   { id: "map", label: "Bottleneck map", icon: MapIcon },
   { id: "circuits", label: "Circuit networks", icon: Cable },
 ] as const;
@@ -91,6 +93,7 @@ export function App() {
         {route === "logistics" && <LogisticsView latest={latest.logistics} options={options} />}
         {route === "platforms" && <PlatformsView latest={latest.platforms} />}
         {route === "trains" && <TrainsView latest={latest.trains} options={options} />}
+        {route === "belts" && <BeltsView latest={latest.belts} options={options} />}
         {route === "map" && <MapView latest={latest.map} options={options} />}
         {route === "circuits" && <CircuitsView latest={latest.circuits} options={options} />}
       </main>

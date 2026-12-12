@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type {
+  BeltReport,
   CircuitReport,
   HistoryWindow,
   ItemHistory,
@@ -21,6 +22,7 @@ export type Latest = {
   logistics?: { request: Record<string, unknown>; result: LogisticsReport; at: number };
   platforms?: { request: Record<string, unknown>; result: PlatformsReport; at: number };
   trains?: { request: Record<string, unknown>; result: TrainsReport; at: number };
+  belts?: { request: Record<string, unknown>; result: BeltReport; at: number };
 }
 
 export type Options = {

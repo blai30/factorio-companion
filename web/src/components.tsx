@@ -1,4 +1,5 @@
 import { useParentSize } from "@visx/responsive";
+import { Zoom } from "@visx/zoom";
 import clsx from "clsx/lite";
 import {
   Fragment,
@@ -15,12 +16,12 @@ import { api, fmt, pretty, withQuality } from "./api.ts";
 type Category = ReturnType<typeof statusCategory>;
 
 // Status category -> color, used by every view (legend, status bars, map tiles).
-export const STATUS: Record<Category, { label: string; fill: string; bg: string }> = {
-  working: { label: "Working", fill: "fill-emerald-500", bg: "bg-emerald-500" },
-  starved: { label: "Starved for input", fill: "fill-amber-400", bg: "bg-amber-400" },
-  blocked: { label: "Output blocked", fill: "fill-rose-500", bg: "bg-rose-500" },
-  power: { label: "Power or fuel", fill: "fill-violet-500", bg: "bg-violet-500" },
-  idle: { label: "Idle / other", fill: "fill-neutral-500", bg: "bg-neutral-500" },
+export const STATUS: Record<Category, { label: string; fill: string; stroke: string; bg: string }> = {
+  working: { label: "Working", fill: "fill-emerald-500", stroke: "stroke-emerald-500", bg: "bg-emerald-500" },
+  starved: { label: "Starved for input", fill: "fill-amber-400", stroke: "stroke-amber-400", bg: "bg-amber-400" },
+  blocked: { label: "Output blocked", fill: "fill-rose-500", stroke: "stroke-rose-500", bg: "bg-rose-500" },
+  power: { label: "Power or fuel", fill: "fill-violet-500", stroke: "stroke-violet-500", bg: "bg-violet-500" },
+  idle: { label: "Idle / other", fill: "fill-neutral-500", stroke: "stroke-neutral-500", bg: "bg-neutral-500" },
 };
 const CATEGORIES = Object.keys(STATUS) as Category[];
 
@@ -303,6 +304,41 @@ export function Updated({ at }: { at: number }) {
 export function Responsive({ children }: { children: (width: number) => ReactNode }) {
   const { parentRef, width } = useParentSize({ debounceTime: 50, ignoreDimensions: "height" });
   return <div ref={parentRef}>{width > 0 && children(width)}</div>;
+}
+
+export type MapProjection = { toX: (x: number) => number; toY: (y: number) => number; scale: number };
+
+/** Pannable, zoomable map of a circular area. `children` draw with `toX`/`toY` and `scale` (pixels per tile). */
+export function MapCanvas({ center, radius, width, height = 640, children }: {
+  center: { x: number; y: number };
+  radius: number;
+  width: number;
+  height?: number;
+  children: (projection: MapProjection) => ReactNode;
+}) {
+  // Fit the search circle into the view; one world tile becomes `scale` pixels.
+  const scale = Math.min(width, height) / (radius * 2);
+  const toX = (x: number) => (x - center.x) * scale + width / 2;
+  const toY = (y: number) => (y - center.y) * scale + height / 2;
+  return (
+    <Zoom<SVGSVGElement> width={width} height={height} scaleXMin={0.5} scaleXMax={12} scaleYMin={0.5} scaleYMax={12}>
+      {(zoom) => (
+        <svg
+          width={width}
+          height={height}
+          ref={zoom.containerRef}
+          className={clsx("touch-none rounded-sm bg-neutral-950 shadow-inner shadow-black", zoom.isDragging ? "cursor-grabbing" : "cursor-grab")}
+          onPointerDown={zoom.dragStart}
+          onPointerMove={zoom.dragMove}
+          onPointerUp={zoom.dragEnd}
+          onPointerLeave={zoom.dragEnd}
+          onDoubleClick={zoom.reset}
+        >
+          <g transform={zoom.toString()}>{children({ toX, toY, scale })}</g>
+        </svg>
+      )}
+    </Zoom>
+  );
 }
 
 export function Table({ children }: { children: ReactNode }) {

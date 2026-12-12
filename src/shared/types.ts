@@ -364,6 +364,55 @@ export type TrainsReport = {
   note?: string;
 };
 
+export type LaneState = "empty" | "backed_up" | "at_capacity" | "sparse" | "flowing";
+
+export type BeltLane = {
+  /** Stacks per tile against the max of 4, from 0 to 1. */
+  fill: number;
+  items_per_s: number;
+  capacity: number;
+  state: LaneState;
+};
+
+/** Connected belts in one direction, split at splitters, merges, and side-loads. */
+export type BeltRun = {
+  id: number;
+  tier: string;
+  length: number;
+  start: string;
+  end: string;
+  /** Entity centers in travel order, for drawing. */
+  points: { x: number; y: number }[];
+  /** Top 3 items by count. */
+  items: ItemCount[];
+  left: BeltLane;
+  right: BeltLane;
+  /** The more severe of the two lane states. */
+  state: LaneState;
+  imbalance: boolean;
+};
+
+/** One belt (two lanes) entering or leaving a splitter. */
+export type SplitterBelt = { items_per_s: number; fill: number };
+
+export type BeltSplitter = { position: string; x: number; y: number; tier: string; inputs: SplitterBelt[]; outputs: SplitterBelt[] };
+
+export type BeltReport = {
+  surface: string;
+  center: { x: number; y: number };
+  radius: number;
+  stack_size: number;
+  samples: number;
+  /** Ticks the snapshot was advanced while sampling (0 in live mode). */
+  ticks_advanced: number;
+  /** Average per sample pair of items that left the area or couldn't be followed between samples. */
+  untracked: number;
+  state_counts: Partial<Record<LaneState, number>>;
+  runs: BeltRun[];
+  splitters: BeltSplitter[];
+  note?: string;
+};
+
 /** Time windows of the in-game statistics graphs. */
 export const HISTORY_WINDOWS = ["5s", "1m", "10m", "1h", "10h", "50h", "250h", "1000h"] as const;
 export type HistoryWindow = (typeof HISTORY_WINDOWS)[number];
