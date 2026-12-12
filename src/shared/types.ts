@@ -249,6 +249,9 @@ export type WaitCondition = {
   second_signal?: string;
 };
 
+/** A schedule stop with its wait conditions as one line of text. */
+export type ScheduleStop = { station: string; current: boolean; temporary: boolean; wait: string };
+
 /** A hub request the planet hasn't delivered yet. */
 export type HubRequest = { name: string; quality: string; missing: number; incoming: number };
 
@@ -259,7 +262,7 @@ export type PlatformProblemKind = "no_path" | "no_schedule" | "waiting_on_delive
 export type PlatformProblem = { kind: PlatformProblemKind; message: string };
 
 export type PlatformDetail = {
-  stops: { station: string; current: boolean; temporary: boolean; wait: string }[];
+  stops: ScheduleStop[];
   interrupts: string[];
   hub_requests: HubRequest[];
   thrusters: { total: number; statuses: Record<string, number>; fuel: number; oxidizer: number };
@@ -291,6 +294,76 @@ export type SpacePlatform = {
 
 export type PlatformsReport = { platforms: SpacePlatform[]; note?: string };
 
+export type TrainSummary = {
+  id: number;
+  /** A `defines.train_state` name, eg. "wait_signal". */
+  state: string;
+  surface: string;
+  /** Front stock position. */
+  position: string;
+  speed_kmh: number;
+  /** The stop it's at. */
+  station?: string;
+  /** Where its path ends. */
+  destination?: string;
+  /** The signal it's waiting at. */
+  signal?: string;
+};
+
+export type TrainDetail = TrainSummary & {
+  group?: string;
+  locomotives: number;
+  cargo_wagons: number;
+  fluid_wagons: number;
+  weight: number;
+  stops: ScheduleStop[];
+  interrupts: string[];
+  cargo: ItemCount[];
+  path?: { traveled: number; total: number };
+};
+
+export type TrainStop = {
+  name: string;
+  surface: string;
+  position: string;
+  /** null means no limit. */
+  limit: number | null;
+  count: number;
+  priority: number;
+  status: string;
+};
+
+/** Stops sharing a name on one surface. */
+export type Station = {
+  name: string;
+  surface: string;
+  stops: number;
+  /** Sum of the stops' limits, null when any stop has no limit. */
+  limit: number | null;
+  /** Trains heading to or at these stops (counts against the limit). */
+  assigned: number;
+  /** Trains whose path ends here. */
+  heading: number;
+  /** Trains heading here and waiting at a signal or blocked by a full destination. */
+  queued: number;
+  full: boolean;
+};
+
+export type TrainProblemKind = "no_path" | "destination_full" | "no_schedule" | "station_full";
+
+export type TrainProblem = { kind: TrainProblemKind; message: string; train?: number; station?: string };
+
+export type TrainsReport = {
+  state_counts: Record<string, number>;
+  /** Flagged trains plus trains waiting at a signal or in manual control. */
+  problem_trains: TrainSummary[];
+  stations: Station[];
+  problems: TrainProblem[];
+  station_detail?: { name: string; stops: TrainStop[]; heading: TrainSummary[]; serving: number[] };
+  train_detail?: TrainDetail;
+  note?: string;
+};
+
 /** Time windows of the in-game statistics graphs. */
 export const HISTORY_WINDOWS = ["5s", "1m", "10m", "1h", "10h", "50h", "250h", "1000h"] as const;
 export type HistoryWindow = (typeof HISTORY_WINDOWS)[number];
@@ -317,8 +390,11 @@ export type Overview = {
   deficits: ProductionRow[];
 };
 
+/** Lua's table_to_json encodes empty tables as {}. */
+export type LuaList<T> = T[] | Record<string, never>;
+
 /** Lua's table_to_json encodes empty tables as {}: normalize to arrays. */
-export function asArray<T>(value: T[] | Record<string, never> | undefined | null): T[] {
+export function asArray<T>(value: LuaList<T> | undefined | null): T[] {
   return Array.isArray(value) ? value : [];
 }
 

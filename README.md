@@ -68,6 +68,7 @@ The MCP server also serves a dashboard at http://127.0.0.1:7323. It shows whatev
 - Machines: machine groups with a status bar per group (working, starved, output blocked, power)
 - Logistics: robot networks with charging, storage, and unfilled requests with likely causes, plus personal roboports in a compact table
 - Space platforms: every platform's state, route, and problems, with a detail page for the schedule, supply flows, hub, and turrets
+- Trains: trains needing attention and every station's limit and traffic, with detail pages for a station or a train
 - Bottleneck map: top-down map of an area with machines colored by status and an optional roboport coverage layer (drag to pan, scroll to zoom)
 - Circuit networks: wiring drawn at real map positions, combinator logic, and live signals per network
 
@@ -89,6 +90,7 @@ Run `npm run dashboard` to use it without an agent. Ask the agent to "open the d
 | `get_power_stats` | Electric networks: consumption, production, satisfaction, accumulators, top consumers and generators |
 | `get_logistics` | Logistic robot networks: robots, charging queues, storage, and requests robots haven't filled, each with a likely cause |
 | `get_space_platforms` | Space platforms: state, route, speed, schedule, hub requests waiting on rockets, thrusters and fuel, asteroid chunks, turret ammo, and flagged problems |
+| `get_trains` | Trains and stations: stuck trains, trains waiting at signals, station limits vs trains assigned, heading there, and queued, plus each train's schedule and cargo |
 | `get_history` | Production and power over time from the in-game statistics graphs (trends, when a shortage started, solar at night) |
 | `list_map_tags` | Your map tags. Most tools accept `tag="..."` to target an area you've labeled |
 | `lookup_recipe` | Recipe data from the game: producers, consumers, machines, allowed effects |
@@ -116,6 +118,7 @@ Example prompts:
 - "Which items am I short of across all planets?"
 - "Why isn't my mall getting copper cables from the bots?"
 - "Why is my Ferry platform stuck at Nauvis?"
+- "Why is my iron ore station starved?"
 
 ## Live mode
 

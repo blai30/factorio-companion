@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildPlatformsReport, platformProblems, waitText, type RawPlatform } from "../src/platforms.ts";
+import { buildPlatformsReport, platformProblems, type RawPlatform } from "../src/platforms.ts";
 
 function rawPlatform(overrides: Partial<RawPlatform> = {}): RawPlatform {
   return {
@@ -79,39 +79,6 @@ describe("platformProblems", () => {
       hub_inventory: { slots: 59, free_slots: 0, top_items: {} },
     });
     assert.deepEqual(kinds(platform), ["no_path", "waiting_on_delivery", "thrusters_no_fuel", "turrets_no_ammo", "hub_full"]);
-  });
-});
-
-describe("waitText", () => {
-  it("joins conditions with AND and OR", () => {
-    const text = waitText([
-      { type: "inactivity", compare_type: "or", ticks: 300 },
-      { type: "full", compare_type: "or" },
-      { type: "item_count", compare_type: "and", signal: "iron-plate", comparator: ">=", constant: 200 },
-    ]);
-    assert.equal(text, "inactivity 5s OR full cargo AND iron-plate >= 200");
-  });
-
-  it("renders time, empty cargo, and circuit conditions", () => {
-    const text = waitText([
-      { type: "time", ticks: 1800 },
-      { type: "empty", compare_type: "and" },
-      { type: "circuit", compare_type: "or", signal: "virtual:signal-A", comparator: ">", constant: 0 },
-    ]);
-    assert.equal(text, "time 30s AND empty cargo OR circuit virtual:signal-A > 0");
-  });
-
-  it("compares two signals when a second signal is set", () => {
-    const text = waitText([{ type: "circuit", signal: "virtual:signal-A", comparator: "<", second_signal: "virtual:signal-B" }]);
-    assert.equal(text, "circuit virtual:signal-A < virtual:signal-B");
-  });
-
-  it("falls back to the type name", () => {
-    assert.equal(waitText([{ type: "all_requests_satisfied" }]), "all requests satisfied");
-  });
-
-  it("handles a stop without conditions", () => {
-    assert.equal(waitText([]), "no wait conditions");
   });
 });
 

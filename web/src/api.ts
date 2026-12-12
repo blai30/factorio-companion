@@ -10,6 +10,7 @@ import type {
   PlatformsReport,
   PowerHistory,
   SolveResult,
+  TrainsReport,
 } from "../../src/shared/types.ts";
 
 export type Latest = {
@@ -19,6 +20,7 @@ export type Latest = {
   map?: { request: Record<string, unknown>; result: MapReport; at: number };
   logistics?: { request: Record<string, unknown>; result: LogisticsReport; at: number };
   platforms?: { request: Record<string, unknown>; result: PlatformsReport; at: number };
+  trains?: { request: Record<string, unknown>; result: TrainsReport; at: number };
 }
 
 export type Options = {

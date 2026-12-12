@@ -468,3 +468,67 @@ local function point_shortfalls(point)
   end
   return list
 end
+
+-- Lowercase text with rich-text tags read as their name: "[item=iron-ore] Load" becomes "iron-ore load".
+local function plain_text(text)
+  local replaced = string.gsub(text or "", "%[[^=%]]+=([^%]]*)%]", "%1")
+  return string.lower(replaced):match("^%s*(.-)%s*$")
+end
+
+-- Lowercase text with rich-text tags removed: "[item=thruster] Ferry" becomes "ferry".
+local function bare_text(text)
+  local stripped = string.gsub(text or "", "%[[^%]]*%]", "")
+  return string.lower(stripped):match("^%s*(.-)%s*$")
+end
+
+-- Picks one candidate ({ name, alias? }) by name. An exact name or alias wins.
+-- Then a name that equals the query with tags removed, if it is the only one. Then a single substring match.
+-- `kind` names the thing in errors, eg. "space platform".
+local function pick_by_name(candidates, query, kind)
+  local needle, bare = plain_text(query), bare_text(query)
+  local matches, loose, names = {}, {}, {}
+  for _, candidate in ipairs(candidates) do
+    local name = plain_text(candidate.name)
+    if name == needle or candidate.alias == query then return candidate end
+    names[#names + 1] = candidate.name
+    if bare ~= "" and bare_text(candidate.name) == bare then loose[#loose + 1] = candidate end
+    if string.find(name, needle, 1, true) then matches[#matches + 1] = candidate end
+  end
+  if #loose == 1 then return loose[1] end
+  if #loose > 1 then matches = loose end
+  if #matches == 1 then return matches[1] end
+  if #matches == 0 then
+    error("No " .. kind .. " matching '" .. query .. "'. Known: " .. (#names > 0 and table.concat(names, ", ") or "none"))
+  end
+  local found = {}
+  for _, candidate in ipairs(matches) do found[#found + 1] = candidate.name end
+  error("'" .. query .. "' matches several " .. kind .. "s: " .. table.concat(found, ", ") .. ". Use the full name.")
+end
+
+-- A LuaSchedule as flat stops with wait conditions, plus interrupt names. nil gives empty lists.
+local function schedule_stops(schedule)
+  local stops, interrupts = {}, {}
+  if not schedule then return stops, interrupts end
+  local current = schedule.current
+  for i, record in ipairs(schedule.get_records() or {}) do
+    local conditions = {}
+    for _, wait in ipairs(record.wait_conditions or {}) do
+      local condition = wait.condition or {}
+      conditions[#conditions + 1] = {
+        type = wait.type,
+        compare_type = wait.compare_type,
+        ticks = wait.ticks,
+        signal = condition.first_signal and signal_text(condition.first_signal) or nil,
+        comparator = condition.comparator,
+        constant = condition.constant,
+        second_signal = condition.second_signal and signal_text(condition.second_signal) or nil,
+      }
+    end
+    stops[#stops + 1] = { station = record.station or "?", current = i == current, temporary = record.temporary or false, conditions = conditions }
+  end
+  local ok, list = pcall(schedule.get_interrupts)
+  if ok and list then
+    for _, interrupt in ipairs(list) do interrupts[#interrupts + 1] = interrupt.name end
+  end
+  return stops, interrupts
+end

@@ -9,70 +9,20 @@ local precision = flow_precision(args.window or "10m")
 local state_names = {}
 for name, value in pairs(defines.space_platform_state) do state_names[value] = name end
 
--- Lowercase name without rich-text tags like [item=thruster].
-local function plain_name(text)
-  local stripped = string.gsub(text or "", "%[[^%]]*%]", "")
-  return string.lower(stripped):match("^%s*(.-)%s*$")
-end
-
 local all = {}
 for _, platform in pairs(force.platforms) do
   if platform.valid then all[#all + 1] = platform end
 end
-table.sort(all, function(left, right) return plain_name(left.name) < plain_name(right.name) end)
+table.sort(all, function(left, right) return plain_text(left.name) < plain_text(right.name) end)
 
 local selected = all
 local detail = args.platform ~= nil and args.platform ~= ""
 if detail then
-  local needle = plain_name(args.platform)
-  local matches, exact = {}, nil
+  local candidates = {}
   for _, platform in ipairs(all) do
-    local name = plain_name(platform.name)
-    local surface_name = platform.surface and platform.surface.name
-    if name == needle or surface_name == args.platform then exact = platform end
-    if string.find(name, needle, 1, true) then matches[#matches + 1] = platform end
+    candidates[#candidates + 1] = { name = platform.name, alias = platform.surface and platform.surface.name, platform = platform }
   end
-  local names = {}
-  for _, platform in ipairs(all) do names[#names + 1] = platform.name end
-  if exact then
-    selected = { exact }
-  elseif #matches == 1 then
-    selected = matches
-  elseif #matches == 0 then
-    error("No space platform matching '" .. args.platform .. "'. Platforms: " .. (#names > 0 and table.concat(names, ", ") or "none"))
-  else
-    local found = {}
-    for _, platform in ipairs(matches) do found[#found + 1] = platform.name end
-    error("'" .. args.platform .. "' matches several platforms: " .. table.concat(found, ", ") .. ". Use the full name.")
-  end
-end
-
-local function stops_of(platform)
-  local stops, interrupts = {}, {}
-  local ok, schedule = pcall(platform.get_schedule)
-  if not ok or not schedule then return stops, interrupts end
-  local current = schedule.current
-  for i, record in ipairs(schedule.get_records() or {}) do
-    local conditions = {}
-    for _, wait in ipairs(record.wait_conditions or {}) do
-      local condition = wait.condition or {}
-      conditions[#conditions + 1] = {
-        type = wait.type,
-        compare_type = wait.compare_type,
-        ticks = wait.ticks,
-        signal = condition.first_signal and signal_text(condition.first_signal) or nil,
-        comparator = condition.comparator,
-        constant = condition.constant,
-        second_signal = condition.second_signal and signal_text(condition.second_signal) or nil,
-      }
-    end
-    stops[#stops + 1] = { station = record.station or "?", current = i == current, temporary = record.temporary or false, conditions = conditions }
-  end
-  local ok_interrupts, list = pcall(schedule.get_interrupts)
-  if ok_interrupts and list then
-    for _, interrupt in ipairs(list) do interrupts[#interrupts + 1] = interrupt.name end
-  end
-  return stops, interrupts
+  selected = { pick_by_name(candidates, args.platform, "space platform").platform }
 end
 
 local function thrusters_of(surface)
@@ -163,7 +113,8 @@ end
 local function platform_of(platform)
   local surface = platform.surface
   local hub = platform.hub
-  local stops, interrupts = stops_of(platform)
+  local ok_schedule, schedule = pcall(platform.get_schedule)
+  local stops, interrupts = schedule_stops(ok_schedule and schedule or nil)
   local ok, can_leave = pcall(platform.can_leave_current_location)
   local entry = {
     name = platform.name,

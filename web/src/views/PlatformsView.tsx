@@ -6,6 +6,7 @@ import { fmt, pretty, withQuality, type Latest } from "../api.ts";
 import {
   Button,
   Chip,
+  Dot,
   Empty,
   ErrorText,
   Field,
@@ -16,6 +17,7 @@ import {
   PageHeader,
   Panel,
   RichText,
+  ScheduleList,
   Select,
   Stat,
   STATUS,
@@ -35,11 +37,7 @@ function StateBadge({ platform }: { platform: SpacePlatform }) {
       : platform.state === "no_path" || platform.state === "no_schedule"
         ? STATUS.blocked.bg
         : STATUS.idle.bg;
-  return (
-    <span className="inline-flex items-center gap-1.5 text-xs">
-      <i className={clsx("size-2.5 rounded-xs", color)} /> {pretty(platform.state.replaceAll("_", " "))}
-    </span>
-  );
+  return <Dot color={color}>{pretty(platform.state.replaceAll("_", " "))}</Dot>;
 }
 
 /** Stopped location, or the route with a progress bar. */
@@ -65,7 +63,7 @@ function Problems({ platform }: { platform: SpacePlatform }) {
   return (
     <span className="flex flex-col items-start gap-0.5 text-xs text-rose-300">
       {platform.problems.map((problem) => (
-        <span key={problem.kind + problem.message}>{problem.message}</span>
+        <RichText key={problem.kind + problem.message} text={problem.message} />
       ))}
     </span>
   );
@@ -111,21 +109,7 @@ function Summary({ platforms, onOpen }: { platforms: SpacePlatform[]; onOpen: (p
 function Schedule({ detail }: { detail: PlatformDetail }) {
   return (
     <Panel title="Schedule" icon={<CalendarClock className="size-4 text-amber-500" />}>
-      {detail.stops.length === 0 ? (
-        <p className="text-neutral-400">No schedule.</p>
-      ) : (
-        <ol className="flex flex-col gap-2">
-          {detail.stops.map((stop, i) => (
-            <li key={i} className={clsx("flex flex-wrap items-center gap-3 rounded-sm px-2 py-1", stop.current && "bg-neutral-800 ring-1 ring-amber-500/60")}>
-              <Named name={stop.station} />
-              <span className="text-xs text-neutral-400">{stop.wait}</span>
-              {stop.current && <Chip>current</Chip>}
-              {stop.temporary && <Chip>temporary</Chip>}
-            </li>
-          ))}
-        </ol>
-      )}
-      {detail.interrupts.length > 0 && <p className="mt-3 text-xs text-neutral-400">Interrupts: {detail.interrupts.join(", ")}</p>}
+      <ScheduleList stops={detail.stops} interrupts={detail.interrupts} planetIcons />
     </Panel>
   );
 }

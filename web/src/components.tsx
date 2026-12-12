@@ -9,7 +9,7 @@ import {
   type ReactNode,
   type SelectHTMLAttributes,
 } from "react";
-import { statusCategory, type ItemCount } from "../../src/shared/types.ts";
+import { statusCategory, type ItemCount, type ScheduleStop } from "../../src/shared/types.ts";
 import { api, fmt, pretty, withQuality } from "./api.ts";
 
 type Category = ReturnType<typeof statusCategory>;
@@ -99,6 +99,29 @@ export function RichText({ text }: { text: string }) {
   );
 }
 
+/** Schedule stops with their wait conditions, current stop highlighted. `planetIcons` shows stations as planets with icons. */
+export function ScheduleList({ stops, interrupts, planetIcons }: { stops: ScheduleStop[]; interrupts: string[]; planetIcons?: boolean }) {
+  return (
+    <>
+      {stops.length === 0 ? (
+        <p className="text-neutral-400">No schedule.</p>
+      ) : (
+        <ol className="flex flex-col gap-2">
+          {stops.map((stop, i) => (
+            <li key={i} className={clsx("flex flex-wrap items-center gap-3 rounded-sm px-2 py-1", stop.current && "bg-neutral-800 ring-1 ring-amber-500/60")}>
+              {planetIcons ? <Named name={stop.station} /> : <RichText text={stop.station} />}
+              <span className="text-xs text-neutral-400">{stop.wait}</span>
+              {stop.current && <Chip>current</Chip>}
+              {stop.temporary && <Chip>temporary</Chip>}
+            </li>
+          ))}
+        </ol>
+      )}
+      {interrupts.length > 0 && <p className="mt-3 text-xs text-neutral-400">Interrupts: {interrupts.join(", ")}</p>}
+    </>
+  );
+}
+
 export function Chip({ children }: { children: ReactNode }) {
   return <span className="mr-1 mb-1 inline-flex items-center gap-1.5 rounded-sm bg-neutral-900 px-1.5 py-0.5 text-xs ring-1 ring-neutral-700">{children}</span>;
 }
@@ -111,13 +134,22 @@ export function ItemChips({ items }: { items: ItemCount[] }) {
   ));
 }
 
+/** Colored square followed by a label, like the status legend. */
+export function Dot({ color, children }: { color: string; children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs">
+      <i className={clsx("size-2.5 rounded-xs", color)} /> {children}
+    </span>
+  );
+}
+
 export function Legend() {
   return (
     <div className="flex flex-wrap gap-4 text-xs text-neutral-400">
       {CATEGORIES.map((category) => (
-        <span key={category} className="inline-flex items-center gap-1.5">
-          <i className={clsx("size-2.5 rounded-xs", STATUS[category].bg)} /> {STATUS[category].label}
-        </span>
+        <Dot key={category} color={STATUS[category].bg}>
+          {STATUS[category].label}
+        </Dot>
       ))}
     </div>
   );

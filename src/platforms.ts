@@ -3,67 +3,29 @@ import {
   asArray,
   type HubRequest,
   type ItemCount,
+  type LuaList,
   type PlatformDetail,
   type PlatformFlow,
   type PlatformProblem,
   type PlatformsReport,
   type SpacePlatform,
-  type WaitCondition,
 } from "./shared/types.ts";
-
-/** `LuaSpacePlatform.speed` is km per tick. The game shows km/s. */
-const TICKS_PER_SECOND = 60;
-
-/** Lua's table_to_json encodes empty tables as {}. */
-type List<T> = T[] | Record<string, never>;
-
-export type RawStop = { station: string; current: boolean; temporary: boolean; conditions: List<WaitCondition> };
+import { scheduleStops, TICKS_PER_SECOND, type RawStop } from "./schedule.ts";
 
 /** What `platforms.lua` returns per platform. */
 export type RawPlatform = Omit<SpacePlatform, "speed_kms" | "problems" | "detail" | "note"> & {
   speed: number;
   has_hub: boolean;
-  stops: List<RawStop>;
-  interrupts: List<string>;
-  hub_requests: List<HubRequest>;
+  stops: LuaList<RawStop>;
+  interrupts: LuaList<string>;
+  hub_requests: LuaList<HubRequest>;
   thrusters: PlatformDetail["thrusters"];
-  flows: List<PlatformFlow>;
-  turrets: { total: number; ammo_turrets: number; by_name: Record<string, number>; ammo: List<ItemCount>; empty: number; empty_positions: List<string> };
-  hub_inventory: { slots: number; free_slots: number; top_items: List<ItemCount> };
+  flows: LuaList<PlatformFlow>;
+  turrets: { total: number; ammo_turrets: number; by_name: Record<string, number>; ammo: LuaList<ItemCount>; empty: number; empty_positions: LuaList<string> };
+  hub_inventory: { slots: number; free_slots: number; top_items: LuaList<ItemCount> };
 };
 
-export type RawPlatformsReport = { platforms: List<RawPlatform>; detail: boolean; note?: string };
-
-const seconds = (ticks = 0) => `${Math.round(ticks / TICKS_PER_SECOND)}s`;
-
-function conditionText(condition: WaitCondition): string {
-  const compare = `${condition.signal ?? "?"} ${condition.comparator ?? "<"} ${condition.second_signal ?? condition.constant ?? 0}`;
-  switch (condition.type) {
-    case "time":
-      return `time ${seconds(condition.ticks)}`;
-    case "inactivity":
-      return `inactivity ${seconds(condition.ticks)}`;
-    case "full":
-      return "full cargo";
-    case "empty":
-      return "empty cargo";
-    case "item_count":
-    case "fluid_count":
-      return compare;
-    case "circuit":
-      return `circuit ${compare}`;
-    default:
-      return condition.type.replaceAll("_", " ");
-  }
-}
-
-/** Wait conditions as one line, eg. "inactivity 5s OR full cargo". */
-export function waitText(conditions: WaitCondition[]): string {
-  if (!conditions.length) return "no wait conditions";
-  return conditions
-    .map((condition, i) => (i === 0 ? "" : `${(condition.compare_type ?? "or").toUpperCase()} `) + conditionText(condition))
-    .join(" ");
-}
+export type RawPlatformsReport = { platforms: LuaList<RawPlatform>; detail: boolean; note?: string };
 
 /** Problems in order of importance. */
 export function platformProblems(platform: RawPlatform): PlatformProblem[] {
@@ -89,6 +51,7 @@ export function buildPlatformsReport(raw: RawPlatformsReport): PlatformsReport {
     const { speed, has_hub, stops, interrupts, hub_requests, thrusters, flows, turrets, hub_inventory, ...base } = platform;
     const summary: SpacePlatform = {
       ...base,
+      // LuaSpacePlatform.speed is km per tick. The game shows km/s.
       speed_kms: Math.round(speed * TICKS_PER_SECOND * 10) / 10,
       problems: platformProblems(platform),
     };
@@ -97,7 +60,7 @@ export function buildPlatformsReport(raw: RawPlatformsReport): PlatformsReport {
     return {
       ...summary,
       detail: {
-        stops: asArray(stops).map(({ conditions, ...stop }) => ({ ...stop, wait: waitText(asArray(conditions)) })),
+        stops: scheduleStops(stops),
         interrupts: asArray(interrupts),
         hub_requests: asArray(hub_requests),
         thrusters,

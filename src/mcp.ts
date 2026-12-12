@@ -26,8 +26,10 @@ Typical workflow:
    that aren't being filled and why (item not in network, not enough stock, robots busy, charging congestion).
 7. Space Age: get_space_platforms explains where each platform is and why one is stuck or slow (no path, waiting
    on a rocket delivery, thrusters out of fuel, turrets without ammo, full hub).
+8. Trains: get_trains lists stuck trains (no path, destination full, no schedule), trains waiting at signals, and per
+   station the train limit vs trains assigned, heading there, and queued. Pass station or train for detail.
 
-Visual dashboard: results of calculate_ratios, find_machines, inspect_circuit_network, get_logistics, get_space_platforms and show_area_map are
+Visual dashboard: results of calculate_ratios, find_machines, inspect_circuit_network, get_logistics, get_space_platforms, get_trains and show_area_map are
 also drawn in a local web dashboard (production flow diagram, machine status heatmap, circuit graph). Call
 open_dashboard to get its URL and share it with the user when a picture would help.
 Positions are shown as [gps=x,y,surface] strings which the user can paste into Factorio chat to ping the spot.
@@ -276,11 +278,30 @@ ammo, full hub). Without platform: a summary of every platform. With platform: a
 conditions, hub requests not yet delivered, thruster statuses and fuel, fuel/oxidizer/asteroid chunk/ammo flows over
 the window, turrets and ammo, and hub inventory. Also shown in the dashboard.`,
       inputSchema: {
-        platform: z.string().optional().describe("Platform name (rich-text icons ignored, substring match) or its surface name. Omit for a summary of every platform."),
+        platform: z.string().optional().describe("Platform name or its surface name. Case-insensitive; rich-text icons match by item name ('thruster' finds '[item=thruster] Ferry') and 'ferry' also matches. Omit for a summary of every platform."),
         window: z.enum(HISTORY_WINDOWS).default("10m").describe("Window for flow rates, like the in-game statistics tabs."),
       },
     },
     (args) => wrap(() => service.platforms(args)),
+  );
+
+  server.registerTool(
+    "get_trains",
+    {
+      description: `Trains and train stations. Summary: train counts by state, trains needing attention (flagged: no_path,
+destination_full, no_schedule; also listed: waiting at a signal with the signal's [gps], manual control), and one row
+per station name and surface with stop count, total train limit, trains assigned, heading there, and queued (heading
+there and waiting at a signal or blocked by a full destination), and whether it's full. With station: also its stops
+(limit, count, priority, status), trains heading there, and trains whose schedule includes it. With train: also its
+schedule with wait conditions, cargo, locomotives and wagons, and path progress. The game doesn't record how long a
+train has waited, so long signal waits aren't flagged. Also shown in the dashboard.`,
+      inputSchema: {
+        surface: z.string().optional().describe("Surface name. Default: every surface."),
+        station: z.string().optional().describe("Station name or part of it. Rich-text icons match by item name, eg. 'iron-ore load' finds '[item=iron-ore] Load'."),
+        train: z.number().int().optional().describe("Train id, as listed in the summary."),
+      },
+    },
+    (args) => wrap(() => service.trains(args)),
   );
 
   server.registerTool(
@@ -451,12 +472,12 @@ machines needed for a target, and power. Handy for 'is it better to use prod mod
     "open_dashboard",
     {
       description: `Get the URL of the local visual dashboard (save overview, production flow diagrams, machine status heatmaps,
-logistic networks, space platforms, circuit network graphs, ratio calculator). Share it with the user when a visual would help; it updates live as you call tools.`,
+logistic networks, space platforms, trains, circuit network graphs, ratio calculator). Share it with the user when a visual would help; it updates live as you call tools.`,
     },
     () =>
       wrap(async () => {
         if (!dashboard) throw new UserError("The dashboard is disabled (FACTORIO_AGENT_DASHBOARD=0).");
-        return { url: dashboard.url, views: ["#/overview", "#/statistics", "#/ratios", "#/machines", "#/logistics", "#/platforms", "#/map", "#/circuits"] };
+        return { url: dashboard.url, views: ["#/overview", "#/statistics", "#/ratios", "#/machines", "#/logistics", "#/platforms", "#/trains", "#/map", "#/circuits"] };
       }),
   );
 

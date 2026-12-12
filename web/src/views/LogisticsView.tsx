@@ -1,10 +1,10 @@
-import clsx from "clsx/lite";
 import { Bot, PackageX, Search } from "lucide-react";
 import { useState } from "react";
 import { asArray, type LogisticNetwork, type ShortfallCause } from "../../../src/shared/types.ts";
 import { fmt, pretty, withQuality, type Latest, type Options } from "../api.ts";
 import {
   Button,
+  Dot,
   Empty,
   ErrorText,
   Field,
@@ -36,11 +36,7 @@ const CAUSES: Record<ShortfallCause, { label: string; bg: string }> = {
 };
 
 function CauseBadge({ cause }: { cause: ShortfallCause }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 text-xs">
-      <i className={clsx("size-2.5 rounded-xs", CAUSES[cause].bg)} /> {CAUSES[cause].label}
-    </span>
-  );
+  return <Dot color={CAUSES[cause].bg}>{CAUSES[cause].label}</Dot>;
 }
 
 const ROBOT_PARTS = [
@@ -93,9 +89,9 @@ function NetworkCard({ network }: { network: LogisticNetwork }) {
           <RobotBar network={network} />
           <div className="mt-1.5 flex flex-wrap gap-4 text-xs text-neutral-400">
             {ROBOT_PARTS.map((part) => (
-              <span key={part.label} className="inline-flex items-center gap-1.5">
-                <i className={clsx("size-2.5 rounded-xs", STATUS[part.status].bg)} /> {part.label}
-              </span>
+              <Dot key={part.label} color={STATUS[part.status].bg}>
+                {part.label}
+              </Dot>
             ))}
           </div>
         </>

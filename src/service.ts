@@ -4,6 +4,7 @@ import { Calculator, CalcError, type FactorySetup, type GameData, type SolveOpti
 import { savesDir, type Settings } from "./config.ts";
 import { buildLogisticsReport, type RawLogisticsReport } from "./logistics.ts";
 import { buildPlatformsReport, type RawPlatformsReport } from "./platforms.ts";
+import { buildTrainsReport, type RawTrainsReport } from "./trains.ts";
 import {
   asArray,
   type CircuitReport,
@@ -17,6 +18,7 @@ import {
   type PowerNetwork,
   type ProductionRow,
   type SolveResult,
+  type TrainsReport,
 } from "./shared/types.ts";
 
 export class UserError extends Error {}
@@ -40,6 +42,7 @@ export type Latest = {
   map?: { request: Record<string, unknown>; result: MapReport; at: number };
   logistics?: { request: Record<string, unknown>; result: LogisticsReport; at: number };
   platforms?: { request: Record<string, unknown>; result: PlatformsReport; at: number };
+  trains?: { request: Record<string, unknown>; result: TrainsReport; at: number };
 }
 
 const clean = (args: Record<string, unknown>) =>
@@ -130,6 +133,13 @@ export class GameService {
     const raw = await this.call("platforms", args);
     const report = buildPlatformsReport(raw as unknown as RawPlatformsReport);
     this.remember("platforms", { request: args, result: report, at: Date.now() });
+    return { ...report, _source: raw._source };
+  }
+
+  async trains(args: Record<string, unknown>) {
+    const raw = await this.call("trains", args);
+    const report = buildTrainsReport(raw as unknown as RawTrainsReport);
+    this.remember("trains", { request: args, result: report, at: Date.now() });
     return { ...report, _source: raw._source };
   }
 
