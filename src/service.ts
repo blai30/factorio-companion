@@ -3,6 +3,7 @@ import { createBackend, GameError, listSaves, SnapshotBackend, type Backend } fr
 import { Calculator, CalcError, type FactorySetup, type GameData, type SolveOptions } from "./calc.ts";
 import { savesDir, type Settings } from "./config.ts";
 import { buildLogisticsReport, type RawLogisticsReport } from "./logistics.ts";
+import { buildPlatformsReport, type RawPlatformsReport } from "./platforms.ts";
 import {
   asArray,
   type CircuitReport,
@@ -12,6 +13,7 @@ import {
   type MachineSetup,
   type MapReport,
   type Overview,
+  type PlatformsReport,
   type PowerNetwork,
   type ProductionRow,
   type SolveResult,
@@ -37,6 +39,7 @@ export type Latest = {
   circuits?: { request: Record<string, unknown>; result: CircuitReport; at: number };
   map?: { request: Record<string, unknown>; result: MapReport; at: number };
   logistics?: { request: Record<string, unknown>; result: LogisticsReport; at: number };
+  platforms?: { request: Record<string, unknown>; result: PlatformsReport; at: number };
 }
 
 const clean = (args: Record<string, unknown>) =>
@@ -120,6 +123,13 @@ export class GameService {
     const raw = await this.call("logistics", args);
     const report = buildLogisticsReport(raw as unknown as RawLogisticsReport);
     this.remember("logistics", { request: args, result: report, at: Date.now() });
+    return { ...report, _source: raw._source };
+  }
+
+  async platforms(args: Record<string, unknown>) {
+    const raw = await this.call("platforms", args);
+    const report = buildPlatformsReport(raw as unknown as RawPlatformsReport);
+    this.remember("platforms", { request: args, result: report, at: Date.now() });
     return { ...report, _source: raw._source };
   }
 

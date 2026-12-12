@@ -2,16 +2,15 @@ import clsx from "clsx/lite";
 import { Bot, PackageX, Search } from "lucide-react";
 import { useState } from "react";
 import { asArray, type LogisticNetwork, type ShortfallCause } from "../../../src/shared/types.ts";
-import { fmt, pretty, type Latest, type Options } from "../api.ts";
+import { fmt, pretty, withQuality, type Latest, type Options } from "../api.ts";
 import {
   Button,
-  Chip,
   Empty,
   ErrorText,
   Field,
   Gps,
-  Icon,
   Input,
+  ItemChips,
   Named,
   PageHeader,
   Panel,
@@ -35,8 +34,6 @@ const CAUSES: Record<ShortfallCause, { label: string; bg: string }> = {
   charging_congestion: { label: "Charging queue", bg: STATUS.power.bg },
   in_progress: { label: "In progress", bg: STATUS.working.bg },
 };
-
-const withQuality = (name: string, quality?: string) => (quality && quality !== "normal" ? `${name}@${quality}` : name);
 
 function CauseBadge({ cause }: { cause: ShortfallCause }) {
   return (
@@ -116,11 +113,7 @@ function NetworkCard({ network }: { network: LogisticNetwork }) {
       {topItems.length > 0 && (
         <div className="mt-3">
           <p className="mb-1 text-xs text-neutral-400">Top storage</p>
-          {topItems.map((item) => (
-            <Chip key={withQuality(item.name, item.quality)}>
-              <Icon name={withQuality(item.name, item.quality)} className="size-4" /> {fmt(item.count)}
-            </Chip>
-          ))}
+          <ItemChips items={topItems} />
         </div>
       )}
     </Panel>

@@ -431,3 +431,40 @@ local function recipe_productivity(recipe_name, machine_effects)
   if bonus < 0 then bonus = 0 end
   return bonus
 end
+
+local FLOW_PRECISIONS = {
+  ["5s"] = "five_seconds", ["1m"] = "one_minute", ["10m"] = "ten_minutes", ["1h"] = "one_hour",
+  ["10h"] = "ten_hours", ["50h"] = "fifty_hours", ["250h"] = "two_hundred_fifty_hours", ["1000h"] = "one_thousand_hours",
+}
+
+-- Statistics window ("10m") to a defines.flow_precision_index value.
+local function flow_precision(window)
+  local precision = defines.flow_precision_index[FLOW_PRECISIONS[window] or window]
+  if not precision then error("Unknown window '" .. tostring(window) .. "'. Use one of 5s, 1m, 10m, 1h, 10h, 50h, 250h, 1000h.") end
+  return precision
+end
+
+-- Requests on one logistic point that present plus incoming items don't cover yet.
+-- Quality comparators ("rare or better") are treated as the exact quality.
+local function point_shortfalls(point)
+  local list = {}
+  if not point.enabled or not point.filters then return list end
+  local owner = point.owner
+  local incoming = {}
+  for _, item in pairs(point.targeted_items_deliver) do
+    local key = item.name .. "@" .. quality_name(item.quality)
+    incoming[key] = (incoming[key] or 0) + item.count
+  end
+  for _, filter in pairs(point.filters) do
+    if filter.name and (filter.type == nil or filter.type == "item") and filter.count > 0 then
+      local quality = filter.quality or "normal"
+      local ok, present = pcall(owner.get_item_count, { name = filter.name, quality = quality })
+      local coming = incoming[filter.name .. "@" .. quality] or 0
+      local missing = filter.count - (ok and present or 0) - coming
+      if missing > 0 then
+        list[#list + 1] = { name = filter.name, quality = quality, missing = missing, incoming = coming }
+      end
+    end
+  end
+  return list
+end

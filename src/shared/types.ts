@@ -236,6 +236,61 @@ export type LogisticsReport = {
   note?: string;
 };
 
+export type ItemCount = { name: string; quality?: string; count: number };
+
+/** One wait condition of a schedule stop, flattened by the probe. */
+export type WaitCondition = {
+  type: string;
+  compare_type?: "and" | "or";
+  ticks?: number;
+  signal?: string;
+  comparator?: string;
+  constant?: number;
+  second_signal?: string;
+};
+
+/** A hub request the planet hasn't delivered yet. */
+export type HubRequest = { name: string; quality: string; missing: number; incoming: number };
+
+export type PlatformFlow = { name: string; kind: "item" | "fluid"; produced_per_min: number; consumed_per_min: number };
+
+export type PlatformProblemKind = "no_path" | "no_schedule" | "waiting_on_delivery" | "thrusters_no_fuel" | "turrets_no_ammo" | "hub_full";
+
+export type PlatformProblem = { kind: PlatformProblemKind; message: string };
+
+export type PlatformDetail = {
+  stops: { station: string; current: boolean; temporary: boolean; wait: string }[];
+  interrupts: string[];
+  hub_requests: HubRequest[];
+  thrusters: { total: number; statuses: Record<string, number>; fuel: number; oxidizer: number };
+  flows: PlatformFlow[];
+  turrets: { total: number; ammo_turrets: number; by_name: Record<string, number>; ammo: ItemCount[]; empty: number; empty_positions: string[] };
+  hub_inventory: { slots: number; free_slots: number; top_items: ItemCount[] };
+};
+
+export type SpacePlatform = {
+  /** Display name, may contain rich text like "[item=thruster] Ferry". */
+  name: string;
+  surface: string;
+  hub_position?: string;
+  /** A `defines.space_platform_state` name, eg. "on_the_path". */
+  state: string;
+  /** Where the platform is stopped. */
+  location?: string;
+  /** Where the platform is traveling, with progress from 0 to 1. */
+  route?: { from: string; to: string; progress: number };
+  speed_kms: number;
+  weight: number;
+  waiting_on_delivery: boolean;
+  completed_trips: number;
+  problems: PlatformProblem[];
+  /** Only when a single platform was asked for. */
+  detail?: PlatformDetail;
+  note?: string;
+};
+
+export type PlatformsReport = { platforms: SpacePlatform[]; note?: string };
+
 /** Time windows of the in-game statistics graphs. */
 export const HISTORY_WINDOWS = ["5s", "1m", "10m", "1h", "10h", "50h", "250h", "1000h"] as const;
 export type HistoryWindow = (typeof HISTORY_WINDOWS)[number];

@@ -60,6 +60,7 @@ export function startDashboard(service: GameService, port: number): Promise<Dash
     "POST /api/circuits": async (b) => service.circuits(b),
     "POST /api/map": async (b) => service.map(b),
     "POST /api/logistics": async (b) => service.logistics(b),
+    "POST /api/platforms": async (b) => service.platforms(b),
     "POST /api/production": async (b) => service.call("production", b),
     "GET /api/options": async () => {
       const data = await service.getGameData();

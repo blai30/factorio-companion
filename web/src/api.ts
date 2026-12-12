@@ -7,6 +7,7 @@ import type {
   MachineGroup,
   MapReport,
   Overview,
+  PlatformsReport,
   PowerHistory,
   SolveResult,
 } from "../../src/shared/types.ts";
@@ -17,6 +18,7 @@ export type Latest = {
   circuits?: { request: Record<string, unknown>; result: CircuitReport; at: number };
   map?: { request: Record<string, unknown>; result: MapReport; at: number };
   logistics?: { request: Record<string, unknown>; result: LogisticsReport; at: number };
+  platforms?: { request: Record<string, unknown>; result: PlatformsReport; at: number };
 }
 
 export type Options = {
@@ -127,3 +129,6 @@ export function fmtWatts(watts: number) {
 }
 
 export const pretty = (name: string) => name.replaceAll("-", " ");
+
+/** Icon and signal name with the quality suffix, eg. "iron-plate@rare". */
+export const withQuality = (name: string, quality?: string) => (quality && quality !== "normal" ? `${name}@${quality}` : name);

@@ -1,11 +1,6 @@
 -- Production/consumption rates from the force's flow statistics.
-local precisions = {
-  ["5s"] = "five_seconds", ["1m"] = "one_minute", ["10m"] = "ten_minutes", ["1h"] = "one_hour",
-  ["10h"] = "ten_hours", ["50h"] = "fifty_hours", ["250h"] = "two_hundred_fifty_hours", ["1000h"] = "one_thousand_hours",
-}
 local window = args.window or "10m"
-local precision = defines.flow_precision_index[precisions[window] or window]
-if not precision then error("Unknown window '" .. window .. "'. Use one of 5s, 1m, 10m, 1h, 10h, 50h, 250h, 1000h.") end
+local precision = flow_precision(window)
 
 local surfaces = get_surfaces(args.surface or "*")
 local wanted

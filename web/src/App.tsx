@@ -1,5 +1,5 @@
 import clsx from "clsx/lite";
-import { Bot, Cable, ChartLine, Factory, Gauge, LayoutDashboard, Map as MapIcon, Workflow } from "lucide-react";
+import { Bot, Cable, ChartLine, Factory, Gauge, LayoutDashboard, Map as MapIcon, Rocket, Workflow } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { SourceInfo } from "../../src/shared/types.ts";
 import { api, useLatest, useOptions } from "./api.ts";
@@ -8,6 +8,7 @@ import { LogisticsView } from "./views/LogisticsView.tsx";
 import { MachinesView } from "./views/MachinesView.tsx";
 import { MapView } from "./views/MapView.tsx";
 import { OverviewView } from "./views/OverviewView.tsx";
+import { PlatformsView } from "./views/PlatformsView.tsx";
 import { RatiosView } from "./views/RatiosView.tsx";
 import { StatisticsView } from "./views/StatisticsView.tsx";
 
@@ -17,6 +18,7 @@ const ROUTES = [
   { id: "ratios", label: "Production chain", icon: Workflow },
   { id: "machines", label: "Machines", icon: Factory },
   { id: "logistics", label: "Logistics", icon: Bot },
+  { id: "platforms", label: "Space platforms", icon: Rocket },
   { id: "map", label: "Bottleneck map", icon: MapIcon },
   { id: "circuits", label: "Circuit networks", icon: Cable },
 ] as const;
@@ -85,6 +87,7 @@ export function App() {
         {route === "ratios" && <RatiosView latest={latest.ratios} options={options} />}
         {route === "machines" && <MachinesView latest={latest.machines} options={options} />}
         {route === "logistics" && <LogisticsView latest={latest.logistics} options={options} />}
+        {route === "platforms" && <PlatformsView latest={latest.platforms} />}
         {route === "map" && <MapView latest={latest.map} options={options} />}
         {route === "circuits" && <CircuitsView latest={latest.circuits} options={options} />}
       </main>

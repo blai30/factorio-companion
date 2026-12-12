@@ -75,30 +75,18 @@ local function shortfalls_of(network, surface)
   local by_item = {}
   for _, point in pairs(network.requester_points) do
     local owner = point.owner
-    if point.enabled and point.filters and not ROCKET_FED[owner.type] then
-      local incoming = {}
-      for _, item in pairs(point.targeted_items_deliver) do
-        incoming[item_key(item.name, quality_name(item.quality))] = item.count
-      end
-      for _, filter in pairs(point.filters) do
-        if filter.name and (filter.type == nil or filter.type == "item") and filter.count > 0 then
-          -- Quality comparators ("rare or better") are treated as the exact quality.
-          local quality = filter.quality or "normal"
-          local key = item_key(filter.name, quality)
-          local ok, present = pcall(owner.get_item_count, { name = filter.name, quality = quality })
-          local missing = filter.count - (ok and present or 0) - (incoming[key] or 0)
-          if missing > 0 then
-            local entry = by_item[key]
-            if not entry then
-              entry = { name = filter.name, quality = quality, missing = 0, requesters = 0, requester_positions = {} }
-              by_item[key] = entry
-            end
-            entry.missing = entry.missing + missing
-            entry.requesters = entry.requesters + 1
-            if #entry.requester_positions < 5 then
-              entry.requester_positions[#entry.requester_positions + 1] = gps(owner.position, surface)
-            end
-          end
+    if not ROCKET_FED[owner.type] then
+      for _, shortfall in ipairs(point_shortfalls(point)) do
+        local key = item_key(shortfall.name, shortfall.quality)
+        local entry = by_item[key]
+        if not entry then
+          entry = { name = shortfall.name, quality = shortfall.quality, missing = 0, requesters = 0, requester_positions = {} }
+          by_item[key] = entry
+        end
+        entry.missing = entry.missing + shortfall.missing
+        entry.requesters = entry.requesters + 1
+        if #entry.requester_positions < 5 then
+          entry.requester_positions[#entry.requester_positions + 1] = gps(owner.position, surface)
         end
       end
     end

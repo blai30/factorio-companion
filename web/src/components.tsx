@@ -9,8 +9,8 @@ import {
   type ReactNode,
   type SelectHTMLAttributes,
 } from "react";
-import { statusCategory } from "../../src/shared/types.ts";
-import { api, pretty } from "./api.ts";
+import { statusCategory, type ItemCount } from "../../src/shared/types.ts";
+import { api, fmt, pretty, withQuality } from "./api.ts";
 
 type Category = ReturnType<typeof statusCategory>;
 
@@ -101,6 +101,14 @@ export function RichText({ text }: { text: string }) {
 
 export function Chip({ children }: { children: ReactNode }) {
   return <span className="mr-1 mb-1 inline-flex items-center gap-1.5 rounded-sm bg-neutral-900 px-1.5 py-0.5 text-xs ring-1 ring-neutral-700">{children}</span>;
+}
+
+export function ItemChips({ items }: { items: ItemCount[] }) {
+  return items.map((item) => (
+    <Chip key={withQuality(item.name, item.quality)}>
+      <Icon name={withQuality(item.name, item.quality)} className="size-4" /> {fmt(item.count)}
+    </Chip>
+  ));
 }
 
 export function Legend() {
@@ -273,8 +281,8 @@ export function Table({ children }: { children: ReactNode }) {
   );
 }
 
-export function Th({ children, numeric }: { children?: ReactNode; numeric?: boolean }) {
-  return <th className={clsx("px-2 pb-2 text-xs font-medium text-neutral-400", numeric ? "text-right" : "text-left")}>{children}</th>;
+export function Th({ children, numeric, className }: { children?: ReactNode; numeric?: boolean; className?: string }) {
+  return <th className={clsx("px-2 pb-2 text-xs font-medium text-neutral-400", numeric ? "text-right" : "text-left", className)}>{children}</th>;
 }
 
 export function Td({ children, numeric, className, title }: { children?: ReactNode; numeric?: boolean; className?: string; title?: string }) {

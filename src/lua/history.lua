@@ -2,14 +2,9 @@
 -- electric network windows). Each window holds 300 samples; sample 300 is the oldest, 1 the newest.
 --   kind = "items": produced/consumed per minute for items and fluids, summed across surfaces.
 --   kind = "power": watts per generator and per consumer type on one surface's main electric network.
-local precisions = {
-  ["5s"] = "five_seconds", ["1m"] = "one_minute", ["10m"] = "ten_minutes", ["1h"] = "one_hour",
-  ["10h"] = "ten_hours", ["50h"] = "fifty_hours", ["250h"] = "two_hundred_fifty_hours", ["1000h"] = "one_thousand_hours",
-}
 local window_seconds = { ["5s"] = 5, ["1m"] = 60, ["10m"] = 600, ["1h"] = 3600, ["10h"] = 36000, ["50h"] = 180000, ["250h"] = 900000, ["1000h"] = 3600000 }
 local window = args.window or "1h"
-local precision = defines.flow_precision_index[precisions[window] or ""]
-if not precision then error("Unknown window '" .. tostring(window) .. "'. Use one of 5s, 1m, 10m, 1h, 10h, 50h, 250h, 1000h.") end
+local precision = flow_precision(window)
 
 local SAMPLES = 300
 -- Average neighboring samples down to `points` values to keep responses small.

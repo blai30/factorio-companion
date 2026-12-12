@@ -24,8 +24,10 @@ Typical workflow:
    advance_ticks (snapshot only) steps the frozen simulation so you can watch signals change.
 6. Logistics: when machines show item_ingredient_shortage inside bot coverage, get_logistics lists robot requests
    that aren't being filled and why (item not in network, not enough stock, robots busy, charging congestion).
+7. Space Age: get_space_platforms explains where each platform is and why one is stuck or slow (no path, waiting
+   on a rocket delivery, thrusters out of fuel, turrets without ammo, full hub).
 
-Visual dashboard: results of calculate_ratios, find_machines, inspect_circuit_network, get_logistics and show_area_map are
+Visual dashboard: results of calculate_ratios, find_machines, inspect_circuit_network, get_logistics, get_space_platforms and show_area_map are
 also drawn in a local web dashboard (production flow diagram, machine status heatmap, circuit graph). Call
 open_dashboard to get its URL and share it with the user when a picture would help.
 Positions are shown as [gps=x,y,surface] strings which the user can paste into Factorio chat to ping the spot.
@@ -265,6 +267,23 @@ in_progress means the stock and free robots exist and delivery just hasn't happe
   );
 
   server.registerTool(
+    "get_space_platforms",
+    {
+      description: `Space Age platforms: state (on_the_path, waiting_at_station, no_path, ...), where it's stopped or its route
+with progress, speed in km/s, weight, whether it's waiting on a rocket delivery from the planet, and flagged problems
+(no path or schedule, waiting on delivery, thrusters out of fuel, turrets without
+ammo, full hub). Without platform: a summary of every platform. With platform: also its schedule with wait
+conditions, hub requests not yet delivered, thruster statuses and fuel, fuel/oxidizer/asteroid chunk/ammo flows over
+the window, turrets and ammo, and hub inventory. Also shown in the dashboard.`,
+      inputSchema: {
+        platform: z.string().optional().describe("Platform name (rich-text icons ignored, substring match) or its surface name. Omit for a summary of every platform."),
+        window: z.enum(HISTORY_WINDOWS).default("10m").describe("Window for flow rates, like the in-game statistics tabs."),
+      },
+    },
+    (args) => wrap(() => service.platforms(args)),
+  );
+
+  server.registerTool(
     "get_history",
     {
       description: `Time series from the game's statistics graphs (what the in-game production and electric network windows draw).
@@ -432,12 +451,12 @@ machines needed for a target, and power. Handy for 'is it better to use prod mod
     "open_dashboard",
     {
       description: `Get the URL of the local visual dashboard (save overview, production flow diagrams, machine status heatmaps,
-logistic networks, circuit network graphs, ratio calculator). Share it with the user when a visual would help; it updates live as you call tools.`,
+logistic networks, space platforms, circuit network graphs, ratio calculator). Share it with the user when a visual would help; it updates live as you call tools.`,
     },
     () =>
       wrap(async () => {
         if (!dashboard) throw new UserError("The dashboard is disabled (FACTORIO_AGENT_DASHBOARD=0).");
-        return { url: dashboard.url, views: ["#/overview", "#/statistics", "#/ratios", "#/machines", "#/logistics", "#/map", "#/circuits"] };
+        return { url: dashboard.url, views: ["#/overview", "#/statistics", "#/ratios", "#/machines", "#/logistics", "#/platforms", "#/map", "#/circuits"] };
       }),
   );
 
