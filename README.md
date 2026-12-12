@@ -66,7 +66,8 @@ The MCP server also serves a dashboard at http://127.0.0.1:7323. It shows whatev
 - Statistics: production, consumption, and electricity graphs from 5 seconds to 1000 hours (the same history as the in-game statistics windows)
 - Production chain: flow diagram and machine counts from `calculate_ratios`
 - Machines: machine groups with a status bar per group (working, starved, output blocked, power)
-- Bottleneck map: top-down map of an area with machines colored by status (drag to pan, scroll to zoom)
+- Logistics: robot networks with charging, storage, and unfilled requests with likely causes, plus personal roboports in a compact table
+- Bottleneck map: top-down map of an area with machines colored by status and an optional roboport coverage layer (drag to pan, scroll to zoom)
 - Circuit networks: wiring drawn at real map positions, combinator logic, and live signals per network
 
 Items, machines, planets, signals, and technologies show their in-game icons. These are read straight from your Factorio install (`data\*\graphics`) and never copied into this repo.
@@ -85,6 +86,7 @@ Run `npm run dashboard` to use it without an agent. Ask the agent to "open the d
 | `show_area_map` | Machine statuses in an area, drawn on the dashboard's bottleneck map |
 | `advance_ticks` | Steps the paused snapshot forward N ticks to watch circuits/machines change (snapshot only) |
 | `get_power_stats` | Electric networks: consumption, production, satisfaction, accumulators, top consumers and generators |
+| `get_logistics` | Logistic robot networks: robots, charging queues, storage, and requests robots haven't filled, each with a likely cause |
 | `get_history` | Production and power over time from the in-game statistics graphs (trends, when a shortage started, solar at night) |
 | `list_map_tags` | Your map tags. Most tools accept `tag="..."` to target an area you've labeled |
 | `lookup_recipe` | Recipe data from the game: producers, consumers, machines, allowed effects |
@@ -110,6 +112,7 @@ Example prompts:
 - "Is 8 speed beacons + prod modules better than just prod modules for my green circuits?"
 - "Why isn't the inserter by the combinator at the tag 'prod modules' ever enabled?"
 - "Which items am I short of across all planets?"
+- "Why isn't my mall getting copper cables from the bots?"
 
 ## Live mode
 

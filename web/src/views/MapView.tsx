@@ -10,9 +10,10 @@ type Props = { latest: Latest["map"]; options: Options | null };
 
 const HEIGHT = 640;
 
-function AreaMap({ report, width }: { report: MapReport; width: number }) {
+function AreaMap({ report, width, coverage }: { report: MapReport; width: number; coverage: boolean }) {
   const machines = asArray(report.machines);
   const belts = asArray(report.belts);
+  const roboports = coverage ? asArray(report.roboports) : [];
   // Fit the search circle into the view; one world tile becomes `scale` pixels.
   const scale = Math.min(width, HEIGHT) / (report.radius * 2);
   const toX = (x: number) => (x - report.center.x) * scale + width / 2;
@@ -33,6 +34,31 @@ function AreaMap({ report, width }: { report: MapReport; width: number }) {
           onDoubleClick={zoom.reset}
         >
           <g transform={zoom.toString()}>
+            {/* Group opacity composites each layer once, so overlapping squares merge into a flat union. */}
+            <g className="pointer-events-none opacity-10">
+              {roboports.map((port, i) => (
+                <rect
+                  key={i}
+                  x={toX(port.x - port.construction_radius)}
+                  y={toY(port.y - port.construction_radius)}
+                  width={port.construction_radius * 2 * scale}
+                  height={port.construction_radius * 2 * scale}
+                  className="fill-sky-400"
+                />
+              ))}
+            </g>
+            <g className="pointer-events-none opacity-20">
+              {roboports.map((port, i) => (
+                <rect
+                  key={i}
+                  x={toX(port.x - port.logistic_radius)}
+                  y={toY(port.y - port.logistic_radius)}
+                  width={port.logistic_radius * 2 * scale}
+                  height={port.logistic_radius * 2 * scale}
+                  className="fill-amber-400"
+                />
+              ))}
+            </g>
             {belts.map((belt, i) => (
               <rect key={i} x={toX(belt.x - 0.5)} y={toY(belt.y - 0.5)} width={scale} height={scale} className="fill-neutral-800" />
             ))}
@@ -68,6 +94,7 @@ export function MapView({ latest, options }: Props) {
   const [surface, setSurface] = useState("");
   const [tag, setTag] = useState("");
   const [radius, setRadius] = useState(60);
+  const [coverage, setCoverage] = useState(false);
   const { busy, error, run } = useQuery("map");
   const machines = asArray(latest?.result.machines).filter((machine) => machine.status !== "beacon");
   const counts = { working: 0, starved: 0, blocked: 0, power: 0, idle: 0 };
@@ -120,9 +147,17 @@ export function MapView({ latest, options }: Props) {
           <Panel
             title={`${pretty(latest.result.surface)} around ${latest.result.center.x}, ${latest.result.center.y}`}
             icon={<MapIcon className="size-4 text-amber-500" />}
-            actions={<Legend />}
+            actions={
+              <div className="flex flex-wrap items-center gap-4">
+                <label className="inline-flex items-center gap-1.5 text-xs text-neutral-400">
+                  <input type="checkbox" checked={coverage} onChange={(event) => setCoverage(event.target.checked)} className="accent-amber-500" />
+                  Roboport coverage
+                </label>
+                <Legend />
+              </div>
+            }
           >
-            <Responsive>{(width) => <AreaMap report={latest.result} width={width} />}</Responsive>
+            <Responsive>{(width) => <AreaMap report={latest.result} width={width} coverage={coverage} />}</Responsive>
           </Panel>
         </>
       )}

@@ -130,6 +130,7 @@ export type MapReport = {
   radius: number;
   machines: MapMachine[] | Record<string, never>;
   belts?: { x: number; y: number }[] | Record<string, never>;
+  roboports?: { x: number; y: number; logistic_radius: number; construction_radius: number }[] | Record<string, never>;
 }
 
 /** Where the data comes from: the snapshot copy of a save, or a live game over RCON. */
@@ -185,6 +186,54 @@ export type PowerNetwork = {
   accumulator_charge?: number;
   top_producers: PowerEntry[] | Record<string, never>;
   top_consumers: PowerEntry[] | Record<string, never>;
+};
+
+/** Why robots haven't filled a request yet. */
+export type ShortfallCause = "not_in_network" | "insufficient_stock" | "robots_busy" | "charging_congestion" | "in_progress";
+
+type RobotCounts = { total: number; available: number };
+
+export type LogisticNetwork = {
+  network_id: number;
+  surface: string;
+  sample_position: string;
+  /** Non-mobile cells only. */
+  roboports: number;
+  /** True when every cell is a personal roboport (character or vehicle). */
+  mobile: boolean;
+  logistic_robots: RobotCounts;
+  construction_robots: RobotCounts;
+  charging: {
+    charging: number;
+    waiting: number;
+    busiest_roboports: { position: string; waiting: number }[] | Record<string, never>;
+  };
+  storage: {
+    slots: number;
+    free_slots: number;
+    top_items: { name: string; quality?: string; count: number }[] | Record<string, never>;
+  };
+  unfulfilled_count: number;
+};
+
+/** One item + quality that requesters in a network are short on, summed across requesters. */
+export type Shortfall = {
+  name: string;
+  quality: string;
+  missing: number;
+  requesters: number;
+  requester_positions: string[] | Record<string, never>;
+  /** Count robots can pick up (storage, providers, buffers). */
+  available_stock: number;
+};
+
+export type UnfulfilledRequest = Shortfall & { network_id: number; surface: string; cause: ShortfallCause };
+
+export type LogisticsReport = {
+  networks: LogisticNetwork[];
+  /** Sorted by missing count. Every shortfall for one network, the top few across several. */
+  unfulfilled: UnfulfilledRequest[];
+  note?: string;
 };
 
 /** Time windows of the in-game statistics graphs. */

@@ -2,10 +2,12 @@
 import { createBackend, GameError, listSaves, SnapshotBackend, type Backend } from "./backend.ts";
 import { Calculator, CalcError, type FactorySetup, type GameData, type SolveOptions } from "./calc.ts";
 import { savesDir, type Settings } from "./config.ts";
+import { buildLogisticsReport, type RawLogisticsReport } from "./logistics.ts";
 import {
   asArray,
   type CircuitReport,
   type GameStatus,
+  type LogisticsReport,
   type MachineGroup,
   type MachineSetup,
   type MapReport,
@@ -34,6 +36,7 @@ export type Latest = {
   machines?: { request: Record<string, unknown>; result: { groups: MachineGroup[] }; at: number };
   circuits?: { request: Record<string, unknown>; result: CircuitReport; at: number };
   map?: { request: Record<string, unknown>; result: MapReport; at: number };
+  logistics?: { request: Record<string, unknown>; result: LogisticsReport; at: number };
 }
 
 const clean = (args: Record<string, unknown>) =>
@@ -111,6 +114,13 @@ export class GameService {
     const result = await this.call("map", args);
     this.remember("map", { request: args, result: result as unknown as MapReport, at: Date.now() });
     return result;
+  }
+
+  async logistics(args: Record<string, unknown>) {
+    const raw = await this.call("logistics", args);
+    const report = buildLogisticsReport(raw as unknown as RawLogisticsReport);
+    this.remember("logistics", { request: args, result: report, at: Date.now() });
+    return { ...report, _source: raw._source };
   }
 
   /** Save metadata, research, surfaces, power and the biggest production flows, for the dashboard's overview page. */

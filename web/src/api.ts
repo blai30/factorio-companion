@@ -3,6 +3,7 @@ import type {
   CircuitReport,
   HistoryWindow,
   ItemHistory,
+  LogisticsReport,
   MachineGroup,
   MapReport,
   Overview,
@@ -15,6 +16,7 @@ export type Latest = {
   machines?: { request: Record<string, unknown>; result: { groups: MachineGroup[] | Record<string, never> }; at: number };
   circuits?: { request: Record<string, unknown>; result: CircuitReport; at: number };
   map?: { request: Record<string, unknown>; result: MapReport; at: number };
+  logistics?: { request: Record<string, unknown>; result: LogisticsReport; at: number };
 }
 
 export type Options = {

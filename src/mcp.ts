@@ -22,8 +22,10 @@ Typical workflow:
 4. Ratios: calculate_ratios uses the game's real recipe/module/beacon/quality data and the player's research.
 5. Circuits: inspect_circuit_network shows combinator logic as readable expressions and live signal values;
    advance_ticks (snapshot only) steps the frozen simulation so you can watch signals change.
+6. Logistics: when machines show item_ingredient_shortage inside bot coverage, get_logistics lists robot requests
+   that aren't being filled and why (item not in network, not enough stock, robots busy, charging congestion).
 
-Visual dashboard: results of calculate_ratios, find_machines, inspect_circuit_network and show_area_map are
+Visual dashboard: results of calculate_ratios, find_machines, inspect_circuit_network, get_logistics and show_area_map are
 also drawn in a local web dashboard (production flow diagram, machine status heatmap, circuit graph). Call
 open_dashboard to get its URL and share it with the user when a picture would help.
 Positions are shown as [gps=x,y,surface] strings which the user can paste into Factorio chat to ping the spot.
@@ -242,6 +244,27 @@ to the saved state.`,
   );
 
   server.registerTool(
+    "get_logistics",
+    {
+      description: `Logistic robot networks: logistic and construction robots (total/available), robots charging and waiting to charge
+with the busiest roboports, storage chest space and top stored items, and requests robots haven't filled yet (requester
+and buffer chests, characters). Each unfulfilled item has the missing count, requester [gps] locations and a likely cause:
+not_in_network, insufficient_stock, robots_busy, charging_congestion or in_progress. One network gets every unfulfilled
+item; several networks get the top 15 overall. Personal roboports (characters, spidertrons, vehicles) only report robot
+counts: their requests are not listed and they don't count toward that limit. Rocket-fed requests (space platform hub, cargo landing pad) are excluded.
+in_progress means the stock and free robots exist and delivery just hasn't happened yet. Also shown in the dashboard.`,
+      inputSchema: {
+        surface: z.string().optional().describe("Surface name, '*' for all. Default: player's surface."),
+        position,
+        radius: z.number().optional().describe("Only networks with a roboport within this many tiles. Default 32 when a tag or position is given, otherwise the whole surface."),
+        tag,
+        player,
+      },
+    },
+    (args) => wrap(() => service.logistics(args)),
+  );
+
+  server.registerTool(
     "get_history",
     {
       description: `Time series from the game's statistics graphs (what the in-game production and electric network windows draw).
@@ -409,12 +432,12 @@ machines needed for a target, and power. Handy for 'is it better to use prod mod
     "open_dashboard",
     {
       description: `Get the URL of the local visual dashboard (save overview, production flow diagrams, machine status heatmaps,
-circuit network graphs, ratio calculator). Share it with the user when a visual would help; it updates live as you call tools.`,
+logistic networks, circuit network graphs, ratio calculator). Share it with the user when a visual would help; it updates live as you call tools.`,
     },
     () =>
       wrap(async () => {
         if (!dashboard) throw new UserError("The dashboard is disabled (FACTORIO_AGENT_DASHBOARD=0).");
-        return { url: dashboard.url, views: ["#/overview", "#/statistics", "#/ratios", "#/machines", "#/map", "#/circuits"] };
+        return { url: dashboard.url, views: ["#/overview", "#/statistics", "#/ratios", "#/machines", "#/logistics", "#/map", "#/circuits"] };
       }),
   );
 

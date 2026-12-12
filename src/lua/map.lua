@@ -30,6 +30,21 @@ if args.include_belts then
   end
 end
 
+-- Roboports just outside the circle can still cover it, so search a bit wider.
+local roboports = {}
+for _, roboport in ipairs(surface.find_entities_filtered { position = center, radius = radius + 64, type = "roboport", force = force }) do
+  if #roboports >= 2000 then break end
+  local cell = roboport.logistic_cell
+  if cell then
+    roboports[#roboports + 1] = {
+      x = round(roboport.position.x, 1),
+      y = round(roboport.position.y, 1),
+      logistic_radius = cell.logistic_radius,
+      construction_radius = cell.construction_radius,
+    }
+  end
+end
+
 out {
   surface = surface.name,
   center = pos(center),
@@ -37,4 +52,5 @@ out {
   truncated = #found > limit or nil,
   machines = machines,
   belts = belts,
+  roboports = roboports,
 }
