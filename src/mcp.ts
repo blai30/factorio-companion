@@ -1,0 +1,445 @@
+// MCP server exposing read-only Factorio analysis tools to AI agents (Claude, Copilot, etc.).
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import type { Dashboard } from "./dashboard.ts";
+import { type GameService, UserError } from "./service.ts";
+import { HISTORY_WINDOWS } from "./shared/types.ts";
+
+const INSTRUCTIONS = `Tools for helping a player with their current Factorio 2.x / Space Age game. No mods are used.
+
+How the data is obtained (tell the user when relevant):
+- Snapshot mode (default): the newest save file is copied and loaded in a private, hidden headless Factorio
+  server, frozen at the moment it was saved. The user's saves are never modified. Data is only as fresh as the
+  last save: ask the user to save (Ctrl+S / autosave) and the next tool call reloads automatically. Check
+  save_age_minutes in get_game_status.
+- Live mode: queries the running game over RCON.
+
+Typical workflow:
+1. get_game_status - what save, which surfaces/planets, research, productivity bonuses, player position.
+2. Use map tags (list_map_tags) or the player's position to locate the area the user is asking about.
+3. Production: get_production_stats (actual rates) + find_machines (installed machines, modules, theoretical
+   rates, statuses like item_ingredient_shortage / full_output) to find bottlenecks.
+4. Ratios: calculate_ratios uses the game's real recipe/module/beacon/quality data and the player's research.
+5. Circuits: inspect_circuit_network shows combinator logic as readable expressions and live signal values;
+   advance_ticks (snapshot only) steps the frozen simulation so you can watch signals change.
+
+Visual dashboard: results of calculate_ratios, find_machines, inspect_circuit_network and show_area_map are
+also drawn in a local web dashboard (production flow diagram, machine status heatmap, circuit graph). Call
+open_dashboard to get its URL and share it with the user when a picture would help.
+Positions are shown as [gps=x,y,surface] strings which the user can paste into Factorio chat to ping the spot.
+Item/recipe names are internal names (e.g. 'electronic-circuit', 'assembling-machine-3').`;
+
+const surface = z.string().optional().describe("Surface/planet name (e.g. 'nauvis', 'vulcanus', 'platform-1' or a platform's display name). Default: the player's current surface.");
+const position = z.object({ x: z.number(), y: z.number() }).optional().describe("Center position {x, y}. Default: the player's position.");
+const tag = z.string().optional().describe("Text of a map tag (chart tag) to center on, case-insensitive substring match.");
+const player = z.string().optional().describe("Player name to use as the reference (default: the connected or most recently online player).");
+const machineSetup = z.object({
+  machine: z.string().optional().describe("Machine prototype, e.g. 'assembling-machine-3', 'foundry'. Default: fastest unlocked machine that can craft the recipe."),
+  quality: z.string().optional().describe("Machine quality, e.g. 'normal', 'rare', 'legendary'."),
+  modules: z.array(z.string()).optional().describe("Modules in each machine, e.g. 'productivity-module-3@legendary' or '2x speed-module-2'. An entry without a count fills the remaining slots."),
+  beacons: z.number().int().optional().describe("Number of beacons affecting each machine."),
+  beacon: z.string().optional().describe("Beacon prototype and quality, e.g. 'beacon' or 'beacon@rare'."),
+  beacon_modules: z.array(z.string()).optional().describe("Modules in each beacon, same format as modules."),
+});
+
+type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
+
+function json(value: unknown): ToolResult {
+  return { content: [{ type: "text", text: JSON.stringify(value, null, 2) }] };
+}
+
+// Expected failures (bad names, missing saves, Lua errors) go back to the agent as readable tool errors.
+async function wrap(fn: () => Promise<unknown>): Promise<ToolResult> {
+  try {
+    return json(await fn());
+  } catch (err) {
+    if (err instanceof UserError) return { content: [{ type: "text", text: err.message }], isError: true };
+    throw err;
+  }
+}
+
+export function buildMcpServer(service: GameService, dashboard: Dashboard | null): McpServer {
+  const server = new McpServer({ name: "factorio", version: "0.2.0" }, { instructions: INSTRUCTIONS });
+  const backend = service.backend;
+
+  server.registerTool(
+    "get_game_status",
+    {
+      description: `Overview of the game: which save is loaded and how old it is, surfaces/planets/platforms with machine counts,
+players and positions, current research and queue, and research bonuses (mining productivity, per-recipe productivity,
+inserter/belt stack sizes). Call this first.`,
+      inputSchema: { player },
+    },
+    (args) => wrap(() => service.call("status", args)),
+  );
+
+  server.registerTool(
+    "list_saves_available",
+    {
+      description: "List save files (newest first). Snapshot mode loads the newest one unless load_save pins another.",
+      inputSchema: { limit: z.number().int().default(15) },
+    },
+    ({ limit }) => wrap(async () => ({ saves: service.saves(limit), current: backend.describe() })),
+  );
+
+  server.registerTool(
+    "load_save",
+    {
+      description: `Snapshot mode: (re)load a save. Use after the user saves to force a refresh, or to analyze a specific save.
+The original file is only copied, never modified.`,
+      inputSchema: { save_name: z.string().optional().describe("Save name without .zip. Omit to go back to always using the newest save.") },
+    },
+    ({ save_name }) => wrap(() => service.loadSave(save_name ?? null)),
+  );
+
+  server.registerTool(
+    "get_production_stats",
+    {
+      description: `Actual production and consumption rates per minute (same data as the in-game production statistics window),
+with net surplus/deficit. Use sort='deficit' to find items being consumed faster than produced.`,
+      inputSchema: {
+        items: z.array(z.string()).optional().describe("Only these items/fluids (internal names). Default: all."),
+        window: z.enum(["5s", "1m", "10m", "1h", "10h", "50h", "250h", "1000h"]).default("10m"),
+        surface: z.string().default("*").describe("Surface name, or '*' for all surfaces combined (default)."),
+        sort: z.enum(["produced", "consumed", "deficit", "surplus"]).default("produced"),
+        limit: z.number().int().default(40),
+      },
+    },
+    (args) => wrap(() => service.call("production", args)),
+  );
+
+  server.registerTool(
+    "find_machines",
+    {
+      description: `Find crafting machines (assemblers, furnaces, foundries, chem plants, EM plants, ...) and mining drills,
+grouped by identical setup (recipe, machine, quality, modules, beacon effects). For each group: count, effective
+crafting speed and productivity (modules + beacons + quality + research), theoretical input/output rates per machine
+and in total, status breakdown (working, item_ingredient_shortage, full_output, no_power, ...) and sample [gps]
+locations. Great for bottleneck hunting and checking existing builds. Also shown in the dashboard.`,
+      inputSchema: {
+        item: z.string().optional().describe("Only machines whose recipe produces or consumes this item, or drills mining it."),
+        recipe: z.string().optional().describe("Only machines set to this recipe."),
+        surface: z.string().optional().describe("Surface name, '*' for all. Default: player's surface."),
+        position,
+        radius: z.number().optional().describe("Search radius in tiles around the position/tag."),
+        tag,
+        include_drills: z.boolean().default(true),
+        limit: z.number().int().default(40),
+        player,
+      },
+    },
+    (args) => wrap(() => service.findMachines(args)),
+  );
+
+  server.registerTool(
+    "inspect_entities",
+    {
+      description: `Detailed state of individual entities near a spot: recipe, status, modules, beacons, crafting progress,
+inventories, fluids, inserter pickup/drop targets and filters, train stops, wires and control behavior (circuit
+conditions, read/set modes), and live circuit signals. Results are sorted by distance.`,
+      inputSchema: {
+        refs: z.array(z.string()).optional().describe("Specific entities, as printed by other tools: 'decider-combinator#12345' or '[gps=x,y,surface]'."),
+        selected: z.boolean().default(false).describe("Inspect what the player was hovering over when the game was saved."),
+        name: z.string().optional().describe("Entity prototype name filter, e.g. 'inserter'."),
+        type: z.string().optional().describe("Entity type filter, e.g. 'assembling-machine', 'inserter', 'train-stop'."),
+        surface,
+        position,
+        radius: z.number().optional().describe("Search radius (default 10)."),
+        tag,
+        include_signals: z.boolean().default(true),
+        limit: z.number().int().default(25),
+        player,
+      },
+    },
+    ({ selected, ...args }) => wrap(() => service.call("inspect", { ...args, selected: selected || undefined })),
+  );
+
+  server.registerTool(
+    "inspect_circuit_network",
+    {
+      description: `Map circuit networks: every red/green network in the area with its current signal values and member
+entities, plus each wired entity's logic as readable text (decider 'IF ... THEN ...', arithmetic 'out = a * b',
+constant combinator signals, enable/disable conditions, read modes) and exact wire connections (e.g.
+output_red -> inserter#123:red). Use it to debug why something is or isn't triggering. Also drawn as a graph in the dashboard.`,
+      inputSchema: {
+        surface,
+        position,
+        radius: z.number().optional().describe("Search radius (default 20)."),
+        tag,
+        refs: z.array(z.string()).optional().describe("Start from these entities ('name#unit_number' or '[gps=x,y,surface]') and follow their wires instead of searching an area."),
+        network_id: z.number().int().optional().describe("Only report this circuit network id."),
+        limit: z.number().int().default(60),
+        player,
+      },
+    },
+    (args) => wrap(() => service.circuits(args)),
+  );
+
+  server.registerTool(
+    "show_area_map",
+    {
+      description: `Draw a top-down map of machines in an area colored by status (working / starved for ingredients / output
+blocked / power problems) in the dashboard, to spot bottlenecks visually. Returns a status summary; share the
+dashboard URL from open_dashboard with the user to view it.`,
+      inputSchema: {
+        surface,
+        position,
+        radius: z.number().optional().describe("Radius in tiles (default 40, max 400)."),
+        tag,
+        include_belts: z.boolean().default(true),
+        player,
+      },
+    },
+    (args) =>
+      wrap(async () => {
+        const result = await service.map(args);
+        const machines = Array.isArray(result.machines) ? (result.machines as { status: string }[]) : [];
+        const counts: Record<string, number> = {};
+        for (const m of machines) counts[m.status] = (counts[m.status] ?? 0) + 1;
+        return {
+          surface: result.surface,
+          center: result.center,
+          radius: result.radius,
+          machine_count: machines.length,
+          status_counts: counts,
+          dashboard: dashboard ? `${dashboard.url}#/map` : "dashboard disabled",
+        };
+      }),
+  );
+
+  server.registerTool(
+    "advance_ticks",
+    {
+      description: `Snapshot mode only: run the frozen copy of the game forward N ticks and freeze it again, so you can re-read
+circuit signals/machine states and watch behavior over time. Only affects the private copy. Call load_save to reset
+to the saved state.`,
+      inputSchema: { ticks: z.number().int().default(60).describe("Game ticks to simulate (60 = 1 second, max 36000).") },
+    },
+    ({ ticks }) =>
+      wrap(async () => {
+        if (backend.mode !== "snapshot") throw new UserError("advance_ticks is only available in snapshot mode (it would change the live game).");
+        const start = (await service.call("advance", { ticks })) as { started_at_tick: number; ticks: number };
+        const deadline = Date.now() + 120_000;
+        while (Date.now() < deadline) {
+          const now = (await backend.runBody("out(game.tick)")) as { value: number };
+          if (now.value >= start.started_at_tick + start.ticks) return { tick: now.value, advanced: now.value - start.started_at_tick };
+          await new Promise((r) => setTimeout(r, 50));
+        }
+        throw new UserError("Simulation did not advance in time.");
+      }),
+  );
+
+  server.registerTool(
+    "get_power_stats",
+    {
+      description: "Electric networks per surface: consumption vs production, satisfaction, accumulator charge, top consumers and producers.",
+      inputSchema: {
+        surface: z.string().default("*").describe("Surface, or '*' for all."),
+        precision: z.enum(["five_seconds", "one_minute", "ten_minutes", "one_hour"]).default("one_minute"),
+      },
+    },
+    (args) => wrap(() => service.call("power", args)),
+  );
+
+  server.registerTool(
+    "get_history",
+    {
+      description: `Time series from the game's statistics graphs (what the in-game production and electric network windows draw).
+Use it to see trends: is a product's output dropping, when did a shortage start, does power dip at night (solar).
+kind 'items': produced/consumed per minute per item or fluid, all surfaces combined (default: top items by production).
+kind 'power': watts per generator type and per consumer type on a surface's main electric network.
+Values are oldest-first, one per sample_seconds. Also drawn as graphs on the dashboard's #/statistics page.`,
+      inputSchema: {
+        kind: z.enum(["items", "power"]).default("items"),
+        window: z.enum(HISTORY_WINDOWS).default("1h").describe("Time span, like the in-game statistics tabs."),
+        names: z.array(z.string()).optional().describe("Items/fluids to include (kind 'items'). Default: the most produced items."),
+        surface: z.string().optional().describe("Surface for kind 'power' (default: the player's surface), or to limit kind 'items' (default: all)."),
+        top: z.number().int().default(6).describe("How many series to return; for power the rest fold into 'other'."),
+        points: z.number().int().default(30).describe("Values per series (10 to 300). Fewer points average neighboring samples."),
+      },
+    },
+    (args) => wrap(() => service.call("history", args)),
+  );
+
+  server.registerTool(
+    "list_map_tags",
+    { description: "All map (chart) tags with positions. Users often label build areas with tags, which other tools accept via `tag`." },
+    () => wrap(() => service.call("map_tags")),
+  );
+
+  server.registerTool(
+    "lookup_recipe",
+    {
+      description: `Recipe data from the game: ingredients, products, crafting time, categories, which machines can craft it,
+allowed module effects, max productivity, research productivity, unlocked state. Also resolves names.`,
+      inputSchema: {
+        item: z.string().optional().describe("Item/fluid to find recipes for (producers and consumers)."),
+        recipe: z.string().optional().describe("Exact recipe name."),
+        search: z.string().optional().describe("Substring search across recipe/item names."),
+      },
+    },
+    ({ item, recipe, search }) =>
+      wrap(async () => {
+        const calc = await service.calculator();
+        const recipes = calc.recipes;
+        const list = <T,>(v: T[] | Record<string, never>) => (Array.isArray(v) ? v : []);
+        const describe = (name: string) => {
+          const r = recipes[name]!;
+          return {
+            recipe: name,
+            time_seconds: r.energy,
+            ingredients: Object.fromEntries(list(r.ingredients).map((i) => [i.name, i.amount])),
+            products: Object.fromEntries(list(r.products).map((p) => [p.name, Math.round((p.base_average ?? 0) * 1e4) / 1e4])),
+            categories: r.categories,
+            machines: calc.machineCandidates(name),
+            unlocked: r.enabled,
+            research_productivity: r.research_productivity,
+            maximum_productivity: r.maximum_productivity,
+            allowed_effects: Object.entries(r.allowed_effects ?? {}).filter(([, v]) => v).map(([k]) => k),
+            surface_conditions: r.surface_conditions ?? null,
+          };
+        };
+        if (recipe) {
+          if (!recipes[recipe]) throw new UserError(`Unknown recipe '${recipe}'.`);
+          return describe(recipe);
+        }
+        if (item) {
+          const producers = calc.recipeOptions(item);
+          const consumers = Object.entries(recipes)
+            .filter(([, r]) => !r.hidden && !r.categories.includes("recycling") && list(r.ingredients).some((i) => i.name === item))
+            .map(([n]) => n);
+          if (!producers.length && !consumers.length) throw new UserError(`No recipes produce or use '${item}'. Try search=...`);
+          return {
+            item,
+            default_recipe: calc.defaultRecipe(item),
+            produced_by: producers.map(describe),
+            used_by: consumers.sort().slice(0, 60),
+            mined_from: calc.mined.get(item) ?? null,
+          };
+        }
+        if (search) {
+          const needle = search.toLowerCase();
+          const names = Object.keys(recipes).filter((n) => n.includes(needle) && !n.includes("recycling")).sort();
+          const items = [...new Set(Object.values(recipes).flatMap((r) => list(r.products).map((p) => p.name)))].filter((n) => n.includes(needle)).sort();
+          return { recipes: names.slice(0, 60), items: items.slice(0, 60) };
+        }
+        throw new UserError("Pass item, recipe or search.");
+      }),
+  );
+
+  server.registerTool(
+    "calculate_ratios",
+    {
+      description: `Compute a full production chain: machines needed per recipe (exact and rounded up), input/output rates,
+raw resource needs, drill counts, byproducts and power. Uses the game's actual prototype data, the player's research
+productivity bonuses and recipe productivity caps, quality crafting speeds, module effects by quality and Space Age
+beacon diminishing returns. Module syntax: 'productivity-module-3@legendary', '2x speed-module-3'.
+The chain is drawn as a flow diagram in the dashboard.`,
+      inputSchema: {
+        targets: z.record(z.string(), z.number()).describe("Desired output rates per MINUTE, e.g. {'electronic-circuit': 600}. For per-second multiply by 60."),
+        machine_defaults: machineSetup.optional().describe("Default machine setup for every recipe. Machines that can't craft a recipe fall back to the fastest unlocked one."),
+        recipe_setups: z.record(z.string(), machineSetup).optional().describe("Per-recipe (or per-item) setup overrides, keyed by recipe or item name."),
+        use_factory_setups: z.boolean().default(false).describe("Use the most common machine/module/beacon setup actually built in the player's factory for each recipe, where one exists."),
+        recipe_choices: z.record(z.string(), z.string()).optional().describe("Pick a specific recipe for an item, e.g. {'iron-plate': 'casting-iron', 'petroleum-gas': 'advanced-oil-processing'}."),
+        raw_items: z.array(z.string()).optional().describe("Treat these items as supplied from outside (e.g. from the main bus or another planet); don't expand them."),
+        planet: z.string().optional().describe("Planet for surface-condition checks on machines (e.g. 'vulcanus')."),
+        drill: z.string().optional().describe("Mining drill to use for ore estimates (default: fastest unlocked)."),
+      },
+    },
+    (args) =>
+      wrap(async () => {
+        const { flows: _flows, ...result } = await service.ratios(args);
+        return { ...result, dashboard: dashboard ? `${dashboard.url}#/ratios` : undefined };
+      }),
+  );
+
+  server.registerTool(
+    "compare_module_setups",
+    {
+      description: `Compare machine/module/beacon setups for one recipe: effective speed, productivity, output per machine,
+machines needed for a target, and power. Handy for 'is it better to use prod modules + speed beacons here?'.`,
+      inputSchema: {
+        recipe: z.string(),
+        setups: z.array(machineSetup).describe("Candidate setups to compare for this recipe."),
+        target_per_min: z.number().optional().describe("Desired output of the recipe's main product per minute (to compute machine counts)."),
+      },
+    },
+    ({ recipe, setups, target_per_min }) =>
+      wrap(async () => {
+        const calc = await service.calculator();
+        const r = calc.recipes[recipe];
+        if (!r) throw new UserError(`Unknown recipe '${recipe}'.`);
+        const products = Array.isArray(r.products) ? r.products : [];
+        const ingredients = Array.isArray(r.ingredients) ? r.ingredients : [];
+        const main = r.main_product ?? products[0]?.name ?? recipe;
+        const comparisons = setups.map((setup) => {
+          try {
+            const row = calc.makeRow(recipe, main, {}, { [recipe]: setup }, {});
+            const perCraft = calc.netOutputs(recipe, row.productivity).get(main) ?? 0;
+            const perMachine = perCraft * ((row.speed * 60) / r.energy);
+            const watts = calc.machines[row.machine]!.energy_usage_watts * (1 + (row.effects.consumption ?? 0));
+            const entry: Record<string, unknown> = {
+              setup,
+              machine: row.machine + (row.machineQuality !== "normal" ? `@${row.machineQuality}` : ""),
+              modules: row.modules,
+              beacons: row.beacons,
+              effective_speed: Math.round(row.speed * 1e4) / 1e4,
+              productivity: Math.round(row.productivity * 1e4) / 1e4,
+              quality_chance: Math.round((row.effects.quality ?? 0) * 1e4) / 1e4,
+              [`${main}_per_min_per_machine`]: Math.round(perMachine * 1e3) / 1e3,
+              power_kw_per_machine: Math.round(watts / 100) / 10,
+              notes: row.notes.length ? row.notes : null,
+            };
+            if (target_per_min && perMachine) {
+              const exact = target_per_min / perMachine;
+              entry.machines_for_target = Math.round(exact * 1e3) / 1e3;
+              entry.power_mw_for_target = Math.round((watts * exact) / 1e3) / 1e3;
+              entry.ingredient_use_per_min = Object.fromEntries(ingredients.map((i) => [i.name, Math.round(((i.amount * target_per_min) / perCraft) * 1e3) / 1e3]));
+            }
+            return entry;
+          } catch (err) {
+            return { setup, error: (err as Error).message };
+          }
+        });
+        return { recipe, main_product: main, comparisons };
+      }),
+  );
+
+  server.registerTool(
+    "open_dashboard",
+    {
+      description: `Get the URL of the local visual dashboard (save overview, production flow diagrams, machine status heatmaps,
+circuit network graphs, ratio calculator). Share it with the user when a visual would help; it updates live as you call tools.`,
+    },
+    () =>
+      wrap(async () => {
+        if (!dashboard) throw new UserError("The dashboard is disabled (FACTORIO_AGENT_DASHBOARD=0).");
+        return { url: dashboard.url, views: ["#/overview", "#/statistics", "#/ratios", "#/machines", "#/map", "#/circuits"] };
+      }),
+  );
+
+  server.registerTool(
+    "run_lua",
+    {
+      description: `Escape hatch for questions the other tools can't answer. In snapshot mode this runs against the private copy
+(changes are discarded on reload). In live mode it is disabled unless FACTORIO_AGENT_ALLOW_LIVE_LUA=1, and it must
+not modify the game state: running commands in a live game disables achievements.`,
+      inputSchema: {
+        code: z.string().describe("Lua code run in the game's context. Use out(x) to return data. Prelude helpers are available (player, force, get_surface, gps, ...)."),
+      },
+    },
+    ({ code }) =>
+      wrap(async () => {
+        if (backend.mode === "live" && !service.settings.allowLiveLua) {
+          throw new UserError("run_lua is disabled in live mode (set FACTORIO_AGENT_ALLOW_LIVE_LUA=1 to allow).");
+        }
+        try {
+          return await backend.runBody(code, {});
+        } catch (err) {
+          throw new UserError((err as Error).message);
+        }
+      }),
+  );
+
+  return server;
+}

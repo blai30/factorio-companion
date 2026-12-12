@@ -1,0 +1,286 @@
+import { useParentSize } from "@visx/responsive";
+import clsx from "clsx/lite";
+import {
+  Fragment,
+  useState,
+  type ButtonHTMLAttributes,
+  type FormEvent,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+} from "react";
+import { statusCategory } from "../../src/shared/types.ts";
+import { api, pretty } from "./api.ts";
+
+type Category = ReturnType<typeof statusCategory>;
+
+// Status category -> color, used by every view (legend, status bars, map tiles).
+export const STATUS: Record<Category, { label: string; fill: string; bg: string }> = {
+  working: { label: "Working", fill: "fill-emerald-500", bg: "bg-emerald-500" },
+  starved: { label: "Starved for input", fill: "fill-amber-400", bg: "bg-amber-400" },
+  blocked: { label: "Output blocked", fill: "fill-rose-500", bg: "bg-rose-500" },
+  power: { label: "Power or fuel", fill: "fill-violet-500", bg: "bg-violet-500" },
+  idle: { label: "Idle / other", fill: "fill-neutral-500", bg: "bg-neutral-500" },
+};
+const CATEGORIES = Object.keys(STATUS) as Category[];
+
+/** "fluid:water@rare" -> { name: "water", quality: "rare" } */
+function parseSignal(signal: string) {
+  const [withoutQuality = "", quality] = signal.split("@");
+  return { name: withoutQuality.slice(withoutQuality.indexOf(":") + 1), quality };
+}
+
+/** In-game icon served from the local Factorio install. Renders nothing if the game has no icon for it. */
+export function Icon({ name, technology, className }: { name: string; technology?: boolean; className?: string }) {
+  const { name: base, quality } = parseSignal(name);
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return (
+    <span className={clsx("relative inline-block size-6 shrink-0", className)} title={pretty(name)}>
+      {/* Icon files hold mipmaps side by side; cover + left keeps only the full-size one. */}
+      <img
+        src={technology ? `/icons/technology/${base}.png` : `/icons/${base}.png`}
+        alt=""
+        loading="lazy"
+        onError={() => setFailed(true)}
+        className="size-full object-cover object-left"
+      />
+      {quality && quality !== "normal" && (
+        <img src={`/icons/quality-${quality}.png`} alt="" className="absolute bottom-0 left-0 size-1/2 object-cover object-left" />
+      )}
+    </span>
+  );
+}
+
+/** In-game icon inside an SVG chart, centered on (x, y). Slice + xMin keeps only the full-size mipmap. */
+export function SvgIcon({ name, x, y, size }: { name: string; x: number; y: number; size: number }) {
+  return (
+    <image
+      href={`/icons/${parseSignal(name).name}.png`}
+      x={x - size / 2}
+      y={y - size / 2}
+      width={size}
+      height={size}
+      preserveAspectRatio="xMinYMid slice"
+      className="pointer-events-none"
+    />
+  );
+}
+
+/** Icon in a dark inset square, like an inventory slot. */
+export function Slot({ name, count, technology }: { name: string; count?: ReactNode; technology?: boolean }) {
+  return (
+    <span className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-sm bg-neutral-950 shadow-inner shadow-black ring-1 ring-neutral-700">
+      <Icon name={name} technology={technology} className="size-8" />
+      {count !== undefined && (
+        <span className="absolute right-0.5 bottom-0 text-xs font-semibold text-white tabular-nums text-shadow-sm text-shadow-black">{count}</span>
+      )}
+    </span>
+  );
+}
+
+/** Icon followed by its readable name. */
+export function Named({ name, className }: { name: string; className?: string }) {
+  return (
+    <span className={clsx("inline-flex items-center gap-2", className)}>
+      <Icon name={name} className="size-5" />
+      {pretty(name)}
+    </span>
+  );
+}
+
+/** Renders Factorio rich text tags ("[item=thruster] Ferry") as icons. */
+export function RichText({ text }: { text: string }) {
+  const parts = text.split(/\[[a-z-]+=([a-z0-9-]+)\]/);
+  return (
+    <span className="inline-flex items-center gap-1">
+      {parts.map((part, i) => (i % 2 === 1 ? <Icon key={i} name={part} className="size-5" /> : <Fragment key={i}>{part}</Fragment>))}
+    </span>
+  );
+}
+
+export function Chip({ children }: { children: ReactNode }) {
+  return <span className="mr-1 mb-1 inline-flex items-center gap-1.5 rounded-sm bg-neutral-900 px-1.5 py-0.5 text-xs ring-1 ring-neutral-700">{children}</span>;
+}
+
+export function Legend() {
+  return (
+    <div className="flex flex-wrap gap-4 text-xs text-neutral-400">
+      {CATEGORIES.map((category) => (
+        <span key={category} className="inline-flex items-center gap-1.5">
+          <i className={clsx("size-2.5 rounded-xs", STATUS[category].bg)} /> {STATUS[category].label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** Share of machines in each status category, as a stacked bar. */
+export function StatusBar({ status }: { status: Record<string, number> }) {
+  const totals = new Map<Category, number>();
+  let sum = 0;
+  for (const [name, count] of Object.entries(status)) {
+    const category = statusCategory(name);
+    totals.set(category, (totals.get(category) ?? 0) + count);
+    sum += count;
+  }
+  let x = 0;
+  return (
+    <svg viewBox="0 0 100 1" preserveAspectRatio="none" className="h-2.5 w-32 overflow-hidden rounded-xs bg-neutral-900">
+      <title>{Object.entries(status).map(([name, count]) => `${name}: ${count}`).join("\n")}</title>
+      {CATEGORIES.map((category) => {
+        const width = ((totals.get(category) ?? 0) / sum) * 100;
+        const rect = <rect key={category} x={x} width={width} height={1} className={STATUS[category].fill} />;
+        x += width;
+        return rect;
+      })}
+    </svg>
+  );
+}
+
+/** A `[gps=...]` string; click to copy, then paste into Factorio chat to ping the spot. */
+export function Gps({ value }: { value: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    navigator.clipboard.writeText(value).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1200);
+    });
+  };
+  return (
+    <button type="button" onClick={copy} title="Copy, then paste into Factorio chat" className="cursor-copy font-mono text-xs text-neutral-500 hover:text-amber-400">
+      {copied ? "copied" : value}
+    </button>
+  );
+}
+
+export function Stat({ label, value, icon }: { label: string; value: ReactNode; icon?: string }) {
+  return (
+    <div className="flex min-w-40 items-center gap-3 rounded-md border border-neutral-700 border-t-neutral-600 bg-neutral-800 px-4 py-3 shadow-md shadow-black/40">
+      {icon && <Slot name={icon} />}
+      <div>
+        <div className="text-xs text-neutral-400">{label}</div>
+        <div className="font-display text-2xl leading-tight font-bold">{value}</div>
+      </div>
+    </div>
+  );
+}
+
+export function Panel({ title, icon, actions, children, className }: { title?: ReactNode; icon?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section className={clsx("mb-4 rounded-md border border-neutral-700 border-t-neutral-600 bg-neutral-800 p-4 shadow-lg shadow-black/40", className)}>
+      {title && (
+        <header className="mb-3 flex items-center gap-2">
+          {icon}
+          <h3 className="font-display text-base font-semibold tracking-wide">{title}</h3>
+          <div className="ml-auto">{actions}</div>
+        </header>
+      )}
+      {children}
+    </section>
+  );
+}
+
+export function PageHeader({ title, description, children }: { title: string; description: string; children?: ReactNode }) {
+  return (
+    <header className="mb-5 flex flex-wrap items-end gap-4">
+      <div>
+        <h2 className="font-display text-3xl font-bold">{title}</h2>
+        <p className="text-neutral-400">{description}</p>
+      </div>
+      <div className="ml-auto">{children}</div>
+    </header>
+  );
+}
+
+export function Field({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <label className={clsx("flex flex-col gap-1 text-xs text-neutral-400", className)}>
+      {label}
+      {children}
+    </label>
+  );
+}
+
+export function Button({ className, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      {...props}
+      className={clsx(
+        "inline-flex cursor-pointer items-center gap-1.5 rounded-sm bg-amber-500 px-4 py-1.5 font-semibold text-neutral-950 shadow-md shadow-black/40 transition hover:bg-amber-400 active:translate-y-px disabled:cursor-default disabled:opacity-50",
+        className,
+      )}
+    />
+  );
+}
+
+export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <input
+      {...props}
+      className={clsx("rounded-sm border border-neutral-700 bg-neutral-950 px-2 py-1.5 text-sm text-neutral-100 shadow-inner shadow-black outline-none focus:border-amber-500", className)}
+    />
+  );
+}
+
+export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <select
+      {...props}
+      className={clsx("rounded-sm border border-neutral-700 bg-neutral-950 px-2 py-1.5 text-sm text-neutral-100 shadow-inner shadow-black outline-none focus:border-amber-500", className)}
+    />
+  );
+}
+
+/** Posts a query to the dashboard API. The result arrives through `useLatest`, same as agent queries. */
+export function useQuery(path: string) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const run = (body: unknown) => (event?: FormEvent) => {
+    event?.preventDefault();
+    setBusy(true);
+    setError(null);
+    api(path, body)
+      .catch((err: Error) => setError(err.message))
+      .finally(() => setBusy(false));
+  };
+  return { busy, error, run };
+}
+
+export function ErrorText({ error }: { error: string | null }) {
+  return error ? <p className="mb-4 text-rose-400">{error}</p> : null;
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <p className="py-10 text-neutral-500">{children}</p>;
+}
+
+export function Updated({ at }: { at: number }) {
+  return <p className="mb-3 text-xs text-neutral-500">Updated {new Date(at).toLocaleTimeString()}</p>;
+}
+
+/** Renders a chart at the container's width; the chart sets its own height. */
+export function Responsive({ children }: { children: (width: number) => ReactNode }) {
+  const { parentRef, width } = useParentSize({ debounceTime: 50, ignoreDimensions: "height" });
+  return <div ref={parentRef}>{width > 0 && children(width)}</div>;
+}
+
+export function Table({ children }: { children: ReactNode }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse text-sm">{children}</table>
+    </div>
+  );
+}
+
+export function Th({ children, numeric }: { children?: ReactNode; numeric?: boolean }) {
+  return <th className={clsx("px-2 pb-2 text-xs font-medium text-neutral-400", numeric ? "text-right" : "text-left")}>{children}</th>;
+}
+
+export function Td({ children, numeric, className, title }: { children?: ReactNode; numeric?: boolean; className?: string; title?: string }) {
+  return (
+    <td title={title} className={clsx("border-b border-neutral-700/60 px-2 py-1.5 align-middle", numeric && "text-right tabular-nums", className)}>
+      {children}
+    </td>
+  );
+}

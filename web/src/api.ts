@@ -1,0 +1,127 @@
+import { useCallback, useEffect, useState } from "react";
+import type {
+  CircuitReport,
+  HistoryWindow,
+  ItemHistory,
+  MachineGroup,
+  MapReport,
+  Overview,
+  PowerHistory,
+  SolveResult,
+} from "../../src/shared/types.ts";
+
+export type Latest = {
+  ratios?: { request: Record<string, unknown>; result: SolveResult; at: number };
+  machines?: { request: Record<string, unknown>; result: { groups: MachineGroup[] | Record<string, never> }; at: number };
+  circuits?: { request: Record<string, unknown>; result: CircuitReport; at: number };
+  map?: { request: Record<string, unknown>; result: MapReport; at: number };
+}
+
+export type Options = {
+  items: string[];
+  machines: string[];
+  modules: string[];
+  qualities: string[];
+  planets: string[];
+  surfaces: string[];
+  tags: { text: string; surface: string; position: { x: number; y: number } }[] | Record<string, never>;
+}
+
+export async function api<T>(path: string, body?: unknown): Promise<T> {
+  const res = await fetch(`/api/${path}`, body === undefined
+    ? undefined
+    : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? res.statusText);
+  return data as T;
+}
+
+/** The agent's most recent results; refreshes whenever the server pushes a change event. */
+export function useLatest(): Latest {
+  const [latest, setLatest] = useState<Latest>({});
+  const refresh = useCallback(() => {
+    api<Latest>("latest").then(setLatest).catch(() => undefined);
+  }, []);
+  useEffect(() => {
+    refresh();
+    const events = new EventSource("/api/events");
+    events.onmessage = refresh;
+    return () => events.close();
+  }, [refresh]);
+  return latest;
+}
+
+export function useOptions(): Options | null {
+  const [options, setOptions] = useState<Options | null>(null);
+  useEffect(() => {
+    api<Options>("options").then(setOptions).catch(() => undefined);
+  }, []);
+  return options;
+}
+
+/** Loads the overview; `refresh` reloads it (eg. after a new save). */
+export function useOverview() {
+  const [overview, setOverview] = useState<Overview | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const refresh = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    api<Overview>("overview")
+      .then(setOverview)
+      .catch((err: Error) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
+  useEffect(refresh, [refresh]);
+  return { overview, error, loading, refresh };
+}
+
+/** Fetches `path` with `body` whenever the body changes. The previous result stays until the new one arrives. */
+function useFetch<T>(path: string, body: unknown) {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const key = JSON.stringify(body);
+  useEffect(() => {
+    let current = true;
+    setLoading(true);
+    setError(null);
+    api<T>(path, JSON.parse(key))
+      .then((result) => current && setData(result))
+      .catch((err: Error) => current && setError(err.message))
+      .finally(() => current && setLoading(false));
+    return () => {
+      current = false;
+    };
+  }, [path, key]);
+  return { data, error, loading };
+}
+
+export function useItemHistory(window: HistoryWindow, names: string[] | null) {
+  // 100 points (3 samples each) keeps several overlapping lines readable.
+  return useFetch<ItemHistory>("history/items", { window, points: 100, ...(names?.length ? { names } : {}) });
+}
+
+export function usePowerHistory(window: HistoryWindow, surface: string | null) {
+  return useFetch<PowerHistory>("history/power", { window, ...(surface ? { surface } : {}) });
+}
+
+export function fmt(value: number, digits = 1) {
+  const abs = Math.abs(value);
+  if (abs >= 1e6) return `${(value / 1e6).toFixed(digits)}M`;
+  if (abs >= 1e3) return `${(value / 1e3).toFixed(digits)}k`;
+  return value.toFixed(value % 1 === 0 ? 0 : digits);
+}
+
+export function fmtWatts(watts: number) {
+  const units = ["W", "kW", "MW", "GW", "TW"];
+  let value = watts;
+  let unit = 0;
+  while (Math.abs(value) >= 1000 && unit < units.length - 1) {
+    value /= 1000;
+    unit += 1;
+  }
+  return `${value.toFixed(value >= 100 || value === 0 ? 0 : 1)} ${units[unit]}`;
+}
+
+export const pretty = (name: string) => name.replaceAll("-", " ");

@@ -1,0 +1,229 @@
+import { Clock, FlaskConical, Globe, Package, Puzzle, RefreshCw, TrendingDown, Zap } from "lucide-react";
+import { asArray, type Overview, type PowerNetwork, type ProductionRow, type SurfaceSummary } from "../../../src/shared/types.ts";
+import { fmt, fmtWatts, pretty, useOverview } from "../api.ts";
+import { Button, Chip, Empty, ErrorText, Icon, Named, PageHeader, Panel, RichText, Slot, Stat, Table, Td, Th } from "../components.tsx";
+import { ItemTrendPanel, PowerTrendPanel } from "./StatisticsView.tsx";
+
+function Meter({ value, className }: { value: number; className: string }) {
+  return (
+    <svg viewBox="0 0 100 1" preserveAspectRatio="none" className="h-2 w-full overflow-hidden rounded-xs bg-neutral-950">
+      <rect width={Math.max(0, Math.min(1, value)) * 100} height={1} className={className} />
+    </svg>
+  );
+}
+
+function SurfaceRow({ surface }: { surface: SurfaceSummary }) {
+  return (
+    <tr>
+      <Td>
+        <span className="flex items-center gap-3">
+          <Slot name={surface.planet ?? "space-platform-hub"} />
+          <span>
+            <span className="block font-medium">{surface.platform ? <RichText text={surface.platform} /> : pretty(surface.name)}</span>
+            {surface.space_location && <span className="text-xs text-neutral-500">Orbiting {pretty(surface.space_location)}</span>}
+          </span>
+        </span>
+      </Td>
+      <Td numeric>{surface.crafting_machines.toLocaleString()}</Td>
+      <Td numeric>{surface.mining_drills.toLocaleString()}</Td>
+    </tr>
+  );
+}
+
+function Research({ research }: { research: Overview["status"]["research"] }) {
+  const queue = asArray(research.queue).slice(1);
+  if (!research.current) return <Empty>Nothing being researched.</Empty>;
+  return (
+    <>
+      <div className="mb-4 flex items-center gap-4">
+        <span className="inline-flex size-20 shrink-0 items-center justify-center rounded-sm bg-neutral-950 shadow-inner shadow-black ring-1 ring-neutral-700">
+          <Icon name={research.current.name} technology className="size-16" />
+        </span>
+        <div className="flex-1">
+          <div className="font-display text-lg font-semibold">
+            {pretty(research.current.name)} {research.current.level ? research.current.level : ""}
+          </div>
+          <div className="mb-1.5 text-xs text-neutral-400">{Math.round(research.current.progress * 100)}% complete</div>
+          <Meter value={research.current.progress} className="fill-sky-400" />
+        </div>
+      </div>
+      {queue.length > 0 && (
+        <>
+          <div className="mb-2 text-xs text-neutral-400">Up next</div>
+          <div className="flex flex-wrap gap-1.5">
+            {queue.map((name, i) => (
+              <Slot key={`${name}${i}`} name={name} technology />
+            ))}
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+function Power({ networks }: { networks: PowerNetwork[] }) {
+  // The biggest network per surface is what players usually mean by "my power".
+  const bySurface = new Map<string, PowerNetwork>();
+  for (const network of networks) {
+    const current = bySurface.get(network.surface);
+    if (!current || network.production_watts > current.production_watts) bySurface.set(network.surface, network);
+  }
+  const rows = [...bySurface.values()].filter((network) => network.production_watts > 0).sort((a, b) => b.production_watts - a.production_watts);
+  return (
+    <Table>
+      <thead>
+        <tr>
+          <Th>Surface</Th>
+          <Th numeric>Usage</Th>
+          <Th numeric>Supply</Th>
+          <Th>Load</Th>
+          <Th>Sources</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((network) => {
+          const load = network.consumption_watts / network.production_watts;
+          return (
+            <tr key={network.network_id}>
+              <Td>{pretty(network.surface)}</Td>
+              <Td numeric>{fmtWatts(network.consumption_watts)}</Td>
+              <Td numeric>{fmtWatts(network.production_watts)}</Td>
+              <Td className="w-32">
+                {/* Generators throttle to demand, so load sits near 100% when healthy; only a brownout is a problem. */}
+                <Meter value={load} className={network.satisfaction < 1 ? "fill-rose-500" : "fill-emerald-500"} />
+              </Td>
+              <Td>
+                {asArray(network.top_producers)
+                  .filter((source) => source.watts > 0)
+                  .map((source) => (
+                    <Chip key={source.name}>
+                      <Icon name={source.name} className="size-4" /> {fmtWatts(source.watts)}
+                    </Chip>
+                  ))}
+              </Td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </Table>
+  );
+}
+
+function FlowList({ rows, value }: { rows: ProductionRow[]; value: (row: ProductionRow) => number }) {
+  return (
+    <ul className="flex flex-col gap-1.5">
+      {rows.map((row) => (
+        <li key={`${row.kind}${row.name}`} className="flex items-center gap-3">
+          <Named name={row.name} className="flex-1" />
+          <span className="tabular-nums text-neutral-300">{fmt(value(row))}/min</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function OverviewView() {
+  const { overview, error, loading, refresh } = useOverview();
+  const status = overview?.status;
+  const surfaces = asArray(status?.surfaces);
+  const planets = surfaces.filter((surface) => surface.planet);
+  const platforms = surfaces.filter((surface) => surface.platform);
+  const machines = surfaces.reduce((sum, surface) => sum + surface.crafting_machines + surface.mining_drills, 0);
+  const totalPower = (overview?.power ?? []).reduce((sum, network) => sum + network.consumption_watts, 0);
+  const productivity = Object.entries(status?.bonuses.recipe_productivity ?? {}).sort((a, b) => b[1] - a[1]);
+
+  return (
+    <>
+      <PageHeader title={overview?.source.save ?? "Overview"} description={overview?.source.save ? `Saved ${overview.source.save_written}` : "Your factory at a glance."}>
+        <Button onClick={refresh} disabled={loading}>
+          <RefreshCw className="size-4" /> {loading ? "Loading..." : "Refresh"}
+        </Button>
+      </PageHeader>
+      <ErrorText error={error} />
+      {!status ? (
+        <Empty>{loading ? "Loading your save (the first load takes a few seconds)..." : "No data yet."}</Empty>
+      ) : (
+        <>
+          <div className="mb-5 flex flex-wrap gap-3">
+            <Stat label="Play time" value={status.play_time} />
+            <Stat label="Planets" value={planets.length} icon="nauvis" />
+            <Stat label="Space platforms" value={platforms.length} icon="space-platform-hub" />
+            <Stat label="Machines" value={machines.toLocaleString()} icon="assembling-machine-3" />
+            <Stat label="Power usage" value={fmtWatts(totalPower)} icon="steam-turbine" />
+          </div>
+          <div className="grid gap-x-4 xl:grid-cols-2">
+            <ItemTrendPanel window="1h" names={null} compact />
+            <PowerTrendPanel window="1h" surface={null} compact />
+          </div>
+          <div className="grid gap-x-4 xl:grid-cols-2">
+            <Panel title="Planets and platforms" icon={<Globe className="size-4 text-amber-500" />}>
+              <Table>
+                <thead>
+                  <tr>
+                    <Th>Surface</Th>
+                    <Th numeric>Machines</Th>
+                    <Th numeric>Drills</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {surfaces.map((surface) => (
+                    <SurfaceRow key={surface.name} surface={surface} />
+                  ))}
+                </tbody>
+              </Table>
+            </Panel>
+            <div>
+              <Panel title="Research" icon={<FlaskConical className="size-4 text-amber-500" />}>
+                <Research research={status.research} />
+              </Panel>
+              <Panel title="Power" icon={<Zap className="size-4 text-amber-500" />}>
+                <Power networks={overview.power} />
+              </Panel>
+            </div>
+            <Panel title="Top production (last hour)" icon={<Package className="size-4 text-amber-500" />}>
+              <FlowList rows={overview.top_produced} value={(row) => row.produced_per_min} />
+            </Panel>
+            <Panel title="Biggest shortfalls (last hour)" icon={<TrendingDown className="size-4 text-amber-500" />}>
+              {overview.deficits.length ? (
+                <FlowList rows={overview.deficits} value={(row) => row.net_per_min} />
+              ) : (
+                <Empty>Nothing is being consumed faster than it's made.</Empty>
+              )}
+            </Panel>
+            <Panel title="Productivity research" icon={<FlaskConical className="size-4 text-amber-500" />}>
+              {productivity.map(([recipe, bonus]) => (
+                <Chip key={recipe}>
+                  <Icon name={recipe} className="size-4" /> {pretty(recipe)} +{Math.round(bonus * 100)}%
+                </Chip>
+              ))}
+            </Panel>
+            <Panel title="Save" icon={<Clock className="size-4 text-amber-500" />}>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5">
+                <dt className="text-neutral-400">Game tick</dt>
+                <dd className="tabular-nums">{status.factorio_tick.toLocaleString()}</dd>
+                <dt className="text-neutral-400">Saved</dt>
+                <dd>
+                  {overview.source.save_written} ({overview.source.save_age_minutes} min ago)
+                </dd>
+                <dt className="text-neutral-400">Player</dt>
+                <dd>
+                  {status.focus_player} on {pretty(asArray(status.players)[0]?.surface ?? "?")}
+                </dd>
+                <dt className="text-neutral-400">Data source</dt>
+                <dd>{overview.source.mode === "snapshot" ? "Paused copy of your save" : "Live game over RCON"}</dd>
+              </dl>
+              <div className="mt-4 mb-2 flex items-center gap-2 text-xs text-neutral-400">
+                <Puzzle className="size-3.5" /> Mods
+              </div>
+              {Object.entries(status.mods).map(([mod, version]) => (
+                <Chip key={mod}>
+                  {mod} <span className="text-neutral-500">{version}</span>
+                </Chip>
+              ))}
+            </Panel>
+          </div>
+        </>
+      )}
+    </>
+  );
+}

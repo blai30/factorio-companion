@@ -1,0 +1,195 @@
+// Game operations shared by the MCP tools and the dashboard API.
+import { createBackend, GameError, listSaves, SnapshotBackend, type Backend } from "./backend.ts";
+import { Calculator, CalcError, type FactorySetup, type GameData, type SolveOptions } from "./calc.ts";
+import { savesDir, type Settings } from "./config.ts";
+import {
+  asArray,
+  type CircuitReport,
+  type GameStatus,
+  type MachineGroup,
+  type MachineSetup,
+  type MapReport,
+  type Overview,
+  type PowerNetwork,
+  type ProductionRow,
+  type SolveResult,
+} from "./shared/types.ts";
+
+export class UserError extends Error {}
+
+export type RatioRequest = {
+  targets: Record<string, number>;
+  machine_defaults?: MachineSetup | undefined;
+  recipe_setups?: Record<string, MachineSetup> | undefined;
+  use_factory_setups?: boolean | undefined;
+  recipe_choices?: Record<string, string> | undefined;
+  raw_items?: string[] | undefined;
+  planet?: string | undefined;
+  drill?: string | undefined;
+}
+
+/** What the agent looked at most recently, so the dashboard can show it. */
+export type Latest = {
+  ratios?: { request: RatioRequest; result: SolveResult; at: number };
+  machines?: { request: Record<string, unknown>; result: { groups: MachineGroup[] }; at: number };
+  circuits?: { request: Record<string, unknown>; result: CircuitReport; at: number };
+  map?: { request: Record<string, unknown>; result: MapReport; at: number };
+}
+
+const clean = (args: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(args).filter(([, v]) => v !== undefined && v !== null));
+
+export class GameService {
+  readonly backend: Backend;
+  readonly settings: Settings;
+  readonly latest: Latest = {};
+  private gameData: { key: string; data: GameData } | null = null;
+  private listeners = new Set<() => void>();
+
+  constructor(settings: Settings) {
+    this.settings = settings;
+    this.backend = createBackend(settings);
+  }
+
+  onChange(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  private remember<K extends keyof Latest>(key: K, value: NonNullable<Latest[K]>) {
+    this.latest[key] = value;
+    for (const l of this.listeners) l();
+  }
+
+  async call(script: string, args: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+    try {
+      const result = await this.backend.run(script, clean(args));
+      if (result && typeof result === "object" && !Array.isArray(result)) {
+        const obj = result as Record<string, unknown>;
+        obj._source = this.backend.describe();
+        return obj;
+      }
+      return { value: result, _source: this.backend.describe() };
+    } catch (err) {
+      if (err instanceof GameError) throw new UserError(err.message);
+      throw err;
+    }
+  }
+
+  async getGameData(): Promise<GameData> {
+    if (this.backend instanceof SnapshotBackend) await this.backend.ensureReady();
+    const key = this.backend.stateKey();
+    if (!this.gameData || this.gameData.key !== key || key === "live") {
+      if (this.gameData && key === "live") return this.gameData.data;
+      const data = (await this.backend.run("game_data")) as GameData;
+      this.gameData = { key: this.backend.stateKey(), data };
+    }
+    return this.gameData.data;
+  }
+
+  invalidate(): void {
+    this.gameData = null;
+  }
+
+  async calculator(): Promise<Calculator> {
+    return new Calculator(await this.getGameData());
+  }
+
+  async findMachines(args: Record<string, unknown>) {
+    const result = await this.call("machines", args);
+    this.remember("machines", { request: args, result: result as unknown as { groups: MachineGroup[] }, at: Date.now() });
+    return result;
+  }
+
+  async circuits(args: Record<string, unknown>) {
+    const result = await this.call("circuits", args);
+    this.remember("circuits", { request: args, result: result as unknown as CircuitReport, at: Date.now() });
+    return result;
+  }
+
+  async map(args: Record<string, unknown>) {
+    const result = await this.call("map", args);
+    this.remember("map", { request: args, result: result as unknown as MapReport, at: Date.now() });
+    return result;
+  }
+
+  /** Save metadata, research, surfaces, power and the biggest production flows, for the dashboard's overview page. */
+  async overview(): Promise<Overview> {
+    const status = await this.call("status");
+    const power = await this.call("power", { surface: "*" });
+    const produced = await this.call("production", { surface: "*", window: "1h", sort: "produced", limit: 12 });
+    const deficits = await this.call("production", { surface: "*", window: "1h", sort: "deficit", limit: 12 });
+    return {
+      source: this.backend.describe(),
+      status: status as unknown as GameStatus,
+      power: asArray(power.networks as PowerNetwork[]),
+      top_produced: asArray(produced.rows as ProductionRow[]),
+      deficits: asArray(deficits.rows as ProductionRow[]).filter((row) => row.net_per_min < 0),
+    };
+  }
+
+  async factorySetups(): Promise<Record<string, FactorySetup>> {
+    const result = await this.call("machines", { surface: "*", include_drills: false, limit: 5000 });
+    const groups = Array.isArray(result.groups) ? (result.groups as MachineGroup[]) : [];
+    const setups: Record<string, FactorySetup> = {};
+    // Groups are sorted by count, so the first group per recipe is the most common build.
+    for (const g of groups) {
+      if (g.kind !== "crafting" || !g.recipe || setups[g.recipe]) continue;
+      setups[g.recipe] = {
+        machine: g.machine,
+        machine_quality: g.machine_quality,
+        crafting_speed: g.crafting_speed ?? 1,
+        productivity: g.productivity,
+        effects: g.effects,
+        modules: Array.isArray(g.modules) ? g.modules : [],
+        ...(g.beacon_count ? { beacon_count: g.beacon_count } : {}),
+        count: g.count,
+        surface: g.surface,
+      };
+    }
+    return setups;
+  }
+
+  async ratios(req: RatioRequest): Promise<SolveResult & { _source: unknown }> {
+    try {
+      const calc = await this.calculator();
+      const opts: SolveOptions = {
+        defaultSetup: req.machine_defaults,
+        overrides: req.recipe_setups,
+        recipeChoices: req.recipe_choices,
+        rawItems: req.raw_items,
+        planet: req.planet,
+        drill: req.drill,
+        factorySetups: req.use_factory_setups ? await this.factorySetups() : {},
+      };
+      const result = calc.solve(req.targets, opts);
+      this.remember("ratios", { request: req, result, at: Date.now() });
+      return { ...result, _source: this.backend.describe() };
+    } catch (err) {
+      if (err instanceof CalcError || err instanceof GameError) throw new UserError(err.message);
+      throw err;
+    }
+  }
+
+  async loadSave(name: string | null) {
+    if (!(this.backend instanceof SnapshotBackend)) throw new UserError("load_save only applies to snapshot mode.");
+    try {
+      const info = await this.backend.load(name);
+      this.invalidate();
+      return info;
+    } catch (err) {
+      if (err instanceof GameError) throw new UserError(err.message);
+      throw err;
+    }
+  }
+
+  saves(limit = 15) {
+    return listSaves(savesDir(this.settings))
+      .slice(0, limit)
+      .map((s) => ({ name: s.name, size_mb: Math.round(s.size / 1e5) / 10, modified: new Date(s.mtimeMs).toISOString() }));
+  }
+
+  close() {
+    this.backend.close();
+  }
+}

@@ -1,0 +1,228 @@
+// Types shared between the MCP server, the dashboard API and the web frontend.
+
+export type MachineSetup = {
+  machine?: string | undefined;
+  quality?: string | undefined;
+  modules?: string[] | undefined;
+  beacons?: number | undefined;
+  beacon?: string | undefined;
+  beacon_modules?: string[] | undefined;
+}
+
+export type RecipeResultRow = {
+  recipe: string;
+  machine: string;
+  machines_exact: number;
+  machines: number;
+  effective_crafting_speed: number;
+  productivity_bonus: number;
+  crafts_per_min: number;
+  inputs_per_min: Record<string, number>;
+  outputs_per_min: Record<string, number>;
+  setup_source: string;
+  modules?: string[];
+  beacons?: string;
+  effects?: Record<string, number>;
+  power_mw?: number;
+  notes?: string[];
+  alternative_recipes?: string[];
+}
+
+export type MiningRow = {
+  item: string;
+  resource: string;
+  drill: string;
+  drills_exact: number;
+  drills: number;
+  per_drill_per_min: number;
+  note: string;
+}
+
+/** One edge of the production graph: `item` flowing from `from` to `to` at `rate` per minute. */
+export type Flow = {
+  from: string;
+  to: string;
+  item: string;
+  rate: number;
+}
+
+export type SolveResult = {
+  targets_per_min: Record<string, number>;
+  recipes: RecipeResultRow[];
+  raw_inputs_per_min: Record<string, number>;
+  byproducts_per_min: Record<string, number>;
+  mining: MiningRow[];
+  total_power_mw: number;
+  cycles_treated_as_raw: string[] | null;
+  /** Node ids: "recipe:<name>", "raw:<item>", "target:<item>", "byproduct:<item>". */
+  flows: Flow[];
+}
+
+export type MachineGroup = {
+  kind: "crafting" | "mining-drill";
+  surface: string;
+  recipe?: string;
+  resource?: string;
+  machine: string;
+  machine_quality: string;
+  modules?: { name: string; count: number; quality?: string }[] | Record<string, never>;
+  effects: Record<string, number>;
+  beacon_count?: number;
+  crafting_speed?: number;
+  productivity: number;
+  outputs?: { name: string; type: string; per_min_each: number; per_min_total: number }[];
+  inputs?: { name: string; type: string; per_min_each: number; per_min_total: number }[];
+  output_per_min_total?: Record<string, number>;
+  count: number;
+  status: Record<string, number>;
+  sample_positions: string[];
+  working_fraction: number;
+}
+
+export type CircuitSignal = {
+  signal: string;
+  count: number;
+}
+
+export type CircuitNetwork = {
+  network_id: number;
+  color: "red" | "green";
+  connected_entities?: number;
+  signals: CircuitSignal[] | Record<string, never>;
+  members: string[];
+}
+
+export type CircuitEntity = {
+  ref: string;
+  type: string;
+  position: { x: number; y: number };
+  gps: string;
+  status?: string;
+  expression?: string;
+  recipe?: string;
+  control?: Record<string, unknown>;
+  wires: { connector: string; network_id: number; connected_to: string[] }[];
+}
+
+export type CircuitReport = {
+  tick: number;
+  network_count: number;
+  networks: CircuitNetwork[] | Record<string, never>;
+  entity_count: number;
+  entities: CircuitEntity[] | Record<string, never>;
+}
+
+/** One machine on the map, for the bottleneck heatmap. */
+export type MapMachine = {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  name: string;
+  recipe?: string;
+  status: string;
+  ref: string;
+}
+
+export type MapReport = {
+  surface: string;
+  center: { x: number; y: number };
+  radius: number;
+  machines: MapMachine[] | Record<string, never>;
+  belts?: { x: number; y: number }[] | Record<string, never>;
+}
+
+/** Where the data comes from: the snapshot copy of a save, or a live game over RCON. */
+export type SourceInfo = {
+  mode: "snapshot" | "live";
+  agent_folder?: string;
+  rcon?: string;
+  save?: string;
+  save_written?: string;
+  save_age_minutes?: number;
+  newer_save_available?: string;
+  pinned?: boolean;
+};
+
+export type SurfaceSummary = {
+  name: string;
+  planet?: string;
+  /** Platform display name, may contain rich text like "[item=thruster] Ferry". */
+  platform?: string;
+  space_location?: string;
+  crafting_machines: number;
+  mining_drills: number;
+};
+
+export type GameStatus = {
+  factorio_tick: number;
+  play_time: string;
+  mods: Record<string, string>;
+  focus_player?: string;
+  players: { name: string; connected: boolean; surface: string; position: { x: number; y: number } }[] | Record<string, never>;
+  surfaces: SurfaceSummary[] | Record<string, never>;
+  research: { current?: { name: string; level?: number; progress: number }; queue: string[] | Record<string, never> };
+  bonuses: { recipe_productivity?: Record<string, number> } & Record<string, unknown>;
+};
+
+export type ProductionRow = {
+  name: string;
+  kind: "item" | "fluid";
+  produced_per_min: number;
+  consumed_per_min: number;
+  net_per_min: number;
+};
+
+export type PowerEntry = { name: string; watts: number; power: string };
+
+export type PowerNetwork = {
+  surface: string;
+  network_id: number;
+  poles: number;
+  consumption_watts: number;
+  production_watts: number;
+  satisfaction: number;
+  accumulator_charge?: number;
+  top_producers: PowerEntry[] | Record<string, never>;
+  top_consumers: PowerEntry[] | Record<string, never>;
+};
+
+/** Time windows of the in-game statistics graphs. */
+export const HISTORY_WINDOWS = ["5s", "1m", "10m", "1h", "10h", "50h", "250h", "1000h"] as const;
+export type HistoryWindow = (typeof HISTORY_WINDOWS)[number];
+
+/** Series are oldest-first, one value per `sample_seconds`. */
+type HistoryBase = { window: HistoryWindow; sample_seconds: number; points: number };
+
+export type ItemSeries = { name: string; kind: "item" | "fluid"; produced: number[]; consumed: number[] };
+export type ItemHistory = HistoryBase & { series: ItemSeries[] | Record<string, never> };
+
+export type PowerSeries = { name: string; average_watts: number; watts: number[]; includes?: string[] };
+export type PowerHistory = HistoryBase & {
+  surface: string;
+  network_id: number;
+  producers: PowerSeries[] | Record<string, never>;
+  consumers: PowerSeries[] | Record<string, never>;
+};
+
+export type Overview = {
+  source: SourceInfo;
+  status: GameStatus;
+  power: PowerNetwork[];
+  top_produced: ProductionRow[];
+  deficits: ProductionRow[];
+};
+
+/** Lua's table_to_json encodes empty tables as {}: normalize to arrays. */
+export function asArray<T>(value: T[] | Record<string, never> | undefined | null): T[] {
+  return Array.isArray(value) ? value : [];
+}
+
+/** Buckets Factorio entity statuses into the colors used by the dashboard. */
+export function statusCategory(status: string): "working" | "starved" | "blocked" | "power" | "idle" {
+  if (status === "working" || status === "normal") return "working";
+  if (["item_ingredient_shortage", "fluid_ingredient_shortage", "no_ingredients", "no_input_fluid", "no_minable_resources", "missing_required_fluid", "waiting_for_source_items"].includes(status)) return "starved";
+  if (["full_output", "not_enough_space_in_output", "waiting_for_space_in_destination", "full_burnt_result_output"].includes(status)) return "blocked";
+  if (["no_power", "low_power", "not_plugged_in_electric_network", "no_fuel"].includes(status)) return "power";
+  return "idle";
+}

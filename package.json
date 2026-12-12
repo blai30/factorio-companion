@@ -1,0 +1,49 @@
+{
+  "name": "factorio-agent",
+  "version": "0.2.0",
+  "private": true,
+  "description": "MCP server + dashboard that lets AI agents analyze your Factorio game (production, ratios, circuits) without mods",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource/titillium-web": "^5.3.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@visx/axis": "^4.0.0",
+    "@visx/event": "^4.0.0",
+    "@visx/grid": "^4.0.0",
+    "@visx/responsive": "^4.0.0",
+    "@visx/sankey": "^4.0.0",
+    "@visx/scale": "^4.0.0",
+    "@visx/shape": "^4.0.0",
+    "@visx/tooltip": "^4.0.0",
+    "@visx/zoom": "^4.0.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.90.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "scripts": {
+    "start": "node src/index.ts",
+    "dashboard": "node src/index.ts --dashboard",
+    "check": "node src/index.ts --check",
+    "build": "vite build web",
+    "dev:web": "vite web",
+    "typecheck": "tsc -p . && tsc -p web",
+    "test": "node --test \"test/*.test.ts\""
+  }
+}
