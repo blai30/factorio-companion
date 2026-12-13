@@ -11,6 +11,7 @@ import type {
   PlatformsReport,
   PowerHistory,
   SolveResult,
+  SourceInfo,
   TrainsReport,
 } from "../../src/shared/types.ts";
 
@@ -44,26 +45,36 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
   return data as T;
 }
 
-/** The agent's most recent results; refreshes whenever the server pushes a change event. */
-export function useLatest(): Latest {
+/** The agent's most recent results and the loaded save, kept current by the server's event stream. `reloads` counts finished reloads. */
+export function useServerEvents() {
   const [latest, setLatest] = useState<Latest>({});
-  const refresh = useCallback(() => {
-    api<Latest>("latest").then(setLatest).catch(() => undefined);
-  }, []);
+  const [source, setSource] = useState<SourceInfo | null>(null);
+  const [reloads, setReloads] = useState(0);
   useEffect(() => {
-    refresh();
+    let previous: SourceInfo["state"] | null = null;
+    const refreshLatest = () => {
+      api<Latest>("latest").then(setLatest).catch(() => undefined);
+    };
+    refreshLatest();
     const events = new EventSource("/api/events");
-    events.onmessage = refresh;
+    events.onmessage = refreshLatest;
+    // The server sends the current source state first, so a page opened on a ready save doesn't count a reload.
+    events.addEventListener("source", (event) => {
+      const next = JSON.parse(event.data) as SourceInfo;
+      if (previous === "loading" && next.state === "ready") setReloads((count) => count + 1);
+      previous = next.state;
+      setSource(next);
+    });
     return () => events.close();
-  }, [refresh]);
-  return latest;
+  }, []);
+  return { latest, source, reloads };
 }
 
-export function useOptions(): Options | null {
+export function useOptions(reloads: number): Options | null {
   const [options, setOptions] = useState<Options | null>(null);
   useEffect(() => {
     api<Options>("options").then(setOptions).catch(() => undefined);
-  }, []);
+  }, [reloads]);
   return options;
 }
 
@@ -85,7 +96,7 @@ export function useOverview() {
 }
 
 /** Fetches `path` with `body` whenever the body changes. The previous result stays until the new one arrives. */
-function useFetch<T>(path: string, body: unknown) {
+function useFetch<T>(path: string, body: unknown, reloads: number) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -101,17 +112,17 @@ function useFetch<T>(path: string, body: unknown) {
     return () => {
       current = false;
     };
-  }, [path, key]);
+  }, [path, key, reloads]);
   return { data, error, loading };
 }
 
-export function useItemHistory(window: HistoryWindow, names: string[] | null) {
+export function useItemHistory(window: HistoryWindow, names: string[] | null, reloads: number) {
   // 100 points (3 samples each) keeps several overlapping lines readable.
-  return useFetch<ItemHistory>("history/items", { window, points: 100, ...(names?.length ? { names } : {}) });
+  return useFetch<ItemHistory>("history/items", { window, points: 100, ...(names?.length ? { names } : {}) }, reloads);
 }
 
-export function usePowerHistory(window: HistoryWindow, surface: string | null) {
-  return useFetch<PowerHistory>("history/power", { window, ...(surface ? { surface } : {}) });
+export function usePowerHistory(window: HistoryWindow, surface: string | null, reloads: number) {
+  return useFetch<PowerHistory>("history/power", { window, ...(surface ? { surface } : {}) }, reloads);
 }
 
 export function fmt(value: number, digits = 1) {

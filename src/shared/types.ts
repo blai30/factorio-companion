@@ -133,16 +133,19 @@ export type MapReport = {
   roboports?: { x: number; y: number; logistic_radius: number; construction_radius: number }[] | Record<string, never>;
 }
 
-/** Where the data comes from: the snapshot copy of a save, or a live game over RCON. */
+/** The paused copy of a save that every query reads from. */
 export type SourceInfo = {
-  mode: "snapshot" | "live";
-  agent_folder?: string;
-  rcon?: string;
+  state: "loading" | "ready" | "error";
+  app_folder: string;
   save?: string;
   save_written?: string;
+  /** When the save was written, in ms since the epoch. */
+  saved_at?: number;
   save_age_minutes?: number;
-  newer_save_available?: string;
   pinned?: boolean;
+  /** How long the last load took. */
+  load_ms?: number;
+  error?: string;
 };
 
 export type SurfaceSummary = {

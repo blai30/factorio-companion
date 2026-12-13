@@ -210,7 +210,7 @@ export function OverviewView() {
                   {status.focus_player} on {pretty(asArray(status.players)[0]?.surface ?? "?")}
                 </dd>
                 <dt className="text-neutral-400">Data source</dt>
-                <dd>{overview.source.mode === "snapshot" ? "Paused copy of your save" : "Live game over RCON"}</dd>
+                <dd>Paused copy of your save</dd>
               </dl>
               <div className="mt-4 mb-2 flex items-center gap-2 text-xs text-neutral-400">
                 <Puzzle className="size-3.5" /> Mods

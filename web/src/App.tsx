@@ -1,8 +1,8 @@
 import clsx from "clsx/lite";
-import { Bot, Cable, ChartLine, ChevronsRight, Factory, Gauge, LayoutDashboard, Map as MapIcon, Rocket, TrainFront, Workflow } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Bot, Cable, ChartLine, ChevronsRight, Factory, Gauge, LayoutDashboard, LoaderCircle, Map as MapIcon, Rocket, TrainFront, Workflow } from "lucide-react";
+import { useEffect, useEffectEvent, useState } from "react";
 import type { SourceInfo } from "../../src/shared/types.ts";
-import { api, useLatest, useOptions } from "./api.ts";
+import { api, type Latest, useOptions, useServerEvents } from "./api.ts";
 import { BeltsView } from "./views/BeltsView.tsx";
 import { CircuitsView } from "./views/CircuitsView.tsx";
 import { LogisticsView } from "./views/LogisticsView.tsx";
@@ -42,21 +42,78 @@ function useRoute(): Route {
   return route;
 }
 
+// Pages that show an agent result, keyed by route. The API path matches the key.
+// Belts are left out: sampling advances the shared copy, so it only runs when someone asks.
+const RERUN: Partial<Record<Route, keyof Latest>> = {
+  ratios: "ratios",
+  machines: "machines",
+  logistics: "logistics",
+  platforms: "platforms",
+  trains: "trains",
+  map: "map",
+  circuits: "circuits",
+};
+
+function useNow(intervalMs: number): number {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), intervalMs);
+    return () => clearInterval(id);
+  }, [intervalMs]);
+  return now;
+}
+
+function savedAgo(ms: number): string {
+  const minutes = Math.floor(Math.max(0, ms) / 60_000);
+  if (minutes < 1) return "Saved just now";
+  if (minutes < 60) return `Saved ${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return `Saved ${hours} h ago`;
+  return `Saved ${Math.floor(hours / 24)} days ago`;
+}
+
+function SourceStatus({ source }: { source: SourceInfo | null }) {
+  const now = useNow(30_000);
+  if (!source) return <div>Connecting...</div>;
+  if (source.state === "error") return <div className="text-red-400">{source.error}</div>;
+  return (
+    <>
+      {source.save && (
+        <div>
+          Save: <strong className="text-neutral-200">{source.save}</strong>
+        </div>
+      )}
+      {source.state === "loading" ? (
+        <div className="flex items-center gap-1.5 text-amber-400">
+          <LoaderCircle className="size-3.5 animate-spin" /> Loading the newest save...
+        </div>
+      ) : (
+        source.saved_at !== undefined && <div>{savedAgo(now - source.saved_at)}</div>
+      )}
+    </>
+  );
+}
+
 export function App() {
   const route = useRoute();
-  const latest = useLatest();
-  const options = useOptions();
-  const [source, setSource] = useState<SourceInfo | null>(null);
+  const { latest, source, reloads } = useServerEvents();
+  const options = useOptions(reloads);
 
+  // After a reload, re-run the open page's last query against the new save.
+  const rerun = useEffectEvent(() => {
+    const key = RERUN[route];
+    const previous = key ? latest[key] : undefined;
+    if (key && previous) api(key, previous.request).catch(() => undefined);
+  });
   useEffect(() => {
-    api<{ current: SourceInfo }>("saves").then((saves) => setSource(saves.current)).catch(() => undefined);
-  }, [latest]);
+    if (reloads > 0) rerun();
+  }, [reloads]);
 
   return (
     <div className="flex min-h-screen flex-col bg-neutral-900 font-sans text-sm text-neutral-100 md:flex-row">
       <nav className="flex shrink-0 flex-col gap-1 border-b border-neutral-800 bg-neutral-950 p-4 md:sticky md:top-0 md:h-screen md:w-60 md:border-r md:border-b-0">
         <h1 className="mb-5 flex items-center gap-2 font-display text-xl font-bold text-amber-500">
-          <Gauge className="size-5" /> Factorio Agent
+          <Gauge className="size-5" /> Factorio Companion
         </h1>
         {ROUTES.map(({ id, label, icon: Icon }) => (
           <a
@@ -71,23 +128,13 @@ export function App() {
           </a>
         ))}
         <div className="mt-auto hidden pt-6 text-xs leading-relaxed text-neutral-500 md:block">
-          {source?.save ? (
-            <>
-              <div>
-                Save: <strong className="text-neutral-200">{source.save}</strong>
-              </div>
-              <div>Saved {source.save_age_minutes} min ago</div>
-              {source.newer_save_available && <div className="text-amber-400">Newer save found. It loads on the next query.</div>}
-            </>
-          ) : (
-            <div>Mode: {source?.mode ?? "..."}</div>
-          )}
-          <div className="mt-2">Updates live when the agent runs a tool.</div>
+          <SourceStatus source={source} />
+          <div className="mt-2">Reloads when you save. Updates when an agent runs a tool.</div>
         </div>
       </nav>
       <main className="min-w-0 flex-1 p-6">
-        {route === "overview" && <OverviewView />}
-        {route === "statistics" && <StatisticsView options={options} />}
+        {route === "overview" && <OverviewView key={reloads} />}
+        {route === "statistics" && <StatisticsView options={options} reloads={reloads} />}
         {route === "ratios" && <RatiosView latest={latest.ratios} options={options} />}
         {route === "machines" && <MachinesView latest={latest.machines} options={options} />}
         {route === "logistics" && <LogisticsView latest={latest.logistics} options={options} />}

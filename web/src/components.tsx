@@ -273,7 +273,7 @@ export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectE
   );
 }
 
-/** Posts a query to the dashboard API. The result arrives through `useLatest`, same as agent queries. */
+/** Posts a query to the dashboard API. The result arrives through `useServerEvents`, same as agent queries. */
 export function useQuery(path: string) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

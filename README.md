@@ -1,6 +1,6 @@
-# factorio-agent
+# factorio-companion
 
-[MCP](https://modelcontextprotocol.io) server and local dashboard that let AI agents (Claude Desktop, Claude Code, VS Code Copilot, etc) look at your current Factorio game with no mods. Helps with production bottlenecks, ratios, modules/beacons/quality, circuit network debugging, power, and more. Built with TypeScript, Node.js, React, Tailwind CSS, and visx.
+Companion app for Factorio with a local dashboard and an [MCP](https://modelcontextprotocol.io) server for AI agents (Claude Code, Claude Desktop, VS Code Copilot, etc). It reads your saves with no mods and helps with production bottlenecks, ratios, modules/beacons/quality, circuit network debugging, power, and more. Built with TypeScript, Node.js, React, Tailwind CSS, and visx.
 
 Made for Factorio 2.x + Space Age (vanilla 2.x works too).
 
@@ -10,57 +10,63 @@ Made for Factorio 2.x + Space Age (vanilla 2.x works too).
  You play Factorio normally --save--> saves\MyGame.zip
                                           | (copied, never modified)
                                           v
- AI agent <--MCP--> factorio-agent --RCON--> hidden headless Factorio (localhost only)
-                          |                  running a paused COPY of your save
-                          v
-                 dashboard at http://127.0.0.1:7323
+ factorio-companion --RCON--> hidden headless Factorio (localhost only)
+   |        |                 running a paused COPY of your save
+   |        +--> dashboard at http://127.0.0.1:7323
+   +--MCP at http://127.0.0.1:7323/mcp--> AI agents
 ```
 
-Snapshot mode (default): when the agent asks something, factorio-agent copies your newest save into its own folder and loads that copy in a hidden headless Factorio server. It uses the same `factorio.exe` you already have (Steam allows running it alongside the game). The game is paused, and every answer reflects your factory exactly as saved. When you save again (Ctrl+S or autosave), the next question reloads automatically.
+Run `npm start` and leave it running next to the game. It loads your newest save into a hidden headless Factorio server using the `factorio.exe` you already have (Steam allows running it alongside the game). The copy is paused, and every answer reflects your factory exactly as saved. When you save (Ctrl+S or autosave), the app reloads the copy in the background and the dashboard updates.
 
-- Your saves, mods, settings, and blueprints are never written to. The agent only reads `saves\*.zip` and `mods\mod-list.json` / `mod-settings.dat` / mod zips, and copies them to `%LOCALAPPDATA%\factorio-agent`.
-- No mods are added. Achievements in your own game aren't affected (Lua only runs on the private copy).
-- The headless server listens on `127.0.0.1` only, with a random port, RCON password, and game password. It runs at below-normal CPU priority.
-- Loading a large save takes a few seconds. Later queries take milliseconds.
-
-Live mode (optional): talks RCON to a game you're hosting for real-time data. See [Live mode](#live-mode).
+- Your saves, mods, settings, and blueprints are never written to. The app only reads `saves\*.zip` and `mods\mod-list.json` / `mod-settings.dat` / mod zips, and copies them to `%LOCALAPPDATA%\factorio-companion`
+- No mods are added. Nothing is sent to the game you're playing. Achievements aren't affected
+- The headless server listens on `127.0.0.1` only, with a random port, RCON password, and game password. It runs at below-normal CPU priority
+- The copy stays loaded while the app runs (a second copy of your factory in RAM)
+- Loading a large save takes a few seconds. Later queries take milliseconds
+- Lower the autosave interval in Factorio's settings to keep the app closer behind you
 
 ## Install
 
-Requires Node.js 22.18 or newer and Factorio installed via Steam (or set `FACTORIO_EXE`).
+Requires Node.js 26 or newer and Factorio installed via Steam (or set `FACTORIO_EXE`).
 
 1. Run `npm install`.
-2. Run `npm run build` to build the dashboard.
-3. Run `npm run check` to load your newest save and print a summary.
+2. Run `npm start` (the first run builds the dashboard).
+3. Open http://127.0.0.1:7323.
+
+`npm run check` loads your newest save and prints a summary.
+
+## Connecting agents
+
+The app must be running first.
+
+### Claude Code
+
+```powershell
+claude mcp add --transport http factorio http://127.0.0.1:7323/mcp
+```
+
+### VS Code (Copilot agent mode)
+
+This repo includes [.vscode/mcp.json](.vscode/mcp.json), which points at the same URL. Open the folder and start the `factorio` server, or copy that entry into your user MCP config.
 
 ### Claude Desktop
 
-Add this to `%APPDATA%\Claude\claude_desktop_config.json`:
+Claude Desktop only supports stdio servers. It uses a bridge that forwards to the running app. The bridge never starts Factorio itself. Add this to `%APPDATA%\Claude\claude_desktop_config.json`:
 
 ```json
 {
   "mcpServers": {
     "factorio": {
       "command": "node",
-      "args": ["C:\\Users\\Brian\\Development\\factorio-agent\\src\\index.ts"]
+      "args": ["C:\\Users\\Brian\\Development\\factorio-companion\\src\\index.ts", "--stdio"]
     }
   }
 }
 ```
 
-### Claude Code
-
-```powershell
-claude mcp add factorio -- node C:\Users\Brian\Development\factorio-agent\src\index.ts
-```
-
-### VS Code (Copilot agent mode)
-
-This repo includes [.vscode/mcp.json](.vscode/mcp.json). Open the folder and start the `factorio` server, or copy that entry into your user MCP config.
-
 ## Dashboard
 
-The MCP server also serves a dashboard at http://127.0.0.1:7323. It shows whatever the agent looked at most recently and updates live as the agent calls tools. Each view also has its own form for running queries without an agent.
+The app serves a dashboard at http://127.0.0.1:7323. The sidebar shows the loaded save and how old it is, and the open page reloads after each save. Pages with agent results update as the agent calls tools. Each page also has its own form for running queries without an agent.
 
 - Overview: play time, planets and platforms, research, power by source, production and power graphs, top production, shortfalls, productivity research, and mods
 - Statistics: production, consumption, and electricity graphs from 5 seconds to 1000 hours (the same history as the in-game statistics windows)
@@ -75,7 +81,7 @@ The MCP server also serves a dashboard at http://127.0.0.1:7323. It shows whatev
 
 Items, machines, planets, signals, and technologies show their in-game icons. These are read straight from your Factorio install (`data\*\graphics`) and never copied into this repo.
 
-Run `npm run dashboard` to use it without an agent. Ask the agent to "open the dashboard" to get the link from `open_dashboard`.
+Ask the agent to "open the dashboard" to get the link from `open_dashboard`.
 
 ## Tools
 
@@ -87,7 +93,7 @@ Run `npm run dashboard` to use it without an agent. Ask the agent to "open the d
 | `inspect_entities` | Entities near a position or map tag, or under the cursor: inventories, fluids, inserter targets, wires, control behavior |
 | `inspect_circuit_network` | Circuit networks with live signal values, readable combinator logic (`IF a >= 5 AND ... THEN ...`), and exact wiring |
 | `show_area_map` | Machine statuses in an area, drawn on the dashboard's bottleneck map |
-| `advance_ticks` | Steps the paused snapshot forward N ticks to watch circuits/machines change (snapshot only) |
+| `advance_ticks` | Steps the paused copy forward N ticks to watch circuits/machines change (the dashboard and every agent see it until the next save) |
 | `get_power_stats` | Electric networks: consumption, production, satisfaction, accumulators, top consumers and generators |
 | `get_logistics` | Logistic robot networks: robots, charging queues, storage, and requests robots haven't filled, each with a likely cause |
 | `get_space_platforms` | Space platforms: state, route, speed, schedule, hub requests waiting on rockets, thrusters and fuel, asteroid chunks, turret ammo, and flagged problems |
@@ -100,13 +106,13 @@ Run `npm run dashboard` to use it without an agent. Ask the agent to "open the d
 | `compare_module_setups` | Compares several machine/module/beacon setups for one recipe |
 | `load_save` / `list_saves_available` | Force a reload, or analyze a specific save |
 | `open_dashboard` | Dashboard URL and views |
-| `run_lua` | Escape hatch for anything else (snapshot copy only, unless explicitly enabled for live) |
+| `run_lua` | Escape hatch for anything else (runs on the private copy) |
 
 The calculator's speed and productivity math was checked against all 628 distinct machine/module/beacon/quality setups in a real Space Age save. It matched the game exactly in every case.
 
 ### Tips for asking
 
-- Save first (Ctrl+S) so the agent sees your latest changes. `get_game_status` shows `save_age_minutes`.
+- Save (Ctrl+S) right before asking so the agent sees your latest changes. `get_game_status` and the dashboard sidebar show how old the loaded save is.
 - Put a map tag on the area you're asking about (eg. "green circuits"), then say "look at my green circuits tag".
 - Hovering over an entity when you save lets the agent use `inspect_entities(selected=true)`.
 - Results include `[gps=x,y,surface]` strings. Paste one into Factorio chat to ping that exact spot (the dashboard copies them on click).
@@ -124,39 +130,15 @@ Example prompts:
 - "Why is my iron ore station starved?"
 - "Do I need a balancer on my iron smelting line?"
 
-## Live mode
-
-Live mode needs a game with RCON (one you host):
-
-1. Set RCON in `%APPDATA%\Factorio\config\config.ini` (factorio-agent never edits this file, you make this change yourself):
-   ```ini
-   local-rcon-socket=127.0.0.1:27015
-   local-rcon-password=choose-a-password
-   ```
-2. In Factorio, go to Multiplayer > Host saved game (you can keep it private and play solo as usual).
-3. Run the MCP server with these environment variables:
-   ```
-   FACTORIO_AGENT_MODE=live
-   FACTORIO_RCON_PORT=27015
-   FACTORIO_RCON_PASSWORD=choose-a-password
-   ```
-
-Any Lua command over RCON disables achievements for that save. All built-in tools are read-only. `advance_ticks` is disabled in live mode, and `run_lua` is too unless `FACTORIO_AGENT_ALLOW_LIVE_LUA=1`. Snapshot mode doesn't have this problem.
-
 ## Configuration
 
 | Variable | Default | |
 | --- | --- | --- |
-| `FACTORIO_AGENT_MODE` | `snapshot` | `snapshot` or `live` |
 | `FACTORIO_EXE` | auto (Steam libraries) | Path to `factorio.exe` |
 | `FACTORIO_USER_DATA_DIR` | `%APPDATA%\Factorio` | Where your saves/mods live (read-only) |
-| `FACTORIO_AGENT_HOME` | `%LOCALAPPDATA%\factorio-agent` | Private working folder (snapshot copy, logs) |
-| `FACTORIO_AGENT_AUTO_REFRESH` | `1` | Reload automatically when a newer save appears |
-| `FACTORIO_AGENT_STARTUP_TIMEOUT` | `300` | Seconds to wait for a save to load |
-| `FACTORIO_AGENT_DASHBOARD` | `1` | Serve the dashboard alongside the MCP server |
-| `FACTORIO_AGENT_DASHBOARD_PORT` | `7323` | Dashboard port |
-| `FACTORIO_RCON_HOST` / `_PORT` / `_PASSWORD` | `127.0.0.1` / `27015` / none | Live mode |
-| `FACTORIO_AGENT_ALLOW_LIVE_LUA` | `0` | Allow `run_lua` against a live game |
+| `FACTORIO_COMPANION_HOME` | `%LOCALAPPDATA%\factorio-companion` | Private working folder (save copy, logs) |
+| `FACTORIO_COMPANION_PORT` | `7323` | Dashboard and MCP port |
+| `FACTORIO_COMPANION_STARTUP_TIMEOUT` | `300` | Seconds to wait for a save to load |
 
 ## Development
 
@@ -164,16 +146,23 @@ Node runs the TypeScript sources directly (no compile step for the server).
 
 - `npm test`: unit tests (Node test runner)
 - `npm run typecheck`: type-checks the server and the dashboard
-- `npm run dev:web`: Vite dev server for the dashboard, proxying `/api` to a running `npm run dashboard`
+- `npm run dev`: the app with hot reload for the dashboard (Vite middleware) that restarts on server changes
 
 Layout:
 
 - `src/lua/*.lua`: read-only queries run in the game (`prelude.lua` holds the shared helpers)
 - `src/calc.ts`: ratio solver over the prototype data from `lua/game_data.lua`
-- `src/backend.ts`: snapshot server lifecycle and live RCON
+- `src/backend.ts`: headless copy lifecycle
 - `src/service.ts`: game operations shared by the MCP tools and the dashboard API
+- `src/server.ts`: HTTP server, MCP sessions
+- `src/watcher.ts`: save watcher
+- `src/stdio-bridge.ts`: stdio bridge for Claude Desktop
 - `src/mcp.ts`: MCP tool definitions
-- `src/dashboard.ts`: dashboard HTTP server and JSON API
+- `src/dashboard.ts`: dashboard JSON API and live events
 - `src/icons.ts`: finds in-game icons in the Factorio install by name
 - `src/shared/types.ts`: types shared with the frontend
 - `web/`: React dashboard (Vite, Tailwind CSS, visx, lucide)
+
+## TODO
+
+- Give agents access to in-game debug stats

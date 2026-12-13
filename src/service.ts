@@ -1,5 +1,6 @@
 // Game operations shared by the MCP tools and the dashboard API.
-import { createBackend, GameError, listSaves, SnapshotBackend, type Backend } from "./backend.ts";
+import fs from "node:fs";
+import { GameError, listSaves, SnapshotBackend } from "./backend.ts";
 import { buildBeltReport, type RawLayout, type RawSample, type SamplePair } from "./belts.ts";
 import { Calculator, CalcError, type FactorySetup, type GameData, type SolveOptions } from "./calc.ts";
 import { savesDir, type Settings } from "./config.ts";
@@ -20,8 +21,10 @@ import {
   type PowerNetwork,
   type ProductionRow,
   type SolveResult,
+  type SourceInfo,
   type TrainsReport,
 } from "./shared/types.ts";
+import { watchSaves } from "./watcher.ts";
 
 export class UserError extends Error {}
 
@@ -52,15 +55,29 @@ const clean = (args: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(args).filter(([, v]) => v !== undefined && v !== null));
 
 export class GameService {
-  readonly backend: Backend;
+  readonly backend: SnapshotBackend;
   readonly settings: Settings;
   readonly latest: Latest = {};
   private gameData: { key: string; data: GameData } | null = null;
   private listeners = new Set<() => void>();
+  private sourceListeners = new Set<(source: SourceInfo) => void>();
+  private readonly abort = new AbortController();
+  private started = false;
+  private watching = false;
 
   constructor(settings: Settings) {
     this.settings = settings;
-    this.backend = createBackend(settings);
+    this.backend = new SnapshotBackend(settings, () => this.emitSource());
+  }
+
+  onSource(listener: (source: SourceInfo) => void): () => void {
+    this.sourceListeners.add(listener);
+    return () => this.sourceListeners.delete(listener);
+  }
+
+  private emitSource(): void {
+    const source = this.backend.describe();
+    for (const listener of this.sourceListeners) listener(source);
   }
 
   onChange(listener: () => void): () => void {
@@ -73,7 +90,32 @@ export class GameService {
     for (const l of this.listeners) l();
   }
 
+  /** Loads the newest save now and reloads the copy whenever the saves folder changes. */
+  start(): void {
+    this.started = true;
+    this.watchSaves();
+    void this.refresh();
+  }
+
+  private refresh(): Promise<void> {
+    // Failures already show up in the source state.
+    return this.backend.ensureReady().catch(() => undefined);
+  }
+
+  private watchSaves(): void {
+    const dir = savesDir(this.settings);
+    if (!this.started || this.watching || !fs.existsSync(dir)) return;
+    this.watching = true;
+    watchSaves(dir, { signal: this.abort.signal, onChange: () => void this.refresh() })
+      .catch((err: Error) => console.error(`[factorio-companion] Save watcher stopped: ${err.message}`))
+      .finally(() => {
+        this.watching = false;
+      });
+  }
+
   async call(script: string, args: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+    // The saves folder may not have existed at startup.
+    this.watchSaves();
     try {
       const result = await this.backend.run(script, clean(args));
       if (result && typeof result === "object" && !Array.isArray(result)) {
@@ -88,9 +130,8 @@ export class GameService {
     }
   }
 
-  /** Snapshot mode: runs the copy forward and waits until it has advanced. */
+  /** Runs the paused copy forward and waits until it has advanced. */
   async advanceTicks(ticks: number, speed?: number) {
-    if (this.backend.mode !== "snapshot") throw new UserError("advance_ticks is only available in snapshot mode (it would change the live game).");
     const start = (await this.call("advance", { ticks, speed })) as unknown as { started_at_tick: number; ticks: number };
     const deadline = Date.now() + 120_000;
     while (Date.now() < deadline) {
@@ -102,14 +143,12 @@ export class GameService {
   }
 
   async getGameData(): Promise<GameData> {
-    if (this.backend instanceof SnapshotBackend) await this.backend.ensureReady();
+    await this.backend.ensureReady();
     const key = this.backend.stateKey();
-    if (!this.gameData || this.gameData.key !== key || key === "live") {
-      if (this.gameData && key === "live") return this.gameData.data;
-      const data = (await this.backend.run("game_data")) as GameData;
-      this.gameData = { key: this.backend.stateKey(), data };
-    }
-    return this.gameData.data;
+    if (this.gameData?.key === key) return this.gameData.data;
+    const data = (await this.backend.run("game_data")) as GameData;
+    this.gameData = { key: this.backend.stateKey(), data };
+    return data;
   }
 
   invalidate(): void {
@@ -163,7 +202,6 @@ export class GameService {
   async beltFlow(args: Record<string, unknown>) {
     const requested = Math.round(Number(args.samples));
     const samples = Number.isFinite(requested) ? Math.max(1, Math.min(20, requested)) : 6;
-    const live = this.backend.mode === "live";
     const layout = (await this.call("belts", { ...args, phase: "layout" })) as unknown as RawLayout & { _source?: unknown };
     // Sample the layout's resolved area so a moving player can't shift it.
     const sample = async () =>
@@ -175,26 +213,16 @@ export class GameService {
       try {
         for (let i = 0; i < samples; i++) {
           const before = await sample();
-          if (live) {
-            await new Promise((resolve) => setTimeout(resolve, 50));
-          } else {
-            ticksAdvanced += (await this.advanceTicks(1, 10)).advanced;
-          }
+          ticksAdvanced += (await this.advanceTicks(1, 10)).advanced;
           const after = await sample();
-          // Live mode can read the same tick twice (paused game), which carries no movement.
           if (after.tick !== before.tick) pairs.push([before, after]);
-          if (i < samples - 1) {
-            if (live) await new Promise((resolve) => setTimeout(resolve, 150));
-            else ticksAdvanced += (await this.advanceTicks(10, 10)).advanced;
-          }
+          if (i < samples - 1) ticksAdvanced += (await this.advanceTicks(10, 10)).advanced;
         }
       } finally {
-        if (!live) {
-          try {
-            await this.backend.runBody("game.speed = 1 out(game.speed)");
-          } catch {
-            // A failing reset must not replace the original error.
-          }
+        try {
+          await this.backend.runBody("game.speed = 1 out(game.speed)");
+        } catch {
+          // A failing reset must not replace the original error.
         }
       }
     }
@@ -262,7 +290,6 @@ export class GameService {
   }
 
   async loadSave(name: string | null) {
-    if (!(this.backend instanceof SnapshotBackend)) throw new UserError("load_save only applies to snapshot mode.");
     try {
       const info = await this.backend.load(name);
       this.invalidate();
@@ -279,7 +306,12 @@ export class GameService {
       .map((s) => ({ name: s.name, size_mb: Math.round(s.size / 1e5) / 10, modified: new Date(s.mtimeMs).toISOString() }));
   }
 
-  close() {
+  close(): void {
+    this.abort.abort();
     this.backend.close();
+  }
+
+  async [Symbol.asyncDispose](): Promise<void> {
+    this.close();
   }
 }

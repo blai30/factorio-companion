@@ -102,14 +102,15 @@ function ItemCharts({ history, loading, compact }: { history: ItemHistory; loadi
 }
 
 /** Production and consumption over time. `names` null means "top items by production". */
-export function ItemTrendPanel({ window, names, onNamesChange, options, compact }: {
+export function ItemTrendPanel({ window, names, onNamesChange, options, compact, reloads = 0 }: {
   window: HistoryWindow;
   names: string[] | null;
   onNamesChange?: (names: string[] | null) => void;
   options?: Options | null;
   compact?: boolean;
+  reloads?: number;
 }) {
-  const { data, error, loading } = useItemHistory(window, names);
+  const { data, error, loading } = useItemHistory(window, names, reloads);
   const [draft, setDraft] = useState("");
   const shown = data ? asArray(data.series).map((entry) => entry.name) : [];
 
@@ -210,14 +211,15 @@ function PowerCharts({ history, loading, compact }: { history: PowerHistory; loa
 }
 
 /** Electricity over time on one surface's main network. `surface` null means the player's surface. */
-export function PowerTrendPanel({ window, surface, onSurfaceChange, options, compact }: {
+export function PowerTrendPanel({ window, surface, onSurfaceChange, options, compact, reloads = 0 }: {
   window: HistoryWindow;
   surface: string | null;
   onSurfaceChange?: (surface: string | null) => void;
   options?: Options | null;
   compact?: boolean;
+  reloads?: number;
 }) {
-  const { data, error, loading } = usePowerHistory(window, surface);
+  const { data, error, loading } = usePowerHistory(window, surface, reloads);
   return (
     <Panel
       title={data ? `Electricity on ${pretty(data.surface)}` : "Electricity"}
@@ -239,7 +241,7 @@ export function PowerTrendPanel({ window, surface, onSurfaceChange, options, com
   );
 }
 
-export function StatisticsView({ options }: { options: Options | null }) {
+export function StatisticsView({ options, reloads }: { options: Options | null; reloads: number }) {
   const [window, setWindow] = useState<HistoryWindow>("1h");
   const [names, setNames] = useState<string[] | null>(null);
   const [surface, setSurface] = useState<string | null>(null);
@@ -249,8 +251,8 @@ export function StatisticsView({ options }: { options: Options | null }) {
       <div className="mb-5">
         <WindowPicker value={window} onChange={setWindow} />
       </div>
-      <ItemTrendPanel window={window} names={names} onNamesChange={setNames} options={options} />
-      <PowerTrendPanel window={window} surface={surface} onSurfaceChange={setSurface} options={options} />
+      <ItemTrendPanel window={window} names={names} onNamesChange={setNames} options={options} reloads={reloads} />
+      <PowerTrendPanel window={window} surface={surface} onSurfaceChange={setSurface} options={options} reloads={reloads} />
     </>
   );
 }

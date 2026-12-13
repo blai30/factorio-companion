@@ -59,48 +59,26 @@ function defaultUserDataDir(): string {
   return path.join(os.homedir(), ".factorio");
 }
 
-function defaultAgentHome(): string {
-  if (process.platform === "win32") return path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), "AppData", "Local"), "factorio-agent");
-  return path.join(os.homedir(), ".cache", "factorio-agent");
+function defaultAppHome(): string {
+  if (process.platform === "win32") return path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), "AppData", "Local"), "factorio-companion");
+  return path.join(os.homedir(), ".cache", "factorio-companion");
 }
 
 export type Settings = {
-  mode: "snapshot" | "live";
   factorioExe: string | null;
   userDataDir: string;
-  agentHome: string;
-  autoRefresh: boolean;
+  appHome: string;
   startupTimeoutMs: number;
-  rconHost: string;
-  rconPort: number;
-  rconPassword: string;
-  allowLiveLua: boolean;
-  dashboardPort: number;
-  dashboard: boolean;
-}
-
-function flag(name: string, fallback: boolean): boolean {
-  const value = process.env[name];
-  if (value === undefined) return fallback;
-  return ["1", "true", "yes", "on"].includes(value.trim().toLowerCase());
+  port: number;
 }
 
 export function settingsFromEnv(overrides: Partial<Settings> = {}): Settings {
-  const mode = (process.env.FACTORIO_AGENT_MODE ?? "snapshot").trim().toLowerCase();
-  if (mode !== "snapshot" && mode !== "live") throw new Error("FACTORIO_AGENT_MODE must be 'snapshot' or 'live'");
   return {
-    mode,
     factorioExe: findFactorioExe(),
     userDataDir: process.env.FACTORIO_USER_DATA_DIR ?? defaultUserDataDir(),
-    agentHome: process.env.FACTORIO_AGENT_HOME ?? defaultAgentHome(),
-    autoRefresh: flag("FACTORIO_AGENT_AUTO_REFRESH", true),
-    startupTimeoutMs: Number(process.env.FACTORIO_AGENT_STARTUP_TIMEOUT ?? 300) * 1000,
-    rconHost: process.env.FACTORIO_RCON_HOST ?? "127.0.0.1",
-    rconPort: Number(process.env.FACTORIO_RCON_PORT ?? 27015),
-    rconPassword: process.env.FACTORIO_RCON_PASSWORD ?? "",
-    allowLiveLua: flag("FACTORIO_AGENT_ALLOW_LIVE_LUA", false),
-    dashboardPort: Number(process.env.FACTORIO_AGENT_DASHBOARD_PORT ?? 7323),
-    dashboard: flag("FACTORIO_AGENT_DASHBOARD", true),
+    appHome: process.env.FACTORIO_COMPANION_HOME ?? defaultAppHome(),
+    startupTimeoutMs: Number(process.env.FACTORIO_COMPANION_STARTUP_TIMEOUT ?? 300) * 1000,
+    port: Number(process.env.FACTORIO_COMPANION_PORT ?? 7323),
     ...overrides,
   };
 }

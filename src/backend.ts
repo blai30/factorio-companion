@@ -1,16 +1,15 @@
 /*
-Game backends.
+Game backend.
 
 SnapshotBackend copies your newest save into a private working folder and loads that *copy* in a hidden,
 headless Factorio server that only listens on localhost. Nothing in your Factorio user-data folder (saves,
 mods, settings, blueprints) is ever written to.
-
-LiveBackend talks RCON to a game you host yourself with RCON enabled.
 */
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import crypto from "node:crypto";
 import dgram from "node:dgram";
 import fs from "node:fs";
+import fsp from "node:fs/promises";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -24,6 +23,8 @@ const LUA_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "lua");
 const luaCache = new Map<string, string>();
 
 export class GameError extends Error {}
+
+const shuttingDown = () => new GameError("The app is shutting down.");
 
 export function loadLua(name: string): string {
   let text = luaCache.get(name);
@@ -66,7 +67,7 @@ export function parseResponse(raw: string): unknown {
 // warning (logged server-side, empty RCON reply). Send a probe until Lua actually runs.
 async function primeLua(client: RconClient): Promise<void> {
   for (let i = 0; i < 3; i++) {
-    if ((await client.execute("/sc rcon.print('factorio-agent-ready')")).trim() === "factorio-agent-ready") return;
+    if ((await client.execute("/sc rcon.print('factorio-companion-ready')")).trim() === "factorio-companion-ready") return;
   }
   throw new GameError("The game did not execute Lua commands over RCON.");
 }
@@ -92,61 +93,6 @@ export function listSaves(dir: string): SaveInfo[] {
     .sort((a, b) => b.mtimeMs - a.mtimeMs);
 }
 
-export type Backend = {
-  readonly mode: "snapshot" | "live";
-  run(script: string, args?: Record<string, unknown>): Promise<unknown>;
-  runBody(body: string, args?: Record<string, unknown>): Promise<unknown>;
-  describe(): SourceInfo;
-  /** Changes whenever the underlying game state is replaced (new save loaded). */
-  stateKey(): string;
-  close(): void;
-}
-
-export class LiveBackend implements Backend {
-  readonly mode = "live" as const;
-  private client: RconClient;
-  private primed = false;
-  private settings: Settings;
-
-  constructor(settings: Settings) {
-    this.settings = settings;
-    this.client = new RconClient(settings.rconHost, settings.rconPort, settings.rconPassword);
-  }
-
-  run(script: string, args?: Record<string, unknown>) {
-    return this.runBody(loadLua(script), args);
-  }
-
-  async runBody(body: string, args?: Record<string, unknown>): Promise<unknown> {
-    try {
-      if (!this.primed) {
-        await primeLua(this.client);
-        this.primed = true;
-      }
-      return parseResponse(await this.client.execute(buildCommand(body, args)));
-    } catch (err) {
-      if (err instanceof GameError) throw err;
-      const { rconHost, rconPort } = this.settings;
-      throw new GameError(
-        `Could not reach the game over RCON at ${rconHost}:${rconPort} (${(err as Error).message}). ` +
-          "Live mode needs a game hosted with RCON enabled; see the README.",
-      );
-    }
-  }
-
-  describe(): SourceInfo {
-    return { mode: "live", rcon: `${this.settings.rconHost}:${this.settings.rconPort}` };
-  }
-
-  stateKey() {
-    return "live";
-  }
-
-  close() {
-    this.client.close();
-  }
-}
-
 async function freePort(kind: "tcp" | "udp"): Promise<number> {
   if (kind === "tcp") {
     return new Promise((resolve, reject) => {
@@ -168,15 +114,13 @@ async function freePort(kind: "tcp" | "udp"): Promise<number> {
   });
 }
 
-function copyIfChanged(src: string, dst: string): void {
-  if (fs.existsSync(dst)) {
-    const s = fs.statSync(src);
-    const d = fs.statSync(dst);
-    if (s.size === d.size && Math.trunc(s.mtimeMs / 1000) === Math.trunc(d.mtimeMs / 1000)) return;
-  }
-  fs.copyFileSync(src, dst);
-  const s = fs.statSync(src);
-  fs.utimesSync(dst, s.atime, s.mtime);
+export async function copyIfChanged(src: string, dst: string): Promise<boolean> {
+  const source = await fsp.stat(src);
+  const target = await fsp.stat(dst).catch(() => null);
+  if (target && source.size === target.size && Math.trunc(source.mtimeMs / 1000) === Math.trunc(target.mtimeMs / 1000)) return false;
+  await fsp.copyFile(src, dst);
+  await fsp.utimes(dst, source.atime, source.mtime);
+  return true;
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -186,8 +130,7 @@ function isInside(child: string, parent: string): boolean {
   return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
 }
 
-export class SnapshotBackend implements Backend {
-  readonly mode = "snapshot" as const;
+export class SnapshotBackend {
   private settings: Settings;
   private home: string;
   private proc: ChildProcess | null = null;
@@ -196,18 +139,33 @@ export class SnapshotBackend implements Backend {
   pinnedSave: string | null = null;
   // Serializes start/stop/queries so concurrent callers (MCP + dashboard) never race a reload.
   private chain: Promise<unknown> = Promise.resolve();
+  private state: SourceInfo["state"] = "loading";
+  private error: string | null = null;
+  private loadMs: number | null = null;
+  // The last save that failed to load, so queries don't relaunch Factorio until it changes.
+  private failed: { key: string; error: Error } | null = null;
+  private closed = false;
+  private readonly onState: () => void;
 
-  constructor(settings: Settings) {
+  constructor(settings: Settings, onState: () => void = () => {}) {
     this.settings = settings;
-    this.home = path.resolve(settings.agentHome);
+    this.onState = onState;
+    this.home = path.resolve(settings.appHome);
     // Safety: the working folder must never be (or be inside) the real Factorio user-data folder.
     if (isInside(this.home, path.resolve(settings.userDataDir))) {
-      throw new GameError(`Refusing to use ${this.home} as the agent folder because it is inside your Factorio data folder.`);
+      throw new GameError(`Refusing to use ${this.home} as the app folder because it is inside your Factorio data folder.`);
     }
   }
 
+  private setState(state: SourceInfo["state"], error: string | null = null): void {
+    this.state = state;
+    this.error = error;
+    this.onState();
+  }
+
   private locked<T>(fn: () => Promise<T>): Promise<T> {
-    const result = this.chain.then(fn, fn);
+    const guarded = () => (this.closed ? Promise.reject(shuttingDown()) : fn());
+    const result = this.chain.then(guarded, guarded);
     this.chain = result.catch(() => undefined);
     return result;
   }
@@ -256,10 +214,10 @@ export class SnapshotBackend implements Backend {
     // Copy (never link) mod configuration and any third-party mod zips so the snapshot matches your game.
     const userMods = modsDir(this.settings);
     if (fs.existsSync(userMods)) {
-      for (const name of fs.readdirSync(userMods)) {
-        const full = path.join(userMods, name);
-        if (fs.statSync(full).isFile() && (name.endsWith(".zip") || name === "mod-list.json" || name === "mod-settings.dat")) {
-          copyIfChanged(full, path.join(mods, name));
+      for (const entry of await fsp.readdir(userMods, { withFileTypes: true })) {
+        const name = entry.name;
+        if (entry.isFile() && (name.endsWith(".zip") || name === "mod-list.json" || name === "mod-settings.dat")) {
+          await copyIfChanged(path.join(userMods, name), path.join(mods, name));
         }
       }
     }
@@ -271,7 +229,7 @@ export class SnapshotBackend implements Backend {
     );
     const template = JSON.parse(fs.readFileSync(path.join(dataDir, "server-settings.example.json"), "utf8"));
     Object.assign(template, {
-      name: "factorio-agent snapshot",
+      name: "factorio-companion snapshot",
       description: "Private read-only analysis copy",
       visibility: { public: false, lan: false },
       require_user_verification: false,
@@ -286,28 +244,38 @@ export class SnapshotBackend implements Backend {
 
     // Don't copy a save Factorio is still writing: wait until its size/mtime stop changing.
     for (let i = 0; i < 30; i++) {
-      const first = fs.statSync(save.path);
+      const first = await fsp.stat(save.path);
       await sleep(500);
-      const second = fs.statSync(save.path);
+      const second = await fsp.stat(save.path);
       if (first.size === second.size && first.mtimeMs === second.mtimeMs && Date.now() - second.mtimeMs > 1000) break;
     }
     const snapshot = path.join(this.home, "saves", "snapshot.zip");
     const tmp = snapshot + ".tmp";
-    fs.copyFileSync(save.path, tmp);
-    fs.renameSync(tmp, snapshot);
+    await fsp.copyFile(save.path, tmp);
+    await fsp.rename(tmp, snapshot);
     return snapshot;
   }
 
   private async start(save: SaveInfo): Promise<void> {
+    this.setState("loading");
+    const started = performance.now();
+    await this.launch(save);
+    this.loadMs = Math.round(performance.now() - started);
+    this.setState("ready");
+  }
+
+  private async launch(save: SaveInfo): Promise<void> {
     this.stop();
     this.killStale();
     const snapshot = await this.prepareRuntime(save);
     const gamePort = await freePort("udp");
     const rconPort = await freePort("tcp");
+    // Last await before spawning: the app may have closed while preparing.
+    if (this.closed) throw shuttingDown();
     const password = crypto.randomBytes(24).toString("base64url");
     const logPath = path.join(this.home, "server.log");
     const logFd = fs.openSync(logPath, "w");
-    console.error(`[factorio-agent] Starting headless snapshot server for ${path.basename(save.path)}`);
+    console.error(`[factorio-companion] Starting headless snapshot server for ${path.basename(save.path)}`);
     const proc = spawn(
       this.settings.factorioExe!,
       [
@@ -370,11 +338,26 @@ export class SnapshotBackend implements Backend {
   }
 
   private async ensureReadyUnlocked(forceReload = false): Promise<void> {
-    const target = this.pickSave();
-    const running = this.proc !== null && this.proc.exitCode === null;
-    const stale = this.loaded === null || target.path !== this.loaded.path || target.mtimeMs > this.loaded.mtimeMs;
-    if (forceReload || !running || (stale && (this.settings.autoRefresh || this.loaded === null))) {
-      await this.start(target);
+    let key: string | null = null;
+    try {
+      const target = this.pickSave();
+      key = `${target.path}:${target.mtimeMs}`;
+      if (!forceReload && this.failed?.key === key) throw this.failed.error;
+      const running = this.proc !== null && this.proc.exitCode === null;
+      const stale = this.loaded === null || target.path !== this.loaded.path || target.mtimeMs > this.loaded.mtimeMs;
+      if (forceReload || !running || stale) {
+        await this.start(target);
+        this.failed = null;
+      }
+    } catch (err) {
+      // A remembered failure is already reported.
+      if (err === this.failed?.error) throw err;
+      if (key !== null) this.failed = { key, error: err as Error };
+      // Never keep answering from an old copy after a failed reload.
+      this.stop();
+      this.loaded = null;
+      this.setState("error", (err as Error).message);
+      throw err;
     }
   }
 
@@ -402,23 +385,22 @@ export class SnapshotBackend implements Backend {
         return parseResponse(await this.client!.execute(command));
       } catch (err) {
         if (!(err instanceof RconError) && !(err as NodeJS.ErrnoException).code) throw err;
-        await this.start(this.pickSave());
+        await this.ensureReadyUnlocked(true);
         return parseResponse(await this.client!.execute(command));
       }
     });
   }
 
   describe(): SourceInfo {
-    const info: SourceInfo = { mode: "snapshot", agent_folder: this.home };
+    const info: SourceInfo = { state: this.state, app_folder: this.home };
+    if (this.error) info.error = this.error;
     if (this.loaded) {
       info.save = this.loaded.name;
       info.save_written = new Date(this.loaded.mtimeMs).toLocaleString();
+      info.saved_at = this.loaded.mtimeMs;
       info.save_age_minutes = Math.round((Date.now() - this.loaded.mtimeMs) / 6000) / 10;
       info.pinned = this.pinnedSave !== null;
-    }
-    const newest = listSaves(savesDir(this.settings))[0];
-    if (newest && this.loaded && newest.mtimeMs > this.loaded.mtimeMs && !this.pinnedSave) {
-      info.newer_save_available = newest.name;
+      if (this.loadMs !== null) info.load_ms = this.loadMs;
     }
     return info;
   }
@@ -428,10 +410,7 @@ export class SnapshotBackend implements Backend {
   }
 
   close(): void {
+    this.closed = true;
     this.stop();
   }
-}
-
-export function createBackend(settings: Settings): Backend {
-  return settings.mode === "live" ? new LiveBackend(settings) : new SnapshotBackend(settings);
 }

@@ -1,11 +1,11 @@
 {
-  "name": "factorio-agent",
-  "version": "0.2.0",
+  "name": "factorio-companion",
+  "version": "0.3.0",
   "private": true,
-  "description": "MCP server + dashboard that lets AI agents analyze your Factorio game (production, ratios, circuits) without mods",
+  "description": "Companion app with a dashboard and MCP server for analyzing your Factorio game (production, ratios, circuits) without mods",
   "type": "module",
   "engines": {
-    "node": ">=22.18"
+    "node": ">=26"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
@@ -39,10 +39,9 @@
   },
   "scripts": {
     "start": "node src/index.ts",
-    "dashboard": "node src/index.ts --dashboard",
     "check": "node src/index.ts --check",
     "build": "vite build web",
-    "dev:web": "vite web",
+    "dev": "node --watch-path=src src/index.ts --dev",
     "typecheck": "tsc -p . && tsc -p web",
     "test": "node --test \"test/*.test.ts\""
   }

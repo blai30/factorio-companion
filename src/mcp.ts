@@ -1,18 +1,15 @@
 // MCP server exposing read-only Factorio analysis tools to AI agents (Claude, Copilot, etc.).
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import type { Dashboard } from "./dashboard.ts";
 import { type GameService, UserError } from "./service.ts";
 import { HISTORY_WINDOWS } from "./shared/types.ts";
 
 const INSTRUCTIONS = `Tools for helping a player with their current Factorio 2.x / Space Age game. No mods are used.
 
-How the data is obtained (tell the user when relevant):
-- Snapshot mode (default): the newest save file is copied and loaded in a private, hidden headless Factorio
-  server, frozen at the moment it was saved. The user's saves are never modified. Data is only as fresh as the
-  last save: ask the user to save (Ctrl+S / autosave) and the next tool call reloads automatically. Check
-  save_age_minutes in get_game_status.
-- Live mode: queries the running game over RCON.
+How the data is obtained (tell the user when relevant): the newest save file is copied and loaded in a private,
+hidden headless Factorio server, paused at the moment it was saved. The user's saves are never modified. Data is
+only as fresh as the last save. Every save (Ctrl+S or autosave) reloads the copy automatically. Check
+save_age_minutes in get_game_status.
 
 Typical workflow:
 1. get_game_status - what save, which surfaces/planets, research, productivity bonuses, player position.
@@ -21,7 +18,7 @@ Typical workflow:
    rates, statuses like item_ingredient_shortage / full_output) to find bottlenecks.
 4. Ratios: calculate_ratios uses the game's real recipe/module/beacon/quality data and the player's research.
 5. Circuits: inspect_circuit_network shows combinator logic as readable expressions and live signal values;
-   advance_ticks (snapshot only) steps the frozen simulation so you can watch signals change.
+   advance_ticks steps the paused copy forward so you can watch signals change.
 6. Logistics: when machines show item_ingredient_shortage inside bot coverage, get_logistics lists robot requests
    that aren't being filled and why (item not in network, not enough stock, robots busy, charging congestion).
 7. Space Age: get_space_platforms explains where each platform is and why one is stuck or slow (no path, waiting
@@ -67,8 +64,8 @@ async function wrap(fn: () => Promise<unknown>): Promise<ToolResult> {
   }
 }
 
-export function buildMcpServer(service: GameService, dashboard: Dashboard | null): McpServer {
-  const server = new McpServer({ name: "factorio", version: "0.2.0" }, { instructions: INSTRUCTIONS });
+export function buildMcpServer(service: GameService, dashboardUrl: string): McpServer {
+  const server = new McpServer({ name: "factorio", version: "0.3.0" }, { instructions: INSTRUCTIONS });
   const backend = service.backend;
 
   server.registerTool(
@@ -85,7 +82,7 @@ inserter/belt stack sizes). Call this first.`,
   server.registerTool(
     "list_saves_available",
     {
-      description: "List save files (newest first). Snapshot mode loads the newest one unless load_save pins another.",
+      description: "List save files (newest first). The newest one is loaded unless load_save pins another.",
       inputSchema: { limit: z.number().int().default(15) },
     },
     ({ limit }) => wrap(async () => ({ saves: service.saves(limit), current: backend.describe() })),
@@ -94,8 +91,7 @@ inserter/belt stack sizes). Call this first.`,
   server.registerTool(
     "load_save",
     {
-      description: `Snapshot mode: (re)load a save. Use after the user saves to force a refresh, or to analyze a specific save.
-The original file is only copied, never modified.`,
+      description: `(Re)load a save, or pin a specific save to analyze. The original file is only copied, never modified.`,
       inputSchema: { save_name: z.string().optional().describe("Save name without .zip. Omit to go back to always using the newest save.") },
     },
     ({ save_name }) => wrap(() => service.loadSave(save_name ?? null)),
@@ -211,7 +207,7 @@ dashboard URL from open_dashboard with the user to view it.`,
           radius: result.radius,
           machine_count: machines.length,
           status_counts: counts,
-          dashboard: dashboard ? `${dashboard.url}#/map` : "dashboard disabled",
+          dashboard: `${dashboardUrl}#/map`,
         };
       }),
   );
@@ -219,9 +215,9 @@ dashboard URL from open_dashboard with the user to view it.`,
   server.registerTool(
     "advance_ticks",
     {
-      description: `Snapshot mode only: run the frozen copy of the game forward N ticks and freeze it again, so you can re-read
-circuit signals/machine states and watch behavior over time. Only affects the private copy. Call load_save to reset
-to the saved state.`,
+      description: `Run the paused copy of the game forward N ticks and pause it again, so you can re-read circuit signals/machine
+states and watch behavior over time. Only affects the private copy, which the dashboard and other agents share. The
+next save (or load_save) resets it.`,
       inputSchema: { ticks: z.number().int().default(60).describe("Game ticks to simulate (60 = 1 second, max 36000).") },
     },
     ({ ticks }) => wrap(() => service.advanceTicks(ticks)),
@@ -304,9 +300,9 @@ and speed changes) and measures each lane's fill and actual items/s against capa
 several sample pairs spread out in time. Lane states: backed_up (not moving and at least 25% full: the problem is downstream), at_capacity (the
 belt itself is the limit), flowing, sparse (under 25% full), empty. States judge belt slots, so a full belt of single
 items moving at speed is at_capacity even though items/s is below the stacked capacity. imbalance flags lanes whose flow or fill differ by more than 50%.
-Also splitter input/output flow per belt. Capacity uses the belt stack size from research. Snapshot mode advances the
-private copy about 11 ticks per sample (56 at the default 6; other tools see it that much later until the next save
-reloads); live mode samples in real time without changing anything.
+Also splitter input/output flow per belt. Capacity uses the belt stack size from research. Sampling advances the
+private copy about 11 ticks per sample (56 at the default 6). Other tools and agents see it that much later until the
+next save reloads.
 Balancer advice: throughput_limited (splitters may be choking the flow), not_balancing (an output starves while an input is backed up), uneven_parallel_belts and single_lane (where a balancer would help), unnecessary (one belt in and one out, so the splitter does nothing). Advice only sees belts inside the measured area. Splitters with a priority or filter set, and splitters at the edge of the area, are not judged. Also shown in the dashboard.`,
       inputSchema: {
         surface,
@@ -429,7 +425,7 @@ The chain is drawn as a flow diagram in the dashboard.`,
     (args) =>
       wrap(async () => {
         const { flows: _flows, ...result } = await service.ratios(args);
-        return { ...result, dashboard: dashboard ? `${dashboard.url}#/ratios` : undefined };
+        return { ...result, dashboard: `${dashboardUrl}#/ratios` };
       }),
   );
 
@@ -492,27 +488,23 @@ machines needed for a target, and power. Handy for 'is it better to use prod mod
 logistic networks, space platforms, trains, belt flow, circuit network graphs, ratio calculator). Share it with the user when a visual would help; it updates live as you call tools.`,
     },
     () =>
-      wrap(async () => {
-        if (!dashboard) throw new UserError("The dashboard is disabled (FACTORIO_AGENT_DASHBOARD=0).");
-        return { url: dashboard.url, views: ["#/overview", "#/statistics", "#/ratios", "#/machines", "#/logistics", "#/platforms", "#/trains", "#/belts", "#/map", "#/circuits"] };
-      }),
+      wrap(async () => ({
+        url: dashboardUrl,
+        views: ["#/overview", "#/statistics", "#/ratios", "#/machines", "#/logistics", "#/platforms", "#/trains", "#/belts", "#/map", "#/circuits"],
+      })),
   );
 
   server.registerTool(
     "run_lua",
     {
-      description: `Escape hatch for questions the other tools can't answer. In snapshot mode this runs against the private copy
-(changes are discarded on reload). In live mode it is disabled unless FACTORIO_AGENT_ALLOW_LIVE_LUA=1, and it must
-not modify the game state: running commands in a live game disables achievements.`,
+      description: `Escape hatch for questions the other tools can't answer. Runs against the private copy, which the dashboard
+and other agents share. Changes are discarded on the next save or load_save.`,
       inputSchema: {
         code: z.string().describe("Lua code run in the game's context. Use out(x) to return data. Prelude helpers are available (player, force, get_surface, gps, ...)."),
       },
     },
     ({ code }) =>
       wrap(async () => {
-        if (backend.mode === "live" && !service.settings.allowLiveLua) {
-          throw new UserError("run_lua is disabled in live mode (set FACTORIO_AGENT_ALLOW_LIVE_LUA=1 to allow).");
-        }
         try {
           return await backend.runBody(code, {});
         } catch (err) {
