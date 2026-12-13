@@ -3,6 +3,11 @@
   "version": "0.3.0",
   "private": true,
   "description": "Companion app with a dashboard and MCP server for analyzing your Factorio game (production, ratios, circuits) without mods",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/blai30/factorio-companion.git"
+  },
   "type": "module",
   "engines": {
     "node": ">=26"

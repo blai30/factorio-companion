@@ -58,7 +58,7 @@ Claude Desktop only supports stdio servers. It uses a bridge that forwards to th
   "mcpServers": {
     "factorio": {
       "command": "node",
-      "args": ["C:\\Users\\Brian\\Development\\factorio-companion\\src\\index.ts", "--stdio"]
+      "args": ["C:\\path\\to\\factorio-companion\\src\\index.ts", "--stdio"]
     }
   }
 }
@@ -79,7 +79,7 @@ The app serves a dashboard at http://127.0.0.1:7323. The sidebar shows the loade
 - Bottleneck map: top-down map of an area with machines colored by status and an optional roboport coverage layer (drag to pan, scroll to zoom)
 - Circuit networks: wiring drawn at real map positions, combinator logic, and live signals per network
 
-Items, machines, planets, signals, and technologies show their in-game icons. These are read straight from your Factorio install (`data\*\graphics`) and never copied into this repo.
+Items, machines, planets, signals, and technologies show their in-game icons and names, in your game's language. These are read straight from your Factorio install (`data\*\graphics` and `data\*\locale`) and never copied into this repo.
 
 Ask the agent to "open the dashboard" to get the link from `open_dashboard`.
 
@@ -160,9 +160,10 @@ Layout:
 - `src/mcp.ts`: MCP tool definitions
 - `src/dashboard.ts`: dashboard JSON API and live events
 - `src/icons.ts`: finds in-game icons in the Factorio install by name
+- `src/locale.ts`: reads in-game display names from the Factorio install
 - `src/shared/types.ts`: types shared with the frontend
 - `web/`: React dashboard (Vite, Tailwind CSS, visx, lucide)
 
-## TODO
+## License
 
-- Give agents access to in-game debug stats
+[MIT](LICENSE). Factorio is a trademark of Wube Software. This project isn't affiliated with Wube, and no game assets are included.
