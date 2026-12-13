@@ -4,3 +4,4 @@ web/dist/
 # Local test artifacts
 .agent-test/
 .playwright-mcp/
+*.tsbuildinfo

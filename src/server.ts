@@ -136,7 +136,7 @@ function serveStatic(pathname: string, res: http.ServerResponse) {
   const file = path.join(WEB_DIST, path.normalize(pathname === "/" ? "index.html" : pathname));
   const target = file.startsWith(WEB_DIST) && fs.existsSync(file) && fs.statSync(file).isFile() ? file : path.join(WEB_DIST, "index.html");
   if (!fs.existsSync(target)) {
-    res.writeHead(503, { "content-type": "text/plain" }).end("Dashboard not built. Run: npm run build");
+    res.writeHead(503, { "content-type": "text/plain" }).end("Dashboard not built. Run: pnpm build");
     return;
   }
   // Vite hashes asset file names, so they never change; index.html must be revalidated to pick up new builds.

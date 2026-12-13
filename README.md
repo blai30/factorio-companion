@@ -18,7 +18,7 @@ Made for Factorio 2.x + Space Age (vanilla 2.x works too).
    +--MCP at http://127.0.0.1:7323/mcp--> AI agents
 ```
 
-Run `npm start` and leave it running next to the game. It loads your newest save into a hidden headless Factorio server using the `factorio.exe` you already have (Steam allows running it alongside the game). The copy is paused, and every answer reflects your factory exactly as saved. When you save (Ctrl+S or autosave), the app reloads the copy in the background and the dashboard updates.
+Run `pnpm start` and leave it running next to the game. It loads your newest save into a hidden headless Factorio server using the `factorio.exe` you already have (Steam allows running it alongside the game). The copy is paused, and every answer reflects your factory exactly as saved. When you save (Ctrl+S or autosave), the app reloads the copy in the background and the dashboard updates.
 
 - Your saves, mods, settings, and blueprints are never written to. The app only reads `saves\*.zip` and `mods\mod-list.json` / `mod-settings.dat` / mod zips, and copies them to `%LOCALAPPDATA%\factorio-companion`
 - No mods are added. Nothing is sent to the game you're playing. Achievements aren't affected
@@ -29,13 +29,13 @@ Run `npm start` and leave it running next to the game. It loads your newest save
 
 ## Install
 
-Requires Node.js 26 or newer and Factorio installed via Steam (or set `FACTORIO_EXE`).
+Requires Node.js 26 or newer, pnpm, and Factorio installed via Steam (or set `FACTORIO_EXE`).
 
-1. Run `npm install`.
-2. Run `npm start` (the first run builds the dashboard).
+1. Run `pnpm install`.
+2. Run `pnpm start` (the first run builds the dashboard).
 3. Open http://127.0.0.1:7323.
 
-`npm run check` loads your newest save and prints a summary.
+`pnpm check` loads your newest save and prints a summary.
 
 ## Connecting agents
 
@@ -154,9 +154,9 @@ Example prompts:
 
 Node runs the TypeScript sources directly (no compile step for the server).
 
-- `npm test`: unit tests (Node test runner)
-- `npm run typecheck`: type-checks the server and the dashboard
-- `npm run dev`: the app with hot reload for the dashboard (Vite middleware) that restarts on server changes
+- `pnpm test`: unit tests (Node test runner)
+- `pnpm typecheck`: type-checks the server and the dashboard
+- `pnpm dev`: the app with hot reload for the dashboard (Vite middleware) that restarts on server changes
 
 Layout:
 
