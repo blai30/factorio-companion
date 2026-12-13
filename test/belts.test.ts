@@ -16,6 +16,7 @@ function lane(entity: number, line: number, overrides: Partial<RawLane> = {}): R
     speed: EXPRESS,
     x: entity,
     y: 0,
+    direction: 8,
     position: `[gps=${entity},0,nauvis]`,
     next: [],
     stacks: 0,
@@ -232,6 +233,7 @@ describe("buildBeltReport", () => {
     assert.equal(report.runs[0]?.state, "backed_up");
     const copper = [lane(2, 1, { stacks: 1, contents: [{ name: "copper-plate", count: 4 }] }), lane(2, 2)];
     const filtered = buildBeltReport(layout([...belt(1), ...copper]), [], { item: "copper-plate", ticksAdvanced: 0 });
+    // Ids are assigned over all runs, so the copper run keeps its id from the unfiltered report.
     assert.deepEqual(filtered.runs.map((run) => run.id), [1]);
   });
 
@@ -270,5 +272,45 @@ describe("buildBeltReport", () => {
     assert.equal(report.splitters[0]?.inputs.length, 2);
     assert.equal(report.splitters[0]?.outputs.length, 2);
     assert.deepEqual(buildBeltReport(layout({}, { note: "No belts in this area." }), [], { ticksAdvanced: 0 }).runs, []);
+  });
+
+  it("adds run direction, splitter ids, and advice", () => {
+    const splitter = [1, 2, 3, 4, 5, 6, 7, 8].map((line) => lane(10, line, { type: "splitter", next: [2] }));
+    const report = buildBeltReport(layout([...belt(1, 10), ...splitter, ...belt(2)]), [], { ticksAdvanced: 0 });
+    assert.equal(report.runs[0]?.direction, 8);
+    assert.equal(report.splitters[0]?.id, 1);
+    // One belt in and one belt out: flow wasn't sampled but measured defaults to true, and both runs are empty.
+    assert.deepEqual(report.advice.map((item) => item.kind), ["unnecessary"]);
+  });
+
+  it("gives no advice for a configured splitter", () => {
+    const splitter = [1, 2, 3, 4, 5, 6, 7, 8].map((line) => lane(10, line, { type: "splitter", next: [2], configured: true }));
+    const report = buildBeltReport(layout([...belt(1, 10), ...splitter, ...belt(2)]), [], { ticksAdvanced: 0 });
+    assert.deepEqual(report.advice, []);
+  });
+
+  it("gives no advice for a splitter at the edge of the area", () => {
+    const splitter = [1, 2, 3, 4, 5, 6, 7, 8].map((line) => lane(10, line, { type: "splitter", next: [2], outside: true }));
+    const report = buildBeltReport(layout([...belt(1, 10), ...splitter, ...belt(2)]), [], { ticksAdvanced: 0 });
+    assert.deepEqual(report.advice, []);
+  });
+
+  it("judges advice on runs outside the item filter and keeps run ids stable", () => {
+    const splitter = [1, 2, 3, 4, 5, 6, 7, 8].map((line) => lane(10, line, { type: "splitter", next: [2] }));
+    const copper = [lane(2, 1, { stacks: 1, contents: [{ name: "copper-plate", count: 4 }] }), lane(2, 2)];
+    const layoutLanes = [...belt(1, 10), ...splitter, ...copper];
+    const all = buildBeltReport(layout(layoutLanes), [], { ticksAdvanced: 0 });
+    const filtered = buildBeltReport(layout(layoutLanes), [], { item: "copper-plate", ticksAdvanced: 0 });
+    assert.equal(filtered.runs.length, 1);
+    assert.deepEqual(filtered.runs.map((run) => run.id), all.runs.filter((run) => run.items.some((item) => item.name === "copper-plate")).map((run) => run.id));
+    assert.deepEqual(filtered.advice.map((item) => item.kind), ["unnecessary"]);
+    assert.deepEqual([...filtered.advice[0]!.runs].sort(), all.runs.map((run) => run.id).sort());
+  });
+
+  it("drops advice about runs that the item filter removed", () => {
+    const splitter = [1, 2, 3, 4, 5, 6, 7, 8].map((line) => lane(10, line, { type: "splitter", next: [2] }));
+    const iron = [lane(7, 1, { stacks: 1, contents: [{ name: "iron-plate", count: 4 }] }), lane(7, 2)];
+    const report = buildBeltReport(layout([...belt(1, 10), ...splitter, ...belt(2), ...iron]), [], { item: "iron-plate", ticksAdvanced: 0 });
+    assert.deepEqual(report.advice, []);
   });
 });

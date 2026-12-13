@@ -390,12 +390,28 @@ export type BeltRun = {
   /** The more severe of the two lane states. */
   state: LaneState;
   imbalance: boolean;
+  /** Direction of the run's first belt (north 0, east 4, south 8, west 12). */
+  direction: number;
 };
 
 /** One belt (two lanes) entering or leaving a splitter. */
 export type SplitterBelt = { items_per_s: number; fill: number };
 
-export type BeltSplitter = { position: string; x: number; y: number; tier: string; inputs: SplitterBelt[]; outputs: SplitterBelt[] };
+export type BeltSplitter = { id: number; position: string; x: number; y: number; tier: string; inputs: SplitterBelt[]; outputs: SplitterBelt[] };
+
+export type BeltAdviceKind = "throughput_limited" | "not_balancing" | "uneven_parallel_belts" | "single_lane" | "unnecessary";
+
+export type BeltAdvice = {
+  kind: BeltAdviceKind;
+  message: string;
+  position: string;
+  x: number;
+  y: number;
+  /** Ids of the runs involved. */
+  runs: number[];
+  /** Ids of the splitters involved. */
+  splitters: number[];
+};
 
 export type BeltReport = {
   surface: string;
@@ -410,6 +426,7 @@ export type BeltReport = {
   state_counts: Partial<Record<LaneState, number>>;
   runs: BeltRun[];
   splitters: BeltSplitter[];
+  advice: BeltAdvice[];
   note?: string;
 };
 

@@ -1,4 +1,5 @@
 // Groups belt lanes into runs and measures lane fill and flow from sampled item movement.
+import { beltAdvice, type AdviceRun, type AdviceSplitter } from "./balancers.ts";
 import { asArray, type BeltLane, type BeltReport, type BeltRun, type BeltSplitter, type ItemCount, type LaneState, type LuaList, type SplitterBelt } from "./shared/types.ts";
 
 /** Slot movement below this share of belt speed counts as not moving. */
@@ -31,6 +32,12 @@ export type RawLane = {
   speed: number;
   x: number;
   y: number;
+  /** Entity direction (north 0, east 4, south 8, west 12). */
+  direction: number;
+  /** Splitters only: true when an input or output priority or a filter is set. */
+  configured?: boolean;
+  /** Splitters only: true when an input or output belt lies outside the measured area. */
+  outside?: boolean;
   position: string;
   /** Unit numbers of the entities this belt feeds. */
   next: LuaList<number>;
@@ -245,20 +252,30 @@ export function buildBeltReport(layout: RawLayout, pairs: SamplePair[], options:
     if (!firstOfEntity.has(lane.entity)) firstOfEntity.set(lane.entity, lane);
   }
 
-  const all: { run: RunDraft; items: ItemCount[] }[] = buildRuns(lanes).map((run) => {
+  const entityNext = new Map<number, Set<number>>();
+  for (const lane of lanes) {
+    for (const target of asArray(lane.next)) {
+      if (target !== lane.entity) addTo(entityNext, lane.entity, target);
+    }
+  }
+
+  const drafts: { run: RunDraft; items: ItemCount[]; first: number; last: number }[] = buildRuns(lanes).map((run) => {
     const left = measure(run.left, perTick, stackSize, measured);
     const right = measure(run.right, perTick, stackSize, measured);
-    const first = run.lanes[0];
-    const last = run.lanes.at(-1);
+    const firstLane = run.lanes[0];
+    const lastLane = run.lanes.at(-1);
     const items = itemsOf(run.lanes);
     return {
       items,
+      first: run.entities[0]!,
+      last: run.entities.at(-1)!,
       run: {
-        tier: first?.tier ?? "",
+        tier: firstLane?.tier ?? "",
+        direction: firstLane?.direction ?? 0,
         // Curves make the outer lane longer, so use the average of the two.
         length: round((lengthOf(run.left) + lengthOf(run.right)) / 2),
-        start: first?.position ?? "",
-        end: last?.position ?? "",
+        start: firstLane?.position ?? "",
+        end: lastLane?.position ?? "",
         points: run.entities.map((entity) => {
           const { x, y } = firstOfEntity.get(entity)!;
           return { x, y };
@@ -272,12 +289,13 @@ export function buildBeltReport(layout: RawLayout, pairs: SamplePair[], options:
     };
   });
 
-  const filtered = options.item ? all.filter((entry) => entry.items.some((item) => item.name === options.item)) : all;
+  // Ids are assigned over every run in the area, so they stay the same with or without an item filter.
   const problem = (run: RunDraft) => run.state === "backed_up" || run.state === "at_capacity" || run.imbalance;
-  const runs: BeltRun[] = filtered
-    .map((entry) => entry.run)
-    .sort((left, right) => Number(problem(right)) - Number(problem(left)) || Math.max(right.left.items_per_s, right.right.items_per_s) - Math.max(left.left.items_per_s, left.right.items_per_s))
-    .map((run, index) => ({ ...run, id: index + 1 }));
+  const ranked = drafts
+    .sort((left, right) => Number(problem(right.run)) - Number(problem(left.run)) || Math.max(right.run.left.items_per_s, right.run.right.items_per_s) - Math.max(left.run.left.items_per_s, left.run.right.items_per_s))
+    .map((entry, index) => ({ ...entry, run: { ...entry.run, id: index + 1 } }));
+  const matching = options.item ? ranked.filter((entry) => entry.items.some((item) => item.name === options.item)) : ranked;
+  const runs: BeltRun[] = matching.map((entry) => entry.run);
   const stateCounts: Partial<Record<LaneState, number>> = {};
   for (const run of runs) stateCounts[run.state] = (stateCounts[run.state] ?? 0) + 1;
 
@@ -289,17 +307,30 @@ export function buildBeltReport(layout: RawLayout, pairs: SamplePair[], options:
     const [left, right] = lines.map((line) => fillAndFlow(entityLanes.filter((lane) => lane.line === line), perTick));
     return { items_per_s: round((left?.flow ?? 0) + (right?.flow ?? 0)), fill: round(((left?.fill ?? 0) + (right?.fill ?? 0)) / 2, 2) };
   };
-  const splitters: BeltSplitter[] = [...splitterLanes.values()].map((entityLanes) => {
-    const first = entityLanes[0]!;
+  const splitterEntries: AdviceSplitter[] = [...splitterLanes].map(([entity, entityLanes], index) => {
+    const firstLane = entityLanes[0]!;
     return {
-      position: first.position,
-      x: first.x,
-      y: first.y,
-      tier: first.tier,
-      inputs: [beltOf(entityLanes, [1, 2]), beltOf(entityLanes, [3, 4])],
-      outputs: [beltOf(entityLanes, [5, 6]), beltOf(entityLanes, [7, 8])],
+      entity,
+      configured: firstLane.configured ?? false,
+      outside: firstLane.outside ?? false,
+      splitter: {
+        id: index + 1,
+        position: firstLane.position,
+        x: firstLane.x,
+        y: firstLane.y,
+        tier: firstLane.tier,
+        inputs: [beltOf(entityLanes, [1, 2]), beltOf(entityLanes, [3, 4])],
+        outputs: [beltOf(entityLanes, [5, 6]), beltOf(entityLanes, [7, 8])],
+      },
     };
   });
+  const splitters: BeltSplitter[] = splitterEntries.map((entry) => entry.splitter);
+  const adviceRuns: AdviceRun[] = ranked.map(({ run, first, last }) => ({ run, first, last }));
+  const returnedIds = new Set(runs.slice(0, MAX_RUNS).map((run) => run.id));
+  // With an item filter, keep advice that mentions a returned run.
+  const advice = beltAdvice({ runs: adviceRuns, splitters: splitterEntries, next: entityNext, measured }).filter(
+    (item) => !options.item || item.runs.some((id) => returnedIds.has(id)),
+  );
 
   const notes = [
     layout.note,
@@ -318,6 +349,7 @@ export function buildBeltReport(layout: RawLayout, pairs: SamplePair[], options:
     state_counts: stateCounts,
     runs: runs.slice(0, MAX_RUNS),
     splitters,
+    advice,
     ...(notes.length ? { note: notes.join(" ") } : {}),
   };
 }

@@ -30,6 +30,7 @@ Typical workflow:
    station the train limit vs trains assigned, heading there, and queued. Pass station or train for detail.
 9. Belts: get_belt_flow measures belts in an area: each lane's fill and actual items/s against capacity, and whether
    it's backed up (the problem is downstream), at capacity (the belt is the limit), flowing, sparse, or imbalanced.
+   It also gives balancer advice: where a balancer is needed and where one does nothing.
 
 Visual dashboard: results of calculate_ratios, find_machines, inspect_circuit_network, get_logistics, get_space_platforms, get_trains, get_belt_flow and show_area_map are
 also drawn in a local web dashboard (production flow diagram, machine status heatmap, circuit graph). Call
@@ -305,7 +306,8 @@ belt itself is the limit), flowing, sparse (under 25% full), empty. States judge
 items moving at speed is at_capacity even though items/s is below the stacked capacity. imbalance flags lanes whose flow or fill differ by more than 50%.
 Also splitter input/output flow per belt. Capacity uses the belt stack size from research. Snapshot mode advances the
 private copy about 11 ticks per sample (56 at the default 6; other tools see it that much later until the next save
-reloads); live mode samples in real time without changing anything. Also shown in the dashboard.`,
+reloads); live mode samples in real time without changing anything.
+Balancer advice: throughput_limited (splitters may be choking the flow), not_balancing (an output starves while an input is backed up), uneven_parallel_belts and single_lane (where a balancer would help), unnecessary (one belt in and one out, so the splitter does nothing). Advice only sees belts inside the measured area. Splitters with a priority or filter set, and splitters at the edge of the area, are not judged. Also shown in the dashboard.`,
       inputSchema: {
         surface,
         position,

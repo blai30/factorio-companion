@@ -1,6 +1,6 @@
-import { ChevronsRight, Search, Split } from "lucide-react";
+import { ChevronsRight, Lightbulb, Search, Split } from "lucide-react";
 import { useState } from "react";
-import { asArray, type BeltLane, type BeltReport, type LaneState } from "../../../src/shared/types.ts";
+import { asArray, type BeltAdviceKind, type BeltLane, type BeltReport, type LaneState } from "../../../src/shared/types.ts";
 import { fmt, pretty, type Latest, type Options } from "../api.ts";
 import {
   Button,
@@ -38,6 +38,15 @@ const LANE_STATUS: Record<LaneState, { label: string; stroke: string; bg: string
 };
 const LANE_STATES = Object.keys(LANE_STATUS) as LaneState[];
 
+// Throughput costs in red, missing balancers in amber, clean-up in gray.
+const ADVICE_STYLE: Record<BeltAdviceKind, { label: string; bg: string; stroke: string }> = {
+  throughput_limited: { label: "May limit throughput", bg: STATUS.blocked.bg, stroke: STATUS.blocked.stroke },
+  not_balancing: { label: "Not balancing", bg: STATUS.blocked.bg, stroke: STATUS.blocked.stroke },
+  uneven_parallel_belts: { label: "Uneven parallel belts", bg: STATUS.starved.bg, stroke: STATUS.starved.stroke },
+  single_lane: { label: "One lane only", bg: STATUS.starved.bg, stroke: STATUS.starved.stroke },
+  unnecessary: { label: "Unnecessary", bg: STATUS.idle.bg, stroke: STATUS.idle.stroke },
+};
+
 function LaneCell({ lane }: { lane: BeltLane }) {
   return (
     <span className="flex flex-col">
@@ -72,7 +81,12 @@ function BeltMap({ report, width }: { report: BeltReport; width: number }) {
             );
           })}
           {report.splitters.map((splitter) => (
-            <rect key={splitter.position} x={toX(splitter.x - 0.5)} y={toY(splitter.y - 0.5)} width={scale} height={scale} className="fill-neutral-300" />
+            <rect key={splitter.id} x={toX(splitter.x - 0.5)} y={toY(splitter.y - 0.5)} width={scale} height={scale} className="fill-neutral-300" />
+          ))}
+          {report.advice.map((item) => (
+            <circle key={`${item.kind}:${item.position}`} cx={toX(item.x)} cy={toY(item.y)} r={scale * 1.5} fill="none" strokeWidth={Math.max(1, scale * 0.2)} className={ADVICE_STYLE[item.kind].stroke}>
+              <title>{item.message}</title>
+            </circle>
           ))}
         </>
       )}
@@ -139,6 +153,19 @@ export function BeltsView({ latest, options }: Props) {
             {report.ticks_advanced > 0 && <Stat label="Snapshot advanced" value={`${report.ticks_advanced} ticks`} />}
           </div>
           {report.note && <p className="mb-3 text-xs text-neutral-400">{report.note}</p>}
+          {report.advice.length > 0 && (
+            <Panel title="Balancer advice" icon={<Lightbulb className="size-4 text-amber-500" />}>
+              <ul className="flex flex-col gap-2">
+                {report.advice.map((item) => (
+                  <li key={`${item.kind}:${item.position}`} className="flex flex-wrap items-center gap-3 text-sm">
+                    <Dot color={ADVICE_STYLE[item.kind].bg}>{ADVICE_STYLE[item.kind].label}</Dot>
+                    <span className="text-neutral-300">{item.message}</span>
+                    <Gps value={item.position} />
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
           <Panel
             title={`${pretty(report.surface)} around ${report.center.x}, ${report.center.y}`}
             icon={<ChevronsRight className="size-4 text-amber-500" />}
@@ -203,7 +230,7 @@ export function BeltsView({ latest, options }: Props) {
                 </thead>
                 <tbody>
                   {report.splitters.map((splitter) => (
-                    <tr key={splitter.position}>
+                    <tr key={splitter.id}>
                       <Td><Gps value={splitter.position} /></Td>
                       <Td>{splitter.inputs.map((side) => fmt(side.items_per_s)).join(" / ")}</Td>
                       <Td>{splitter.outputs.map((side) => fmt(side.items_per_s)).join(" / ")}</Td>

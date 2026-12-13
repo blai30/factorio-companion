@@ -31,6 +31,8 @@ if args.phase == "sample" then
   out { tick = game.tick, lanes = lanes }
 else
   local lanes = {}
+  local found = {}
+  for _, entity in ipairs(entities) do found[entity.unit_number] = true end
   for _, entity in ipairs(entities) do
     local speed = entity.prototype.belt_speed
     local next_entities = {}
@@ -39,6 +41,28 @@ else
     if entity.type == "underground-belt" and entity.belt_to_ground_type == "input" then
       local exit = entity.underground_belt_neighbour
       if exit then next_entities[#next_entities + 1] = exit.unit_number end
+    end
+    -- A splitter with a priority or filter set isn't a plain balancer.
+    local configured = false
+    if entity.type == "splitter" then
+      local ok, set = pcall(function()
+        return entity.splitter_input_priority ~= "none" or entity.splitter_output_priority ~= "none" or entity.splitter_filter ~= nil
+      end)
+      configured = ok and set
+    end
+    -- A splitter with a belt neighbour outside the area can't be judged.
+    local outside = false
+    if entity.type == "splitter" then
+      local ok, edge = pcall(function()
+        local neighbours = entity.belt_neighbours
+        for _, list in pairs({ neighbours.inputs, neighbours.outputs }) do
+          for _, neighbour in pairs(list) do
+            if not found[neighbour.unit_number] then return true end
+          end
+        end
+        return false
+      end)
+      outside = ok and edge
     end
     for index = 1, entity.get_max_transport_line_index() do
       local line = entity.get_transport_line(index)
@@ -54,6 +78,9 @@ else
         speed = speed,
         x = round(entity.position.x, 2),
         y = round(entity.position.y, 2),
+        direction = entity.direction,
+        configured = configured or nil,
+        outside = outside or nil,
         position = gps(entity.position, surface),
         next = next_entities,
         stacks = #line.get_detailed_contents(),
