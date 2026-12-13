@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from 'react'
+
 import type {
   BeltReport,
   CircuitReport,
@@ -13,152 +14,180 @@ import type {
   SolveResult,
   SourceInfo,
   TrainsReport,
-} from "../../src/shared/types.ts";
+} from '../../src/shared/types.ts'
 
 export type Latest = {
-  ratios?: { request: Record<string, unknown>; result: SolveResult; at: number };
-  machines?: { request: Record<string, unknown>; result: { groups: MachineGroup[] | Record<string, never> }; at: number };
-  circuits?: { request: Record<string, unknown>; result: CircuitReport; at: number };
-  map?: { request: Record<string, unknown>; result: MapReport; at: number };
-  logistics?: { request: Record<string, unknown>; result: LogisticsReport; at: number };
-  platforms?: { request: Record<string, unknown>; result: PlatformsReport; at: number };
-  trains?: { request: Record<string, unknown>; result: TrainsReport; at: number };
-  belts?: { request: Record<string, unknown>; result: BeltReport; at: number };
+  ratios?: { request: Record<string, unknown>; result: SolveResult; at: number }
+  machines?: {
+    request: Record<string, unknown>
+    result: { groups: MachineGroup[] | Record<string, never> }
+    at: number
+  }
+  circuits?: { request: Record<string, unknown>; result: CircuitReport; at: number }
+  map?: { request: Record<string, unknown>; result: MapReport; at: number }
+  logistics?: { request: Record<string, unknown>; result: LogisticsReport; at: number }
+  platforms?: { request: Record<string, unknown>; result: PlatformsReport; at: number }
+  trains?: { request: Record<string, unknown>; result: TrainsReport; at: number }
+  belts?: { request: Record<string, unknown>; result: BeltReport; at: number }
 }
 
 export type Options = {
-  items: string[];
-  machines: string[];
-  modules: string[];
-  qualities: string[];
-  planets: string[];
-  surfaces: string[];
-  tags: { text: string; surface: string; position: { x: number; y: number } }[] | Record<string, never>;
+  items: string[]
+  machines: string[]
+  modules: string[]
+  qualities: string[]
+  planets: string[]
+  surfaces: string[]
+  tags:
+    | { text: string; surface: string; position: { x: number; y: number } }[]
+    | Record<string, never>
 }
 
 export async function api<T>(path: string, body?: unknown): Promise<T> {
-  const res = await fetch(`/api/${path}`, body === undefined
-    ? undefined
-    : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error ?? res.statusText);
-  return data as T;
+  const res = await fetch(
+    `/api/${path}`,
+    body === undefined
+      ? undefined
+      : {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        }
+  )
+  const data = await res.json()
+  if (!res.ok) throw new Error(data.error ?? res.statusText)
+  return data as T
 }
 
 /** The agent's most recent results and the loaded save, kept current by the server's event stream. `reloads` counts finished reloads. */
 export function useServerEvents() {
-  const [latest, setLatest] = useState<Latest>({});
-  const [source, setSource] = useState<SourceInfo | null>(null);
-  const [reloads, setReloads] = useState(0);
+  const [latest, setLatest] = useState<Latest>({})
+  const [source, setSource] = useState<SourceInfo | null>(null)
+  const [reloads, setReloads] = useState(0)
   useEffect(() => {
-    let previous: SourceInfo["state"] | null = null;
+    let previous: SourceInfo['state'] | null = null
     const refreshLatest = () => {
-      api<Latest>("latest").then(setLatest).catch(() => undefined);
-    };
-    refreshLatest();
-    const events = new EventSource("/api/events");
-    events.onmessage = refreshLatest;
+      api<Latest>('latest')
+        .then(setLatest)
+        .catch(() => undefined)
+    }
+    refreshLatest()
+    const events = new EventSource('/api/events')
+    events.onmessage = refreshLatest
     // The server sends the current source state first, so a page opened on a ready save doesn't count a reload.
-    events.addEventListener("source", (event) => {
-      const next = JSON.parse(event.data) as SourceInfo;
-      if (previous === "loading" && next.state === "ready") setReloads((count) => count + 1);
-      previous = next.state;
-      setSource(next);
-    });
-    return () => events.close();
-  }, []);
-  return { latest, source, reloads };
+    events.addEventListener('source', (event) => {
+      const next = JSON.parse(event.data) as SourceInfo
+      if (previous === 'loading' && next.state === 'ready') setReloads((count) => count + 1)
+      previous = next.state
+      setSource(next)
+    })
+    return () => events.close()
+  }, [])
+  return { latest, source, reloads }
 }
 
 export function useOptions(reloads: number): Options | null {
-  const [options, setOptions] = useState<Options | null>(null);
+  const [options, setOptions] = useState<Options | null>(null)
   useEffect(() => {
-    api<Options>("options").then(setOptions).catch(() => undefined);
-  }, [reloads]);
-  return options;
+    api<Options>('options')
+      .then(setOptions)
+      .catch(() => undefined)
+  }, [reloads])
+  return options
 }
 
 /** Loads the overview; `refresh` reloads it (eg. after a new save). */
 export function useOverview() {
-  const [overview, setOverview] = useState<Overview | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [overview, setOverview] = useState<Overview | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
   const refresh = useCallback(() => {
-    setLoading(true);
-    setError(null);
-    api<Overview>("overview")
+    setLoading(true)
+    setError(null)
+    api<Overview>('overview')
       .then(setOverview)
       .catch((err: Error) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, []);
-  useEffect(refresh, [refresh]);
-  return { overview, error, loading, refresh };
+      .finally(() => setLoading(false))
+  }, [])
+  useEffect(refresh, [refresh])
+  return { overview, error, loading, refresh }
 }
 
 /** Fetches `path` with `body` whenever the body changes. The previous result stays until the new one arrives. */
 function useFetch<T>(path: string, body: unknown, reloads: number) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const key = JSON.stringify(body);
+  const [data, setData] = useState<T | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+  const key = JSON.stringify(body)
   useEffect(() => {
-    let current = true;
-    setLoading(true);
-    setError(null);
+    let current = true
+    setLoading(true)
+    setError(null)
     api<T>(path, JSON.parse(key))
       .then((result) => current && setData(result))
       .catch((err: Error) => current && setError(err.message))
-      .finally(() => current && setLoading(false));
+      .finally(() => current && setLoading(false))
     return () => {
-      current = false;
-    };
-  }, [path, key, reloads]);
-  return { data, error, loading };
+      current = false
+    }
+  }, [path, key, reloads])
+  return { data, error, loading }
 }
 
 export function useItemHistory(window: HistoryWindow, names: string[] | null, reloads: number) {
   // 100 points (3 samples each) keeps several overlapping lines readable.
-  return useFetch<ItemHistory>("history/items", { window, points: 100, ...(names?.length ? { names } : {}) }, reloads);
+  return useFetch<ItemHistory>(
+    'history/items',
+    { window, points: 100, ...(names?.length ? { names } : {}) },
+    reloads
+  )
 }
 
 export function usePowerHistory(window: HistoryWindow, surface: string | null, reloads: number) {
-  return useFetch<PowerHistory>("history/power", { window, ...(surface ? { surface } : {}) }, reloads);
+  return useFetch<PowerHistory>(
+    'history/power',
+    { window, ...(surface ? { surface } : {}) },
+    reloads
+  )
 }
 
 export function fmt(value: number, digits = 1) {
-  const abs = Math.abs(value);
-  if (abs >= 1e6) return `${(value / 1e6).toFixed(digits)}M`;
-  if (abs >= 1e3) return `${(value / 1e3).toFixed(digits)}k`;
-  return value.toFixed(value % 1 === 0 ? 0 : digits);
+  const abs = Math.abs(value)
+  if (abs >= 1e6) return `${(value / 1e6).toFixed(digits)}M`
+  if (abs >= 1e3) return `${(value / 1e3).toFixed(digits)}k`
+  return value.toFixed(value % 1 === 0 ? 0 : digits)
 }
 
 export function fmtWatts(watts: number) {
-  const units = ["W", "kW", "MW", "GW", "TW"];
-  let value = watts;
-  let unit = 0;
+  const units = ['W', 'kW', 'MW', 'GW', 'TW']
+  let value = watts
+  let unit = 0
   while (Math.abs(value) >= 1000 && unit < units.length - 1) {
-    value /= 1000;
-    unit += 1;
+    value /= 1000
+    unit += 1
   }
-  return `${value.toFixed(value >= 100 || value === 0 ? 0 : 1)} ${units[unit]}`;
+  return `${value.toFixed(value >= 100 || value === 0 ? 0 : 1)} ${units[unit]}`
 }
 
 // In-game display names by prototype name, filled once at startup by loadNames().
-let names: Record<string, string> = {};
+let names: Record<string, string> = {}
 
 /** Loads the in-game names. The dashboard still works without them, showing readable ids instead. */
 export async function loadNames() {
-  names = await api<Record<string, string>>("names").catch(() => ({}));
+  names = await api<Record<string, string>>('names').catch(() => ({}))
 }
 
 /** In-game name of an item, entity, planet, etc. ("vulcanus" -> "Vulcanus"), or the id with spaces for anything else. */
-export const pretty = (name: string) => names[name] ?? name.replaceAll("-", " ");
+export const pretty = (name: string) => names[name] ?? name.replaceAll('-', ' ')
 
 /** Technology name as shown in-game. Upgrade levels share one name, so "mining-productivity-3" -> "Mining productivity 3". */
 export const technologyName = (name: string, level?: number) => {
-  const base = name.replace(/-\d+$/, "");
-  return name in names || !(base in names) ? pretty(name) : `${pretty(base)} ${level ?? name.slice(base.length + 1)}`;
-};
+  const base = name.replace(/-\d+$/, '')
+  return name in names || !(base in names)
+    ? pretty(name)
+    : `${pretty(base)} ${level ?? name.slice(base.length + 1)}`
+}
 
 /** Icon and signal name with the quality suffix, eg. "iron-plate@rare". */
-export const withQuality = (name: string, quality?: string) => (quality && quality !== "normal" ? `${name}@${quality}` : name);
+export const withQuality = (name: string, quality?: string) =>
+  quality && quality !== 'normal' ? `${name}@${quality}` : name

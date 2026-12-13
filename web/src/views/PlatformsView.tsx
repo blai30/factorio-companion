@@ -1,8 +1,14 @@
-import clsx from "clsx/lite";
-import { ArrowLeft, CalendarClock, Fuel, Rocket, Search, TriangleAlert } from "lucide-react";
-import { useState } from "react";
-import { HISTORY_WINDOWS, type HistoryWindow, type PlatformDetail, type SpacePlatform } from "../../../src/shared/types.ts";
-import { fmt, pretty, withQuality, type Latest } from "../api.ts";
+import clsx from 'clsx/lite'
+import { ArrowLeft, CalendarClock, Fuel, Rocket, Search, TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
+
+import {
+  HISTORY_WINDOWS,
+  type HistoryWindow,
+  type PlatformDetail,
+  type SpacePlatform,
+} from '../../../src/shared/types.ts'
+import { fmt, pretty, withQuality, type Latest } from '../api.ts'
 import {
   Button,
   Chip,
@@ -26,50 +32,63 @@ import {
   Th,
   Updated,
   useQuery,
-} from "../components.tsx";
+} from '../components.tsx'
 
-type Props = { latest: Latest["platforms"] };
+type Props = { latest: Latest['platforms'] }
 
 function StateBadge({ platform }: { platform: SpacePlatform }) {
   const color =
-    platform.state === "on_the_path"
+    platform.state === 'on_the_path'
       ? STATUS.working.bg
-      : platform.state === "no_path" || platform.state === "no_schedule"
+      : platform.state === 'no_path' || platform.state === 'no_schedule'
         ? STATUS.blocked.bg
-        : STATUS.idle.bg;
-  return <Dot color={color}>{pretty(platform.state.replaceAll("_", " "))}</Dot>;
+        : STATUS.idle.bg
+  return <Dot color={color}>{pretty(platform.state.replaceAll('_', ' '))}</Dot>
 }
 
 /** Stopped location, or the route with a progress bar. */
 function Where({ platform }: { platform: SpacePlatform }) {
   if (!platform.route) {
-    return platform.location ? <Named name={platform.location} /> : <span className="text-xs text-neutral-500">In space</span>;
+    return platform.location ? (
+      <Named name={platform.location} />
+    ) : (
+      <span className="text-xs text-neutral-500">In space</span>
+    )
   }
-  const { from, to, progress } = platform.route;
+  const { from, to, progress } = platform.route
   return (
     <div className="min-w-40">
       <div className="mb-1 text-xs text-neutral-300">
         {pretty(from)} to {pretty(to)} ({Math.round(progress * 100)}%)
       </div>
       <div className="h-1.5 overflow-hidden rounded-xs bg-neutral-900">
-        <div className={clsx("h-full", STATUS.working.bg)} style={{ width: `${progress * 100}%` }} />
+        <div
+          className={clsx('h-full', STATUS.working.bg)}
+          style={{ width: `${progress * 100}%` }}
+        />
       </div>
     </div>
-  );
+  )
 }
 
 function Problems({ platform }: { platform: SpacePlatform }) {
-  if (!platform.problems.length) return <span className="text-xs text-neutral-500">None</span>;
+  if (!platform.problems.length) return <span className="text-xs text-neutral-500">None</span>
   return (
     <span className="flex flex-col items-start gap-0.5 text-xs text-rose-300">
       {platform.problems.map((problem) => (
         <RichText key={problem.kind + problem.message} text={problem.message} />
       ))}
     </span>
-  );
+  )
 }
 
-function Summary({ platforms, onOpen }: { platforms: SpacePlatform[]; onOpen: (platform: SpacePlatform) => void }) {
+function Summary({
+  platforms,
+  onOpen,
+}: {
+  platforms: SpacePlatform[]
+  onOpen: (platform: SpacePlatform) => void
+}) {
   return (
     <Panel title="Platforms" icon={<Rocket className="size-4 text-amber-500" />}>
       <Table>
@@ -86,11 +105,19 @@ function Summary({ platforms, onOpen }: { platforms: SpacePlatform[]; onOpen: (p
         <tbody>
           {platforms.map((platform) => (
             <tr key={platform.surface || platform.name}>
-              <Td><RichText text={platform.name} /></Td>
-              <Td><StateBadge platform={platform} /></Td>
-              <Td><Where platform={platform} /></Td>
-              <Td numeric>{platform.speed_kms ? `${fmt(platform.speed_kms)} km/s` : ""}</Td>
-              <Td className="pl-6"><Problems platform={platform} /></Td>
+              <Td>
+                <RichText text={platform.name} />
+              </Td>
+              <Td>
+                <StateBadge platform={platform} />
+              </Td>
+              <Td>
+                <Where platform={platform} />
+              </Td>
+              <Td numeric>{platform.speed_kms ? `${fmt(platform.speed_kms)} km/s` : ''}</Td>
+              <Td className="pl-6">
+                <Problems platform={platform} />
+              </Td>
               <Td>
                 {platform.surface && (
                   <Button type="button" onClick={() => onOpen(platform)}>
@@ -103,7 +130,7 @@ function Summary({ platforms, onOpen }: { platforms: SpacePlatform[]; onOpen: (p
         </tbody>
       </Table>
     </Panel>
-  );
+  )
 }
 
 function Schedule({ detail }: { detail: PlatformDetail }) {
@@ -111,7 +138,7 @@ function Schedule({ detail }: { detail: PlatformDetail }) {
     <Panel title="Schedule" icon={<CalendarClock className="size-4 text-amber-500" />}>
       <ScheduleList stops={detail.stops} interrupts={detail.interrupts} planetIcons />
     </Panel>
-  );
+  )
 }
 
 function Supply({ detail }: { detail: PlatformDetail }) {
@@ -120,14 +147,15 @@ function Supply({ detail }: { detail: PlatformDetail }) {
       <div className="mb-3 flex flex-wrap gap-2 text-xs">
         {Object.entries(detail.thrusters.statuses).map(([status, count]) => (
           <Chip key={status}>
-            {pretty(status.replaceAll("_", " "))}: {count}
+            {pretty(status.replaceAll('_', ' '))}: {count}
           </Chip>
         ))}
         <Chip>
           <Icon name="thruster-fuel" className="size-4" /> {fmt(detail.thrusters.fuel)} in thrusters
         </Chip>
         <Chip>
-          <Icon name="thruster-oxidizer" className="size-4" /> {fmt(detail.thrusters.oxidizer)} in thrusters
+          <Icon name="thruster-oxidizer" className="size-4" /> {fmt(detail.thrusters.oxidizer)} in
+          thrusters
         </Chip>
       </div>
       {detail.flows.length === 0 ? (
@@ -144,21 +172,25 @@ function Supply({ detail }: { detail: PlatformDetail }) {
           </thead>
           <tbody>
             {detail.flows.map((flow) => {
-              const net = flow.produced_per_min - flow.consumed_per_min;
+              const net = flow.produced_per_min - flow.consumed_per_min
               return (
                 <tr key={flow.name}>
-                  <Td><Named name={flow.name} /></Td>
+                  <Td>
+                    <Named name={flow.name} />
+                  </Td>
                   <Td numeric>{fmt(flow.produced_per_min)}</Td>
                   <Td numeric>{fmt(flow.consumed_per_min)}</Td>
-                  <Td numeric className={net < 0 ? "text-rose-400" : undefined}>{fmt(net)}</Td>
+                  <Td numeric className={net < 0 ? 'text-rose-400' : undefined}>
+                    {fmt(net)}
+                  </Td>
                 </tr>
-              );
+              )
             })}
           </tbody>
         </Table>
       )}
     </Panel>
-  );
+  )
 }
 
 function Hub({ detail }: { detail: PlatformDetail }) {
@@ -180,7 +212,9 @@ function Hub({ detail }: { detail: PlatformDetail }) {
             <tbody>
               {detail.hub_requests.map((request) => (
                 <tr key={`${request.name}@${request.quality}`}>
-                  <Td><Named name={withQuality(request.name, request.quality)} /></Td>
+                  <Td>
+                    <Named name={withQuality(request.name, request.quality)} />
+                  </Td>
                   <Td numeric>{fmt(request.missing)}</Td>
                   <Td numeric>{fmt(request.incoming)}</Td>
                 </tr>
@@ -190,15 +224,16 @@ function Hub({ detail }: { detail: PlatformDetail }) {
         </div>
       )}
       <p className="mb-1 text-xs text-neutral-400">
-        Inventory ({fmt(detail.hub_inventory.free_slots)} of {fmt(detail.hub_inventory.slots)} slots free)
+        Inventory ({fmt(detail.hub_inventory.free_slots)} of {fmt(detail.hub_inventory.slots)} slots
+        free)
       </p>
       <ItemChips items={detail.hub_inventory.top_items} />
     </Panel>
-  );
+  )
 }
 
 function Turrets({ detail }: { detail: PlatformDetail }) {
-  const { turrets } = detail;
+  const { turrets } = detail
   return (
     <Panel title="Turrets" icon={<Icon name="gun-turret" className="size-4" />}>
       <div className="mb-2">
@@ -212,23 +247,43 @@ function Turrets({ detail }: { detail: PlatformDetail }) {
       {turrets.empty > 0 && (
         <p className="flex flex-wrap items-center gap-2 text-xs text-rose-300">
           {turrets.empty} without ammo:
-          {turrets.empty_positions.map((position) => <Gps key={position} value={position} />)}
+          {turrets.empty_positions.map((position) => (
+            <Gps key={position} value={position} />
+          ))}
         </p>
       )}
     </Panel>
-  );
+  )
 }
 
-function PlatformDetails({ platform, detail }: { platform: SpacePlatform; detail: PlatformDetail }) {
-  const working = detail.thrusters.statuses.working ?? 0;
+function PlatformDetails({
+  platform,
+  detail,
+}: {
+  platform: SpacePlatform
+  detail: PlatformDetail
+}) {
+  const working = detail.thrusters.statuses.working ?? 0
   return (
     <>
-      <Panel title={<RichText text={platform.name} />} icon={<Rocket className="size-4 text-amber-500" />} actions={platform.hub_position && <Gps value={platform.hub_position} />}>
+      <Panel
+        title={<RichText text={platform.name} />}
+        icon={<Rocket className="size-4 text-amber-500" />}
+        actions={platform.hub_position && <Gps value={platform.hub_position} />}
+      >
         <div className="mb-3 flex flex-wrap gap-3">
           <Stat label="Speed" value={`${fmt(platform.speed_kms)} km/s`} icon="thruster" />
           <Stat label="Weight" value={fmt(platform.weight)} />
-          <Stat label="Thrusters working" value={`${working} / ${detail.thrusters.total}`} icon="thruster" />
-          <Stat label="Turrets with ammo" value={`${detail.turrets.ammo_turrets - detail.turrets.empty} / ${detail.turrets.ammo_turrets}`} icon="gun-turret" />
+          <Stat
+            label="Thrusters working"
+            value={`${working} / ${detail.thrusters.total}`}
+            icon="thruster"
+          />
+          <Stat
+            label="Turrets with ammo"
+            value={`${detail.turrets.ammo_turrets - detail.turrets.empty} / ${detail.turrets.ammo_turrets}`}
+            icon="gun-turret"
+          />
         </div>
         <div className="flex flex-wrap items-center gap-4">
           <StateBadge platform={platform} />
@@ -247,31 +302,36 @@ function PlatformDetails({ platform, detail }: { platform: SpacePlatform; detail
       <Hub detail={detail} />
       <Turrets detail={detail} />
     </>
-  );
+  )
 }
 
 export function PlatformsView({ latest }: Props) {
-  const [flowWindow, setFlowWindow] = useState<HistoryWindow>("10m");
-  const { busy, error, run } = useQuery("platforms");
-  const report = latest?.result;
-  const focused = report?.platforms.find((platform) => platform.detail);
+  const [flowWindow, setFlowWindow] = useState<HistoryWindow>('10m')
+  const { busy, error, run } = useQuery('platforms')
+  const report = latest?.result
+  const focused = report?.platforms.find((platform) => platform.detail)
 
   return (
     <>
-      <PageHeader title="Space platforms" description="Where each platform is, what it's waiting on, and whether fuel, chunks, and ammo keep up." />
+      <PageHeader
+        title="Space platforms"
+        description="Where each platform is, what it's waiting on, and whether fuel, chunks, and ammo keep up."
+      />
       <Panel>
         <form className="flex flex-wrap items-end gap-3" onSubmit={run({ window: flowWindow })}>
           <Field label="Flow window">
             <Select
               value={flowWindow}
               onChange={(event) => {
-                const value = event.target.value as HistoryWindow;
-                setFlowWindow(value);
-                if (focused) run({ platform: focused.surface, window: value })();
+                const value = event.target.value as HistoryWindow
+                setFlowWindow(value)
+                if (focused) run({ platform: focused.surface, window: value })()
               }}
             >
               {HISTORY_WINDOWS.map((option) => (
-                <option key={option} value={option}>{option}</option>
+                <option key={option} value={option}>
+                  {option}
+                </option>
               ))}
             </Select>
           </Field>
@@ -288,19 +348,24 @@ export function PlatformsView({ latest }: Props) {
       </Panel>
       <ErrorText error={error} />
       {!latest || !report ? (
-        <Empty>No platform query yet. Run one above or ask the agent about your space platforms.</Empty>
+        <Empty>
+          No platform query yet. Run one above or ask the agent about your space platforms.
+        </Empty>
       ) : report.platforms.length === 0 ? (
-        <Empty>{report.note ?? "No space platforms found."}</Empty>
+        <Empty>{report.note ?? 'No space platforms found.'}</Empty>
       ) : (
         <>
           <Updated at={latest.at} />
           {focused?.detail ? (
             <PlatformDetails platform={focused} detail={focused.detail} />
           ) : (
-            <Summary platforms={report.platforms} onOpen={(platform) => run({ platform: platform.surface, window: flowWindow })()} />
+            <Summary
+              platforms={report.platforms}
+              onOpen={(platform) => run({ platform: platform.surface, window: flowWindow })()}
+            />
           )}
         </>
       )}
     </>
-  );
+  )
 }

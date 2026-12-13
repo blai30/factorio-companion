@@ -1,7 +1,9 @@
-import { createRoot } from "react-dom/client";
-import { loadNames } from "./api.ts";
-import { App } from "./App.tsx";
-import "./styles.css";
+import { createRoot } from 'react-dom/client'
 
-await loadNames();
-createRoot(document.getElementById("root")!).render(<App />);
+import { loadNames } from './api.ts'
+import { App } from './App.tsx'
+
+import './styles.css'
+
+await loadNames()
+createRoot(document.getElementById('root')!).render(<App />)

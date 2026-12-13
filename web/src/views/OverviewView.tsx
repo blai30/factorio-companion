@@ -1,31 +1,75 @@
-import { Clock, FlaskConical, Globe, Package, Puzzle, RefreshCw, TrendingDown, Zap } from "lucide-react";
-import { useMemo } from "react";
-import { asArray, type Overview, type PowerNetwork, type ProductionRow, type SurfaceSummary } from "../../../src/shared/types.ts";
-import { fmt, fmtWatts, pretty, technologyName, useOverview } from "../api.ts";
-import { Button, Chip, columnHelper, DataTable, Empty, ErrorText, Icon, Named, PageHeader, Panel, RichText, Slot, Stat, Table, Td, Th } from "../components.tsx";
-import { ItemTrendPanel, PowerTrendPanel } from "./StatisticsView.tsx";
+import {
+  Clock,
+  FlaskConical,
+  Globe,
+  Package,
+  Puzzle,
+  RefreshCw,
+  TrendingDown,
+  Zap,
+} from 'lucide-react'
+import { useMemo } from 'react'
+
+import {
+  asArray,
+  type Overview,
+  type PowerNetwork,
+  type ProductionRow,
+  type SurfaceSummary,
+} from '../../../src/shared/types.ts'
+import { fmt, fmtWatts, pretty, technologyName, useOverview } from '../api.ts'
+import {
+  Button,
+  Chip,
+  columnHelper,
+  DataTable,
+  Empty,
+  ErrorText,
+  Icon,
+  Named,
+  PageHeader,
+  Panel,
+  RichText,
+  Slot,
+  Stat,
+  Table,
+  Td,
+  Th,
+} from '../components.tsx'
+import { ItemTrendPanel, PowerTrendPanel } from './StatisticsView.tsx'
 
 function Meter({ value, className }: { value: number; className: string }) {
   return (
-    <svg viewBox="0 0 100 1" preserveAspectRatio="none" className="h-2 w-full overflow-hidden rounded-xs bg-neutral-950">
+    <svg
+      viewBox="0 0 100 1"
+      preserveAspectRatio="none"
+      className="h-2 w-full overflow-hidden rounded-xs bg-neutral-950"
+    >
       <rect width={Math.max(0, Math.min(1, value)) * 100} height={1} className={className} />
     </svg>
-  );
+  )
 }
 
 // Factorio caps recipe productivity at +300%.
-const MAX_PRODUCTIVITY = 3;
+const MAX_PRODUCTIVITY = 3
 
-type ProductivityRow = { recipe: string; bonus: number };
+type ProductivityRow = { recipe: string; bonus: number }
 
-const productivityHelper = columnHelper<ProductivityRow>();
+const productivityHelper = columnHelper<ProductivityRow>()
 const productivityColumns = productivityHelper.columns([
-  productivityHelper.accessor((row) => pretty(row.recipe), { id: "recipe", header: "Recipe", cell: (info) => <Named name={info.row.original.recipe} /> }),
-  productivityHelper.accessor("bonus", {
-    header: "Bonus",
+  productivityHelper.accessor((row) => pretty(row.recipe), {
+    id: 'recipe',
+    header: 'Recipe',
+    cell: (info) => <Named name={info.row.original.recipe} />,
+  }),
+  productivityHelper.accessor('bonus', {
+    header: 'Bonus',
     meta: { numeric: true },
     cell: (info) => (
-      <span className="flex items-center justify-end gap-3" title={`${Math.round((info.getValue() / MAX_PRODUCTIVITY) * 100)}% of the +300% cap`}>
+      <span
+        className="flex items-center justify-end gap-3"
+        title={`${Math.round((info.getValue() / MAX_PRODUCTIVITY) * 100)}% of the +300% cap`}
+      >
         <span className="w-24">
           <Meter value={info.getValue() / MAX_PRODUCTIVITY} className="fill-amber-500" />
         </span>
@@ -33,40 +77,48 @@ const productivityColumns = productivityHelper.columns([
       </span>
     ),
   }),
-]);
+])
 
 function SurfaceRow({ surface }: { surface: SurfaceSummary }) {
   return (
     <tr>
       <Td>
         <span className="flex items-center gap-3">
-          <Slot name={surface.planet ?? "space-platform-hub"} />
+          <Slot name={surface.planet ?? 'space-platform-hub'} />
           <span>
-            <span className="block font-medium">{surface.platform ? <RichText text={surface.platform} /> : pretty(surface.name)}</span>
-            {surface.space_location && <span className="text-xs text-neutral-500">Orbiting {pretty(surface.space_location)}</span>}
+            <span className="block font-medium">
+              {surface.platform ? <RichText text={surface.platform} /> : pretty(surface.name)}
+            </span>
+            {surface.space_location && (
+              <span className="text-xs text-neutral-500">
+                Orbiting {pretty(surface.space_location)}
+              </span>
+            )}
           </span>
         </span>
       </Td>
       <Td numeric>{surface.crafting_machines.toLocaleString()}</Td>
       <Td numeric>{surface.mining_drills.toLocaleString()}</Td>
     </tr>
-  );
+  )
 }
 
-function Research({ research }: { research: Overview["status"]["research"] }) {
-  const queue = asArray(research.queue).slice(1);
-  if (!research.current) return <Empty>Nothing being researched.</Empty>;
+function Research({ research }: { research: Overview['status']['research'] }) {
+  const queue = asArray(research.queue).slice(1)
+  if (!research.current) return <Empty>Nothing being researched.</Empty>
   return (
     <>
       <div className="mb-4 flex items-center gap-4">
-        <span className="inline-flex size-20 shrink-0 items-center justify-center rounded-sm bg-neutral-950 shadow-inner shadow-black ring-1 ring-neutral-700">
+        <span className="inline-flex size-20 shrink-0 items-center justify-center rounded-sm bg-neutral-950 shadow-inner ring-1 shadow-black ring-neutral-700">
           <Icon name={research.current.name} technology className="size-16" />
         </span>
         <div className="flex-1">
           <div className="font-display text-lg font-semibold">
             {technologyName(research.current.name, research.current.level)}
           </div>
-          <div className="mb-1.5 text-xs text-neutral-400">{Math.round(research.current.progress * 100)}% complete</div>
+          <div className="mb-1.5 text-xs text-neutral-400">
+            {Math.round(research.current.progress * 100)}% complete
+          </div>
           <Meter value={research.current.progress} className="fill-sky-400" />
         </div>
       </div>
@@ -81,17 +133,20 @@ function Research({ research }: { research: Overview["status"]["research"] }) {
         </>
       )}
     </>
-  );
+  )
 }
 
 function Power({ networks }: { networks: PowerNetwork[] }) {
   // The biggest network per surface is what players usually mean by "my power".
-  const bySurface = new Map<string, PowerNetwork>();
+  const bySurface = new Map<string, PowerNetwork>()
   for (const network of networks) {
-    const current = bySurface.get(network.surface);
-    if (!current || network.capacity_watts > current.capacity_watts) bySurface.set(network.surface, network);
+    const current = bySurface.get(network.surface)
+    if (!current || network.capacity_watts > current.capacity_watts)
+      bySurface.set(network.surface, network)
   }
-  const rows = [...bySurface.values()].filter((network) => network.capacity_watts > 0).sort((a, b) => b.capacity_watts - a.capacity_watts);
+  const rows = [...bySurface.values()]
+    .filter((network) => network.capacity_watts > 0)
+    .sort((a, b) => b.capacity_watts - a.capacity_watts)
   return (
     <Table>
       <thead>
@@ -105,8 +160,13 @@ function Power({ networks }: { networks: PowerNetwork[] }) {
       </thead>
       <tbody>
         {rows.map((network) => {
-          const load = network.consumption_watts / network.capacity_watts;
-          const fill = network.satisfaction < 1 || load >= 1 ? "fill-rose-500" : load >= 0.9 ? "fill-amber-500" : "fill-emerald-500";
+          const load = network.consumption_watts / network.capacity_watts
+          const fill =
+            network.satisfaction < 1 || load >= 1
+              ? 'fill-rose-500'
+              : load >= 0.9
+                ? 'fill-amber-500'
+                : 'fill-emerald-500'
           return (
             <tr key={network.network_id}>
               <Td>{pretty(network.surface)}</Td>
@@ -125,49 +185,74 @@ function Power({ networks }: { networks: PowerNetwork[] }) {
                   ))}
               </Td>
             </tr>
-          );
+          )
         })}
       </tbody>
     </Table>
-  );
+  )
 }
 
-function FlowList({ rows, value }: { rows: ProductionRow[]; value: (row: ProductionRow) => number }) {
+function FlowList({
+  rows,
+  value,
+}: {
+  rows: ProductionRow[]
+  value: (row: ProductionRow) => number
+}) {
   return (
     <ul className="flex flex-col gap-1.5">
       {rows.map((row) => (
         <li key={`${row.kind}${row.name}`} className="flex items-center gap-3">
           <Named name={row.name} className="flex-1" />
-          <span className="tabular-nums text-neutral-300">{fmt(value(row))}/min</span>
+          <span className="text-neutral-300 tabular-nums">{fmt(value(row))}/min</span>
         </li>
       ))}
     </ul>
-  );
+  )
 }
 
 export function OverviewView() {
-  const { overview, error, loading, refresh } = useOverview();
-  const status = overview?.status;
-  const surfaces = asArray(status?.surfaces);
-  const platforms = surfaces.filter((surface) => surface.platform);
-  const machines = surfaces.reduce((sum, surface) => sum + surface.crafting_machines + surface.mining_drills, 0);
-  const totalPower = (overview?.power ?? []).reduce((sum, network) => sum + network.consumption_watts, 0);
-  const recipeProductivity = status?.bonuses.recipe_productivity;
+  const { overview, error, loading, refresh } = useOverview()
+  const status = overview?.status
+  const surfaces = asArray(status?.surfaces)
+  const platforms = surfaces.filter((surface) => surface.platform)
+  const machines = surfaces.reduce(
+    (sum, surface) => sum + surface.crafting_machines + surface.mining_drills,
+    0
+  )
+  const totalPower = (overview?.power ?? []).reduce(
+    (sum, network) => sum + network.consumption_watts,
+    0
+  )
+  const recipeProductivity = status?.bonuses.recipe_productivity
   const productivity = useMemo(
-    () => Object.entries(recipeProductivity ?? {}).map(([recipe, bonus]): ProductivityRow => ({ recipe, bonus })),
-    [recipeProductivity],
-  );
+    () =>
+      Object.entries(recipeProductivity ?? {}).map(([recipe, bonus]): ProductivityRow => ({
+        recipe,
+        bonus,
+      })),
+    [recipeProductivity]
+  )
 
   return (
     <>
-      <PageHeader title={overview?.source.save ?? "Overview"} description={overview?.source.save ? `Saved ${overview.source.save_written}` : "Your factory at a glance."}>
+      <PageHeader
+        title={overview?.source.save ?? 'Overview'}
+        description={
+          overview?.source.save
+            ? `Saved ${overview.source.save_written}`
+            : 'Your factory at a glance.'
+        }
+      >
         <Button onClick={refresh} disabled={loading}>
-          <RefreshCw className="size-4" /> {loading ? "Loading..." : "Refresh"}
+          <RefreshCw className="size-4" /> {loading ? 'Loading...' : 'Refresh'}
         </Button>
       </PageHeader>
       <ErrorText error={error} />
       {!status ? (
-        <Empty>{loading ? "Loading your save (the first load takes a few seconds)..." : "No data yet."}</Empty>
+        <Empty>
+          {loading ? 'Loading your save (the first load takes a few seconds)...' : 'No data yet.'}
+        </Empty>
       ) : (
         <>
           <div className="mb-5 flex flex-wrap gap-3">
@@ -205,19 +290,32 @@ export function OverviewView() {
                 <Power networks={overview.power} />
               </Panel>
             </div>
-            <Panel title="Top production (last hour)" icon={<Package className="size-4 text-amber-500" />}>
+            <Panel
+              title="Top production (last hour)"
+              icon={<Package className="size-4 text-amber-500" />}
+            >
               <FlowList rows={overview.top_produced} value={(row) => row.produced_per_min} />
             </Panel>
-            <Panel title="Biggest shortfalls (last hour)" icon={<TrendingDown className="size-4 text-amber-500" />}>
+            <Panel
+              title="Biggest shortfalls (last hour)"
+              icon={<TrendingDown className="size-4 text-amber-500" />}
+            >
               {overview.deficits.length ? (
                 <FlowList rows={overview.deficits} value={(row) => row.net_per_min} />
               ) : (
                 <Empty>Nothing is being consumed faster than it's made.</Empty>
               )}
             </Panel>
-            <Panel title="Productivity research" icon={<FlaskConical className="size-4 text-amber-500" />}>
+            <Panel
+              title="Productivity research"
+              icon={<FlaskConical className="size-4 text-amber-500" />}
+            >
               {productivity.length ? (
-                <DataTable columns={productivityColumns} data={productivity} sorting={[{ id: "bonus", desc: true }]} />
+                <DataTable
+                  columns={productivityColumns}
+                  data={productivity}
+                  sorting={[{ id: 'bonus', desc: true }]}
+                />
               ) : (
                 <Empty>No productivity research yet.</Empty>
               )}
@@ -232,7 +330,7 @@ export function OverviewView() {
                 </dd>
                 <dt className="text-neutral-400">Player</dt>
                 <dd>
-                  {status.focus_player} on {pretty(asArray(status.players)[0]?.surface ?? "?")}
+                  {status.focus_player} on {pretty(asArray(status.players)[0]?.surface ?? '?')}
                 </dd>
                 <dt className="text-neutral-400">Data source</dt>
                 <dd>Paused copy of your save</dd>
@@ -250,5 +348,5 @@ export function OverviewView() {
         </>
       )}
     </>
-  );
+  )
 }

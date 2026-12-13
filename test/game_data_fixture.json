@@ -1,1078 +1,962 @@
 {
- "qualities": [
-  {
-   "name": "normal",
-   "level": 0
-  },
-  {
-   "name": "uncommon",
-   "level": 1
-  },
-  {
-   "name": "rare",
-   "level": 2
-  },
-  {
-   "name": "epic",
-   "level": 3
-  },
-  {
-   "name": "legendary",
-   "level": 5
-  }
- ],
- "recipes": {
-  "electronic-circuit": {
-   "energy": 0.5,
-   "categories": [
-    "crafting",
-    "electromagnetics"
-   ],
-   "ingredients": [
+  "qualities": [
     {
-     "name": "iron-plate",
-     "type": "item",
-     "amount": 1
+      "name": "normal",
+      "level": 0
     },
     {
-     "name": "copper-cable",
-     "type": "item",
-     "amount": 3
-    }
-   ],
-   "products": [
-    {
-     "name": "electronic-circuit",
-     "type": "item",
-     "amount": 1,
-     "base_average": 1
-    }
-   ],
-   "main_product": "electronic-circuit",
-   "maximum_productivity": 3,
-   "allowed_effects": {
-    "consumption": true,
-    "speed": true,
-    "productivity": true,
-    "pollution": true,
-    "quality": true
-   },
-   "enabled": true,
-   "research_productivity": 0
-  },
-  "copper-cable": {
-   "energy": 0.5,
-   "categories": [
-    "crafting",
-    "electromagnetics"
-   ],
-   "ingredients": [
-    {
-     "name": "copper-plate",
-     "type": "item",
-     "amount": 1
-    }
-   ],
-   "products": [
-    {
-     "name": "copper-cable",
-     "type": "item",
-     "amount": 2,
-     "base_average": 2
-    }
-   ],
-   "main_product": "copper-cable",
-   "maximum_productivity": 3,
-   "allowed_effects": {
-    "consumption": true,
-    "speed": true,
-    "productivity": true,
-    "pollution": true,
-    "quality": true
-   },
-   "enabled": true,
-   "research_productivity": 0
-  },
-  "iron-plate": {
-   "energy": 3.2,
-   "categories": [
-    "smelting"
-   ],
-   "ingredients": [
-    {
-     "name": "iron-ore",
-     "type": "item",
-     "amount": 1
-    }
-   ],
-   "products": [
-    {
-     "name": "iron-plate",
-     "type": "item",
-     "amount": 1,
-     "base_average": 1
-    }
-   ],
-   "main_product": "iron-plate",
-   "maximum_productivity": 3,
-   "allowed_effects": {
-    "consumption": true,
-    "speed": true,
-    "productivity": true,
-    "pollution": true,
-    "quality": true
-   },
-   "enabled": true,
-   "research_productivity": 0
-  },
-  "copper-plate": {
-   "energy": 3.2,
-   "categories": [
-    "smelting"
-   ],
-   "ingredients": [
-    {
-     "name": "copper-ore",
-     "type": "item",
-     "amount": 1
-    }
-   ],
-   "products": [
-    {
-     "name": "copper-plate",
-     "type": "item",
-     "amount": 1,
-     "base_average": 1
-    }
-   ],
-   "main_product": "copper-plate",
-   "maximum_productivity": 3,
-   "allowed_effects": {
-    "consumption": true,
-    "speed": true,
-    "productivity": true,
-    "pollution": true,
-    "quality": true
-   },
-   "enabled": true,
-   "research_productivity": 0
-  },
-  "advanced-oil-processing": {
-   "energy": 5,
-   "categories": [
-    "oil-processing"
-   ],
-   "ingredients": [
-    {
-     "name": "water",
-     "type": "fluid",
-     "amount": 50
+      "name": "uncommon",
+      "level": 1
     },
     {
-     "name": "crude-oil",
-     "type": "fluid",
-     "amount": 100
-    }
-   ],
-   "products": [
-    {
-     "name": "heavy-oil",
-     "type": "fluid",
-     "amount": 25,
-     "base_average": 25
+      "name": "rare",
+      "level": 2
     },
     {
-     "name": "light-oil",
-     "type": "fluid",
-     "amount": 45,
-     "base_average": 45
+      "name": "epic",
+      "level": 3
     },
     {
-     "name": "petroleum-gas",
-     "type": "fluid",
-     "amount": 55,
-     "base_average": 55
+      "name": "legendary",
+      "level": 5
     }
-   ],
-   "maximum_productivity": 3,
-   "allowed_effects": {
-    "consumption": true,
-    "speed": true,
-    "productivity": true,
-    "pollution": true,
-    "quality": false
-   },
-   "enabled": true,
-   "research_productivity": 0
-  },
-  "basic-oil-processing": {
-   "energy": 5,
-   "categories": [
-    "oil-processing"
-   ],
-   "ingredients": [
-    {
-     "name": "crude-oil",
-     "type": "fluid",
-     "amount": 100
-    }
-   ],
-   "products": [
-    {
-     "name": "petroleum-gas",
-     "type": "fluid",
-     "amount": 45,
-     "base_average": 45
-    }
-   ],
-   "maximum_productivity": 3,
-   "allowed_effects": {
-    "consumption": true,
-    "speed": true,
-    "productivity": true,
-    "pollution": true,
-    "quality": false
-   },
-   "enabled": true,
-   "research_productivity": 0
-  },
-  "plastic-bar": {
-   "energy": 1,
-   "categories": [
-    "chemistry",
-    "cryogenics"
-   ],
-   "ingredients": [
-    {
-     "name": "coal",
-     "type": "item",
-     "amount": 1
+  ],
+  "recipes": {
+    "electronic-circuit": {
+      "energy": 0.5,
+      "categories": ["crafting", "electromagnetics"],
+      "ingredients": [
+        {
+          "name": "iron-plate",
+          "type": "item",
+          "amount": 1
+        },
+        {
+          "name": "copper-cable",
+          "type": "item",
+          "amount": 3
+        }
+      ],
+      "products": [
+        {
+          "name": "electronic-circuit",
+          "type": "item",
+          "amount": 1,
+          "base_average": 1
+        }
+      ],
+      "main_product": "electronic-circuit",
+      "maximum_productivity": 3,
+      "allowed_effects": {
+        "consumption": true,
+        "speed": true,
+        "productivity": true,
+        "pollution": true,
+        "quality": true
+      },
+      "enabled": true,
+      "research_productivity": 0
     },
-    {
-     "name": "petroleum-gas",
-     "type": "fluid",
-     "amount": 20
-    }
-   ],
-   "products": [
-    {
-     "name": "plastic-bar",
-     "type": "item",
-     "amount": 2,
-     "base_average": 2
-    }
-   ],
-   "main_product": "plastic-bar",
-   "maximum_productivity": 3,
-   "allowed_effects": {
-    "consumption": true,
-    "speed": true,
-    "productivity": true,
-    "pollution": true,
-    "quality": true
-   },
-   "enabled": true,
-   "research_productivity": 0.3
-  },
-  "empty-crude-oil-barrel": {
-   "energy": 0.2,
-   "categories": [
-    "crafting-with-fluid"
-   ],
-   "ingredients": [
-    {
-     "name": "crude-oil-barrel",
-     "type": "item",
-     "amount": 1
-    }
-   ],
-   "products": [
-    {
-     "name": "barrel",
-     "type": "item",
-     "amount": 1,
-     "ignored_by_productivity": 1,
-     "base_average": 1
+    "copper-cable": {
+      "energy": 0.5,
+      "categories": ["crafting", "electromagnetics"],
+      "ingredients": [
+        {
+          "name": "copper-plate",
+          "type": "item",
+          "amount": 1
+        }
+      ],
+      "products": [
+        {
+          "name": "copper-cable",
+          "type": "item",
+          "amount": 2,
+          "base_average": 2
+        }
+      ],
+      "main_product": "copper-cable",
+      "maximum_productivity": 3,
+      "allowed_effects": {
+        "consumption": true,
+        "speed": true,
+        "productivity": true,
+        "pollution": true,
+        "quality": true
+      },
+      "enabled": true,
+      "research_productivity": 0
     },
-    {
-     "name": "crude-oil",
-     "type": "fluid",
-     "amount": 50,
-     "ignored_by_productivity": 50,
-     "base_average": 50
+    "iron-plate": {
+      "energy": 3.2,
+      "categories": ["smelting"],
+      "ingredients": [
+        {
+          "name": "iron-ore",
+          "type": "item",
+          "amount": 1
+        }
+      ],
+      "products": [
+        {
+          "name": "iron-plate",
+          "type": "item",
+          "amount": 1,
+          "base_average": 1
+        }
+      ],
+      "main_product": "iron-plate",
+      "maximum_productivity": 3,
+      "allowed_effects": {
+        "consumption": true,
+        "speed": true,
+        "productivity": true,
+        "pollution": true,
+        "quality": true
+      },
+      "enabled": true,
+      "research_productivity": 0
+    },
+    "copper-plate": {
+      "energy": 3.2,
+      "categories": ["smelting"],
+      "ingredients": [
+        {
+          "name": "copper-ore",
+          "type": "item",
+          "amount": 1
+        }
+      ],
+      "products": [
+        {
+          "name": "copper-plate",
+          "type": "item",
+          "amount": 1,
+          "base_average": 1
+        }
+      ],
+      "main_product": "copper-plate",
+      "maximum_productivity": 3,
+      "allowed_effects": {
+        "consumption": true,
+        "speed": true,
+        "productivity": true,
+        "pollution": true,
+        "quality": true
+      },
+      "enabled": true,
+      "research_productivity": 0
+    },
+    "advanced-oil-processing": {
+      "energy": 5,
+      "categories": ["oil-processing"],
+      "ingredients": [
+        {
+          "name": "water",
+          "type": "fluid",
+          "amount": 50
+        },
+        {
+          "name": "crude-oil",
+          "type": "fluid",
+          "amount": 100
+        }
+      ],
+      "products": [
+        {
+          "name": "heavy-oil",
+          "type": "fluid",
+          "amount": 25,
+          "base_average": 25
+        },
+        {
+          "name": "light-oil",
+          "type": "fluid",
+          "amount": 45,
+          "base_average": 45
+        },
+        {
+          "name": "petroleum-gas",
+          "type": "fluid",
+          "amount": 55,
+          "base_average": 55
+        }
+      ],
+      "maximum_productivity": 3,
+      "allowed_effects": {
+        "consumption": true,
+        "speed": true,
+        "productivity": true,
+        "pollution": true,
+        "quality": false
+      },
+      "enabled": true,
+      "research_productivity": 0
+    },
+    "basic-oil-processing": {
+      "energy": 5,
+      "categories": ["oil-processing"],
+      "ingredients": [
+        {
+          "name": "crude-oil",
+          "type": "fluid",
+          "amount": 100
+        }
+      ],
+      "products": [
+        {
+          "name": "petroleum-gas",
+          "type": "fluid",
+          "amount": 45,
+          "base_average": 45
+        }
+      ],
+      "maximum_productivity": 3,
+      "allowed_effects": {
+        "consumption": true,
+        "speed": true,
+        "productivity": true,
+        "pollution": true,
+        "quality": false
+      },
+      "enabled": true,
+      "research_productivity": 0
+    },
+    "plastic-bar": {
+      "energy": 1,
+      "categories": ["chemistry", "cryogenics"],
+      "ingredients": [
+        {
+          "name": "coal",
+          "type": "item",
+          "amount": 1
+        },
+        {
+          "name": "petroleum-gas",
+          "type": "fluid",
+          "amount": 20
+        }
+      ],
+      "products": [
+        {
+          "name": "plastic-bar",
+          "type": "item",
+          "amount": 2,
+          "base_average": 2
+        }
+      ],
+      "main_product": "plastic-bar",
+      "maximum_productivity": 3,
+      "allowed_effects": {
+        "consumption": true,
+        "speed": true,
+        "productivity": true,
+        "pollution": true,
+        "quality": true
+      },
+      "enabled": true,
+      "research_productivity": 0.3
+    },
+    "empty-crude-oil-barrel": {
+      "energy": 0.2,
+      "categories": ["crafting-with-fluid"],
+      "ingredients": [
+        {
+          "name": "crude-oil-barrel",
+          "type": "item",
+          "amount": 1
+        }
+      ],
+      "products": [
+        {
+          "name": "barrel",
+          "type": "item",
+          "amount": 1,
+          "ignored_by_productivity": 1,
+          "base_average": 1
+        },
+        {
+          "name": "crude-oil",
+          "type": "fluid",
+          "amount": 50,
+          "ignored_by_productivity": 50,
+          "base_average": 50
+        }
+      ],
+      "maximum_productivity": 3,
+      "allowed_effects": {
+        "consumption": true,
+        "speed": true,
+        "productivity": false,
+        "pollution": true,
+        "quality": false
+      },
+      "enabled": true,
+      "research_productivity": 0
+    },
+    "iron-gear-wheel": {
+      "energy": 0.5,
+      "categories": ["crafting"],
+      "ingredients": [
+        {
+          "name": "iron-plate",
+          "type": "item",
+          "amount": 2
+        }
+      ],
+      "products": [
+        {
+          "name": "iron-gear-wheel",
+          "type": "item",
+          "amount": 1,
+          "base_average": 1
+        }
+      ],
+      "main_product": "iron-gear-wheel",
+      "maximum_productivity": 3,
+      "allowed_effects": {
+        "consumption": true,
+        "speed": true,
+        "productivity": true,
+        "pollution": true,
+        "quality": true
+      },
+      "enabled": true,
+      "research_productivity": 0
+    },
+    "casting-iron": {
+      "energy": 3.2,
+      "categories": ["metallurgy"],
+      "ingredients": [
+        {
+          "name": "molten-iron",
+          "type": "fluid",
+          "amount": 20
+        }
+      ],
+      "products": [
+        {
+          "name": "iron-plate",
+          "type": "item",
+          "amount": 2,
+          "base_average": 2
+        }
+      ],
+      "main_product": "iron-plate",
+      "maximum_productivity": 3,
+      "allowed_effects": {
+        "consumption": true,
+        "speed": true,
+        "productivity": true,
+        "pollution": true,
+        "quality": true
+      },
+      "enabled": true,
+      "research_productivity": 0
+    },
+    "molten-iron-from-lava": {
+      "energy": 16,
+      "categories": ["metallurgy"],
+      "ingredients": [
+        {
+          "name": "calcite",
+          "type": "item",
+          "amount": 1
+        },
+        {
+          "name": "lava",
+          "type": "fluid",
+          "amount": 500
+        }
+      ],
+      "products": [
+        {
+          "name": "stone",
+          "type": "item",
+          "amount": 10,
+          "base_average": 10
+        },
+        {
+          "name": "molten-iron",
+          "type": "fluid",
+          "amount": 250,
+          "base_average": 250
+        }
+      ],
+      "maximum_productivity": 3,
+      "allowed_effects": {
+        "consumption": true,
+        "speed": true,
+        "productivity": true,
+        "pollution": true,
+        "quality": true
+      },
+      "enabled": true,
+      "research_productivity": 0
+    },
+    "iron-ore-melting": {
+      "energy": 32,
+      "categories": ["metallurgy"],
+      "ingredients": [
+        {
+          "name": "iron-ore",
+          "type": "item",
+          "amount": 50
+        },
+        {
+          "name": "calcite",
+          "type": "item",
+          "amount": 1
+        }
+      ],
+      "products": [
+        {
+          "name": "molten-iron",
+          "type": "fluid",
+          "amount": 500,
+          "base_average": 500
+        }
+      ],
+      "main_product": "molten-iron",
+      "maximum_productivity": 3,
+      "allowed_effects": {
+        "consumption": true,
+        "speed": true,
+        "productivity": true,
+        "pollution": true,
+        "quality": true
+      },
+      "enabled": true,
+      "research_productivity": 0
     }
-   ],
-   "maximum_productivity": 3,
-   "allowed_effects": {
-    "consumption": true,
-    "speed": true,
-    "productivity": false,
-    "pollution": true,
-    "quality": false
-   },
-   "enabled": true,
-   "research_productivity": 0
   },
-  "iron-gear-wheel": {
-   "energy": 0.5,
-   "categories": [
-    "crafting"
-   ],
-   "ingredients": [
-    {
-     "name": "iron-plate",
-     "type": "item",
-     "amount": 2
+  "machines": {
+    "assembling-machine-1": {
+      "type": "assembling-machine",
+      "categories": {
+        "crafting": true,
+        "advanced-crafting": true,
+        "parameters": true
+      },
+      "crafting_speed": {
+        "normal": 0.5,
+        "uncommon": 0.65,
+        "rare": 0.8,
+        "epic": 0.95,
+        "legendary": 1.25
+      },
+      "module_slots": 0,
+      "allowed_effects": {
+        "consumption": true,
+        "speed": true,
+        "productivity": false,
+        "pollution": true,
+        "quality": false
+      },
+      "effect_receiver": {
+        "base_effect": {},
+        "uses_module_effects": false,
+        "uses_beacon_effects": false,
+        "uses_surface_effects": true
+      },
+      "energy_usage_watts": 75000,
+      "unlocked": true
+    },
+    "assembling-machine-2": {
+      "type": "assembling-machine",
+      "categories": {
+        "crafting": true,
+        "advanced-crafting": true,
+        "crafting-with-fluid": true,
+        "parameters": true
+      },
+      "crafting_speed": {
+        "normal": 0.75,
+        "uncommon": 0.975,
+        "rare": 1.2000000000000002,
+        "epic": 1.4249999999999998,
+        "legendary": 1.875
+      },
+      "module_slots": 2,
+      "allowed_effects": {
+        "consumption": true,
+        "speed": true,
+        "productivity": true,
+        "pollution": true,
+        "quality": true
+      },
+      "effect_receiver": {
+        "base_effect": {},
+        "uses_module_effects": true,
+        "uses_beacon_effects": true,
+        "uses_surface_effects": true
+      },
+      "energy_usage_watts": 150000,
+      "unlocked": true
+    },
+    "assembling-machine-3": {
+      "type": "assembling-machine",
+      "categories": {
+        "crafting": true,
+        "advanced-crafting": true,
+        "crafting-with-fluid": true,
+        "parameters": true
+      },
+      "crafting_speed": {
+        "normal": 1.25,
+        "uncommon": 1.625,
+        "rare": 2,
+        "epic": 2.375,
+        "legendary": 3.125
+      },
+      "module_slots": 4,
+      "allowed_effects": {
+        "consumption": true,
+        "speed": true,
+        "productivity": true,
+        "pollution": true,
+        "quality": true
+      },
+      "effect_receiver": {
+        "base_effect": {},
+        "uses_module_effects": true,
+        "uses_beacon_effects": true,
+        "uses_surface_effects": true
+      },
+      "energy_usage_watts": 375000,
+      "unlocked": true
+    },
+    "electric-furnace": {
+      "type": "furnace",
+      "categories": {
+        "smelting": true
+      },
+      "crafting_speed": {
+        "normal": 2,
+        "uncommon": 2.6,
+        "rare": 3.2,
+        "epic": 3.8,
+        "legendary": 5
+      },
+      "module_slots": 2,
+      "allowed_effects": {
+        "consumption": true,
+        "speed": true,
+        "productivity": true,
+        "pollution": true,
+        "quality": true
+      },
+      "effect_receiver": {
+        "base_effect": {},
+        "uses_module_effects": true,
+        "uses_beacon_effects": true,
+        "uses_surface_effects": true
+      },
+      "energy_usage_watts": 180000,
+      "unlocked": true
+    },
+    "stone-furnace": {
+      "type": "furnace",
+      "categories": {
+        "smelting": true
+      },
+      "crafting_speed": {
+        "normal": 1,
+        "uncommon": 1.3,
+        "rare": 1.6,
+        "epic": 1.9,
+        "legendary": 2.5
+      },
+      "module_slots": 0,
+      "allowed_effects": {
+        "consumption": true,
+        "speed": true,
+        "productivity": false,
+        "pollution": true,
+        "quality": false
+      },
+      "effect_receiver": {
+        "base_effect": {},
+        "uses_module_effects": false,
+        "uses_beacon_effects": false,
+        "uses_surface_effects": true
+      },
+      "energy_usage_watts": 90000,
+      "surface_conditions": [
+        {
+          "property": "pressure",
+          "min": 10,
+          "max": 1.7976931348623155e308
+        }
+      ],
+      "unlocked": true
+    },
+    "oil-refinery": {
+      "type": "assembling-machine",
+      "categories": {
+        "oil-processing": true,
+        "parameters": true
+      },
+      "crafting_speed": {
+        "normal": 1,
+        "uncommon": 1.3,
+        "rare": 1.6,
+        "epic": 1.9,
+        "legendary": 2.5
+      },
+      "module_slots": 3,
+      "allowed_effects": {
+        "consumption": true,
+        "speed": true,
+        "productivity": true,
+        "pollution": true,
+        "quality": false
+      },
+      "effect_receiver": {
+        "base_effect": {},
+        "uses_module_effects": true,
+        "uses_beacon_effects": true,
+        "uses_surface_effects": true
+      },
+      "energy_usage_watts": 420000,
+      "unlocked": true
+    },
+    "chemical-plant": {
+      "type": "assembling-machine",
+      "categories": {
+        "chemistry": true,
+        "parameters": true
+      },
+      "crafting_speed": {
+        "normal": 1,
+        "uncommon": 1.3,
+        "rare": 1.6,
+        "epic": 1.9,
+        "legendary": 2.5
+      },
+      "module_slots": 3,
+      "allowed_effects": {
+        "consumption": true,
+        "speed": true,
+        "productivity": true,
+        "pollution": true,
+        "quality": true
+      },
+      "effect_receiver": {
+        "base_effect": {},
+        "uses_module_effects": true,
+        "uses_beacon_effects": true,
+        "uses_surface_effects": true
+      },
+      "energy_usage_watts": 210000,
+      "unlocked": true
+    },
+    "foundry": {
+      "type": "assembling-machine",
+      "categories": {
+        "metallurgy": true,
+        "parameters": true
+      },
+      "crafting_speed": {
+        "normal": 4,
+        "uncommon": 5.2,
+        "rare": 6.4,
+        "epic": 7.6,
+        "legendary": 10
+      },
+      "module_slots": 4,
+      "allowed_effects": {
+        "consumption": true,
+        "speed": true,
+        "productivity": true,
+        "pollution": true,
+        "quality": true
+      },
+      "effect_receiver": {
+        "base_effect": {
+          "productivity": 0.5
+        },
+        "uses_module_effects": true,
+        "uses_beacon_effects": true,
+        "uses_surface_effects": true
+      },
+      "energy_usage_watts": 2500000,
+      "unlocked": true
     }
-   ],
-   "products": [
-    {
-     "name": "iron-gear-wheel",
-     "type": "item",
-     "amount": 1,
-     "base_average": 1
+  },
+  "drills": {
+    "electric-mining-drill": {
+      "mining_speed": 0.5,
+      "resource_categories": {
+        "basic-solid": true
+      },
+      "module_slots": 3,
+      "effect_receiver": {
+        "base_effect": {},
+        "uses_module_effects": true,
+        "uses_beacon_effects": true,
+        "uses_surface_effects": true
+      },
+      "unlocked": true
+    },
+    "big-mining-drill": {
+      "mining_speed": 2.5,
+      "resource_categories": {
+        "basic-solid": true,
+        "hard-solid": true
+      },
+      "module_slots": 4,
+      "effect_receiver": {
+        "base_effect": {},
+        "uses_module_effects": true,
+        "uses_beacon_effects": true,
+        "uses_surface_effects": true
+      },
+      "unlocked": true
+    },
+    "pumpjack": {
+      "mining_speed": 1,
+      "resource_categories": {
+        "basic-fluid": true
+      },
+      "module_slots": 2,
+      "effect_receiver": {
+        "base_effect": {},
+        "uses_module_effects": true,
+        "uses_beacon_effects": true,
+        "uses_surface_effects": true
+      },
+      "unlocked": true
     }
-   ],
-   "main_product": "iron-gear-wheel",
-   "maximum_productivity": 3,
-   "allowed_effects": {
-    "consumption": true,
-    "speed": true,
-    "productivity": true,
-    "pollution": true,
-    "quality": true
-   },
-   "enabled": true,
-   "research_productivity": 0
   },
-  "casting-iron": {
-   "energy": 3.2,
-   "categories": [
-    "metallurgy"
-   ],
-   "ingredients": [
-    {
-     "name": "molten-iron",
-     "type": "fluid",
-     "amount": 20
+  "resources": {
+    "iron-ore": {
+      "category": "basic-solid",
+      "mining_time": 1,
+      "products": [
+        {
+          "name": "iron-ore",
+          "type": "item",
+          "amount": 1
+        }
+      ]
+    },
+    "copper-ore": {
+      "category": "basic-solid",
+      "mining_time": 1,
+      "products": [
+        {
+          "name": "copper-ore",
+          "type": "item",
+          "amount": 1
+        }
+      ]
+    },
+    "coal": {
+      "category": "basic-solid",
+      "mining_time": 1,
+      "products": [
+        {
+          "name": "coal",
+          "type": "item",
+          "amount": 1
+        }
+      ]
+    },
+    "crude-oil": {
+      "category": "basic-fluid",
+      "mining_time": 1,
+      "products": [
+        {
+          "name": "crude-oil",
+          "type": "fluid",
+          "amount": 10
+        }
+      ],
+      "infinite": true
+    },
+    "calcite": {
+      "category": "basic-solid",
+      "mining_time": 1,
+      "products": [
+        {
+          "name": "calcite",
+          "type": "item",
+          "amount": 1
+        }
+      ]
     }
-   ],
-   "products": [
-    {
-     "name": "iron-plate",
-     "type": "item",
-     "amount": 2,
-     "base_average": 2
+  },
+  "modules": {
+    "productivity-module-3": {
+      "category": "productivity",
+      "tier": 3,
+      "effects": {
+        "normal": {
+          "consumption": 0.8,
+          "speed": -0.15,
+          "productivity": 0.1,
+          "pollution": 0.1
+        },
+        "uncommon": {
+          "consumption": 0.8,
+          "speed": -0.15,
+          "productivity": 0.13,
+          "pollution": 0.1
+        },
+        "rare": {
+          "consumption": 0.8,
+          "speed": -0.15,
+          "productivity": 0.16,
+          "pollution": 0.1
+        },
+        "epic": {
+          "consumption": 0.8,
+          "speed": -0.15,
+          "productivity": 0.19,
+          "pollution": 0.1
+        },
+        "legendary": {
+          "consumption": 0.8,
+          "speed": -0.15,
+          "productivity": 0.25,
+          "pollution": 0.1
+        }
+      },
+      "unlocked": true
+    },
+    "speed-module-3": {
+      "category": "speed",
+      "tier": 3,
+      "effects": {
+        "normal": {
+          "consumption": 0.7,
+          "speed": 0.5,
+          "quality": -0.025
+        },
+        "uncommon": {
+          "consumption": 0.7,
+          "speed": 0.65,
+          "quality": -0.025
+        },
+        "rare": {
+          "consumption": 0.7,
+          "speed": 0.8,
+          "quality": -0.025
+        },
+        "epic": {
+          "consumption": 0.7,
+          "speed": 0.95,
+          "quality": -0.025
+        },
+        "legendary": {
+          "consumption": 0.7,
+          "speed": 1.25,
+          "quality": -0.025
+        }
+      },
+      "unlocked": true
+    },
+    "speed-module": {
+      "category": "speed",
+      "tier": 1,
+      "effects": {
+        "normal": {
+          "consumption": 0.5,
+          "speed": 0.2,
+          "quality": -0.01
+        },
+        "uncommon": {
+          "consumption": 0.5,
+          "speed": 0.26,
+          "quality": -0.01
+        },
+        "rare": {
+          "consumption": 0.5,
+          "speed": 0.32,
+          "quality": -0.01
+        },
+        "epic": {
+          "consumption": 0.5,
+          "speed": 0.38,
+          "quality": -0.01
+        },
+        "legendary": {
+          "consumption": 0.5,
+          "speed": 0.5,
+          "quality": -0.01
+        }
+      },
+      "unlocked": true
+    },
+    "efficiency-module": {
+      "category": "efficiency",
+      "tier": 1,
+      "effects": {
+        "normal": {
+          "consumption": -0.3
+        },
+        "uncommon": {
+          "consumption": -0.39
+        },
+        "rare": {
+          "consumption": -0.48
+        },
+        "epic": {
+          "consumption": -0.57
+        },
+        "legendary": {
+          "consumption": -0.75
+        }
+      },
+      "unlocked": true
     }
-   ],
-   "main_product": "iron-plate",
-   "maximum_productivity": 3,
-   "allowed_effects": {
-    "consumption": true,
-    "speed": true,
-    "productivity": true,
-    "pollution": true,
-    "quality": true
-   },
-   "enabled": true,
-   "research_productivity": 0
   },
-  "molten-iron-from-lava": {
-   "energy": 16,
-   "categories": [
-    "metallurgy"
-   ],
-   "ingredients": [
-    {
-     "name": "calcite",
-     "type": "item",
-     "amount": 1
-    },
-    {
-     "name": "lava",
-     "type": "fluid",
-     "amount": 500
+  "beacons": {
+    "beacon": {
+      "distribution_effectivity": 1.5,
+      "effectivity_bonus_per_quality_level": 0.2,
+      "module_slots": 2,
+      "profile": [
+        1, 0.7071, 0.5773, 0.5, 0.44719999999999993, 0.4082, 0.3779, 0.3535, 0.3333, 0.3162, 0.3015,
+        0.2886, 0.2773, 0.2672, 0.2581, 0.25, 0.2425, 0.23569999999999997, 0.2294,
+        0.22359999999999997, 0.2182, 0.2132, 0.2085, 0.2041, 0.2, 0.1961, 0.1924, 0.1889, 0.1856,
+        0.1825, 0.1796, 0.1767, 0.174, 0.1714, 0.169, 0.1666, 0.1643, 0.1622, 0.1601, 0.1581,
+        0.1561, 0.1543, 0.1524, 0.1507, 0.149, 0.1474, 0.1458, 0.1443, 0.1428, 0.1414, 0.14, 0.1386,
+        0.1373, 0.136, 0.1348, 0.1336, 0.1324, 0.1313, 0.1301, 0.129, 0.128, 0.127, 0.1259, 0.125,
+        0.124, 0.123, 0.12210000000000001, 0.1212, 0.1203, 0.11949999999999998, 0.1186,
+        0.11779999999999999, 0.11700000000000002, 0.1162, 0.11539999999999999, 0.1147, 0.1139,
+        0.1132, 0.1125, 0.11179999999999998, 0.1111, 0.11040000000000001, 0.10969999999999999,
+        0.1091, 0.10840000000000001, 0.1078, 0.1072, 0.1066, 0.1059, 0.10539999999999998, 0.1048,
+        0.1042, 0.1036, 0.1031, 0.1025, 0.10200000000000001, 0.1015, 0.101, 0.1005, 0.1
+      ],
+      "allowed_effects": {
+        "consumption": true,
+        "speed": true,
+        "productivity": false,
+        "pollution": true,
+        "quality": false
+      },
+      "unlocked": true
     }
-   ],
-   "products": [
-    {
-     "name": "stone",
-     "type": "item",
-     "amount": 10,
-     "base_average": 10
+  },
+  "planets": {
+    "nauvis": {
+      "day-night-cycle": 25200,
+      "gravity": 10,
+      "magnetic-field": 90,
+      "pressure": 1000,
+      "robot-energy-usage": 1,
+      "solar-power": 100
     },
-    {
-     "name": "molten-iron",
-     "type": "fluid",
-     "amount": 250,
-     "base_average": 250
+    "vulcanus": {
+      "day-night-cycle": 5400,
+      "gravity": 40,
+      "magnetic-field": 25,
+      "pressure": 4000,
+      "robot-energy-usage": 1,
+      "solar-power": 400
     }
-   ],
-   "maximum_productivity": 3,
-   "allowed_effects": {
-    "consumption": true,
-    "speed": true,
-    "productivity": true,
-    "pollution": true,
-    "quality": true
-   },
-   "enabled": true,
-   "research_productivity": 0
   },
-  "iron-ore-melting": {
-   "energy": 32,
-   "categories": [
-    "metallurgy"
-   ],
-   "ingredients": [
-    {
-     "name": "iron-ore",
-     "type": "item",
-     "amount": 50
-    },
-    {
-     "name": "calcite",
-     "type": "item",
-     "amount": 1
-    }
-   ],
-   "products": [
-    {
-     "name": "molten-iron",
-     "type": "fluid",
-     "amount": 500,
-     "base_average": 500
-    }
-   ],
-   "main_product": "molten-iron",
-   "maximum_productivity": 3,
-   "allowed_effects": {
-    "consumption": true,
-    "speed": true,
-    "productivity": true,
-    "pollution": true,
-    "quality": true
-   },
-   "enabled": true,
-   "research_productivity": 0
-  }
- },
- "machines": {
-  "assembling-machine-1": {
-   "type": "assembling-machine",
-   "categories": {
-    "crafting": true,
-    "advanced-crafting": true,
-    "parameters": true
-   },
-   "crafting_speed": {
-    "normal": 0.5,
-    "uncommon": 0.65,
-    "rare": 0.8,
-    "epic": 0.95,
-    "legendary": 1.25
-   },
-   "module_slots": 0,
-   "allowed_effects": {
-    "consumption": true,
-    "speed": true,
-    "productivity": false,
-    "pollution": true,
-    "quality": false
-   },
-   "effect_receiver": {
-    "base_effect": {},
-    "uses_module_effects": false,
-    "uses_beacon_effects": false,
-    "uses_surface_effects": true
-   },
-   "energy_usage_watts": 75000,
-   "unlocked": true
-  },
-  "assembling-machine-2": {
-   "type": "assembling-machine",
-   "categories": {
-    "crafting": true,
-    "advanced-crafting": true,
-    "crafting-with-fluid": true,
-    "parameters": true
-   },
-   "crafting_speed": {
-    "normal": 0.75,
-    "uncommon": 0.975,
-    "rare": 1.2000000000000002,
-    "epic": 1.4249999999999998,
-    "legendary": 1.875
-   },
-   "module_slots": 2,
-   "allowed_effects": {
-    "consumption": true,
-    "speed": true,
-    "productivity": true,
-    "pollution": true,
-    "quality": true
-   },
-   "effect_receiver": {
-    "base_effect": {},
-    "uses_module_effects": true,
-    "uses_beacon_effects": true,
-    "uses_surface_effects": true
-   },
-   "energy_usage_watts": 150000,
-   "unlocked": true
-  },
-  "assembling-machine-3": {
-   "type": "assembling-machine",
-   "categories": {
-    "crafting": true,
-    "advanced-crafting": true,
-    "crafting-with-fluid": true,
-    "parameters": true
-   },
-   "crafting_speed": {
-    "normal": 1.25,
-    "uncommon": 1.625,
-    "rare": 2,
-    "epic": 2.375,
-    "legendary": 3.125
-   },
-   "module_slots": 4,
-   "allowed_effects": {
-    "consumption": true,
-    "speed": true,
-    "productivity": true,
-    "pollution": true,
-    "quality": true
-   },
-   "effect_receiver": {
-    "base_effect": {},
-    "uses_module_effects": true,
-    "uses_beacon_effects": true,
-    "uses_surface_effects": true
-   },
-   "energy_usage_watts": 375000,
-   "unlocked": true
-  },
-  "electric-furnace": {
-   "type": "furnace",
-   "categories": {
-    "smelting": true
-   },
-   "crafting_speed": {
-    "normal": 2,
-    "uncommon": 2.6,
-    "rare": 3.2,
-    "epic": 3.8,
-    "legendary": 5
-   },
-   "module_slots": 2,
-   "allowed_effects": {
-    "consumption": true,
-    "speed": true,
-    "productivity": true,
-    "pollution": true,
-    "quality": true
-   },
-   "effect_receiver": {
-    "base_effect": {},
-    "uses_module_effects": true,
-    "uses_beacon_effects": true,
-    "uses_surface_effects": true
-   },
-   "energy_usage_watts": 180000,
-   "unlocked": true
-  },
-  "stone-furnace": {
-   "type": "furnace",
-   "categories": {
-    "smelting": true
-   },
-   "crafting_speed": {
-    "normal": 1,
-    "uncommon": 1.3,
-    "rare": 1.6,
-    "epic": 1.9,
-    "legendary": 2.5
-   },
-   "module_slots": 0,
-   "allowed_effects": {
-    "consumption": true,
-    "speed": true,
-    "productivity": false,
-    "pollution": true,
-    "quality": false
-   },
-   "effect_receiver": {
-    "base_effect": {},
-    "uses_module_effects": false,
-    "uses_beacon_effects": false,
-    "uses_surface_effects": true
-   },
-   "energy_usage_watts": 90000,
-   "surface_conditions": [
-    {
-     "property": "pressure",
-     "min": 10,
-     "max": 1.7976931348623155e+308
-    }
-   ],
-   "unlocked": true
-  },
-  "oil-refinery": {
-   "type": "assembling-machine",
-   "categories": {
-    "oil-processing": true,
-    "parameters": true
-   },
-   "crafting_speed": {
-    "normal": 1,
-    "uncommon": 1.3,
-    "rare": 1.6,
-    "epic": 1.9,
-    "legendary": 2.5
-   },
-   "module_slots": 3,
-   "allowed_effects": {
-    "consumption": true,
-    "speed": true,
-    "productivity": true,
-    "pollution": true,
-    "quality": false
-   },
-   "effect_receiver": {
-    "base_effect": {},
-    "uses_module_effects": true,
-    "uses_beacon_effects": true,
-    "uses_surface_effects": true
-   },
-   "energy_usage_watts": 420000,
-   "unlocked": true
-  },
-  "chemical-plant": {
-   "type": "assembling-machine",
-   "categories": {
-    "chemistry": true,
-    "parameters": true
-   },
-   "crafting_speed": {
-    "normal": 1,
-    "uncommon": 1.3,
-    "rare": 1.6,
-    "epic": 1.9,
-    "legendary": 2.5
-   },
-   "module_slots": 3,
-   "allowed_effects": {
-    "consumption": true,
-    "speed": true,
-    "productivity": true,
-    "pollution": true,
-    "quality": true
-   },
-   "effect_receiver": {
-    "base_effect": {},
-    "uses_module_effects": true,
-    "uses_beacon_effects": true,
-    "uses_surface_effects": true
-   },
-   "energy_usage_watts": 210000,
-   "unlocked": true
-  },
-  "foundry": {
-   "type": "assembling-machine",
-   "categories": {
-    "metallurgy": true,
-    "parameters": true
-   },
-   "crafting_speed": {
-    "normal": 4,
-    "uncommon": 5.2,
-    "rare": 6.4,
-    "epic": 7.6,
-    "legendary": 10
-   },
-   "module_slots": 4,
-   "allowed_effects": {
-    "consumption": true,
-    "speed": true,
-    "productivity": true,
-    "pollution": true,
-    "quality": true
-   },
-   "effect_receiver": {
-    "base_effect": {
-     "productivity": 0.5
-    },
-    "uses_module_effects": true,
-    "uses_beacon_effects": true,
-    "uses_surface_effects": true
-   },
-   "energy_usage_watts": 2500000,
-   "unlocked": true
-  }
- },
- "drills": {
-  "electric-mining-drill": {
-   "mining_speed": 0.5,
-   "resource_categories": {
-    "basic-solid": true
-   },
-   "module_slots": 3,
-   "effect_receiver": {
-    "base_effect": {},
-    "uses_module_effects": true,
-    "uses_beacon_effects": true,
-    "uses_surface_effects": true
-   },
-   "unlocked": true
-  },
-  "big-mining-drill": {
-   "mining_speed": 2.5,
-   "resource_categories": {
-    "basic-solid": true,
-    "hard-solid": true
-   },
-   "module_slots": 4,
-   "effect_receiver": {
-    "base_effect": {},
-    "uses_module_effects": true,
-    "uses_beacon_effects": true,
-    "uses_surface_effects": true
-   },
-   "unlocked": true
-  },
-  "pumpjack": {
-   "mining_speed": 1,
-   "resource_categories": {
-    "basic-fluid": true
-   },
-   "module_slots": 2,
-   "effect_receiver": {
-    "base_effect": {},
-    "uses_module_effects": true,
-    "uses_beacon_effects": true,
-    "uses_surface_effects": true
-   },
-   "unlocked": true
-  }
- },
- "resources": {
-  "iron-ore": {
-   "category": "basic-solid",
-   "mining_time": 1,
-   "products": [
-    {
-     "name": "iron-ore",
-     "type": "item",
-     "amount": 1
-    }
-   ]
-  },
-  "copper-ore": {
-   "category": "basic-solid",
-   "mining_time": 1,
-   "products": [
-    {
-     "name": "copper-ore",
-     "type": "item",
-     "amount": 1
-    }
-   ]
-  },
-  "coal": {
-   "category": "basic-solid",
-   "mining_time": 1,
-   "products": [
-    {
-     "name": "coal",
-     "type": "item",
-     "amount": 1
-    }
-   ]
-  },
-  "crude-oil": {
-   "category": "basic-fluid",
-   "mining_time": 1,
-   "products": [
-    {
-     "name": "crude-oil",
-     "type": "fluid",
-     "amount": 10
-    }
-   ],
-   "infinite": true
-  },
-  "calcite": {
-   "category": "basic-solid",
-   "mining_time": 1,
-   "products": [
-    {
-     "name": "calcite",
-     "type": "item",
-     "amount": 1
-    }
-   ]
-  }
- },
- "modules": {
-  "productivity-module-3": {
-   "category": "productivity",
-   "tier": 3,
-   "effects": {
-    "normal": {
-     "consumption": 0.8,
-     "speed": -0.15,
-     "productivity": 0.1,
-     "pollution": 0.1
-    },
-    "uncommon": {
-     "consumption": 0.8,
-     "speed": -0.15,
-     "productivity": 0.13,
-     "pollution": 0.1
-    },
-    "rare": {
-     "consumption": 0.8,
-     "speed": -0.15,
-     "productivity": 0.16,
-     "pollution": 0.1
-    },
-    "epic": {
-     "consumption": 0.8,
-     "speed": -0.15,
-     "productivity": 0.19,
-     "pollution": 0.1
-    },
-    "legendary": {
-     "consumption": 0.8,
-     "speed": -0.15,
-     "productivity": 0.25,
-     "pollution": 0.1
-    }
-   },
-   "unlocked": true
-  },
-  "speed-module-3": {
-   "category": "speed",
-   "tier": 3,
-   "effects": {
-    "normal": {
-     "consumption": 0.7,
-     "speed": 0.5,
-     "quality": -0.025
-    },
-    "uncommon": {
-     "consumption": 0.7,
-     "speed": 0.65,
-     "quality": -0.025
-    },
-    "rare": {
-     "consumption": 0.7,
-     "speed": 0.8,
-     "quality": -0.025
-    },
-    "epic": {
-     "consumption": 0.7,
-     "speed": 0.95,
-     "quality": -0.025
-    },
-    "legendary": {
-     "consumption": 0.7,
-     "speed": 1.25,
-     "quality": -0.025
-    }
-   },
-   "unlocked": true
-  },
-  "speed-module": {
-   "category": "speed",
-   "tier": 1,
-   "effects": {
-    "normal": {
-     "consumption": 0.5,
-     "speed": 0.2,
-     "quality": -0.01
-    },
-    "uncommon": {
-     "consumption": 0.5,
-     "speed": 0.26,
-     "quality": -0.01
-    },
-    "rare": {
-     "consumption": 0.5,
-     "speed": 0.32,
-     "quality": -0.01
-    },
-    "epic": {
-     "consumption": 0.5,
-     "speed": 0.38,
-     "quality": -0.01
-    },
-    "legendary": {
-     "consumption": 0.5,
-     "speed": 0.5,
-     "quality": -0.01
-    }
-   },
-   "unlocked": true
-  },
-  "efficiency-module": {
-   "category": "efficiency",
-   "tier": 1,
-   "effects": {
-    "normal": {
-     "consumption": -0.3
-    },
-    "uncommon": {
-     "consumption": -0.39
-    },
-    "rare": {
-     "consumption": -0.48
-    },
-    "epic": {
-     "consumption": -0.57
-    },
-    "legendary": {
-     "consumption": -0.75
-    }
-   },
-   "unlocked": true
-  }
- },
- "beacons": {
-  "beacon": {
-   "distribution_effectivity": 1.5,
-   "effectivity_bonus_per_quality_level": 0.2,
-   "module_slots": 2,
-   "profile": [
-    1,
-    0.7071,
-    0.5773,
-    0.5,
-    0.44719999999999993,
-    0.4082,
-    0.3779,
-    0.3535,
-    0.3333,
-    0.3162,
-    0.3015,
-    0.2886,
-    0.2773,
-    0.2672,
-    0.2581,
-    0.25,
-    0.2425,
-    0.23569999999999997,
-    0.2294,
-    0.22359999999999997,
-    0.2182,
-    0.2132,
-    0.2085,
-    0.2041,
-    0.2,
-    0.1961,
-    0.1924,
-    0.1889,
-    0.1856,
-    0.1825,
-    0.1796,
-    0.1767,
-    0.174,
-    0.1714,
-    0.169,
-    0.1666,
-    0.1643,
-    0.1622,
-    0.1601,
-    0.1581,
-    0.1561,
-    0.1543,
-    0.1524,
-    0.1507,
-    0.149,
-    0.1474,
-    0.1458,
-    0.1443,
-    0.1428,
-    0.1414,
-    0.14,
-    0.1386,
-    0.1373,
-    0.136,
-    0.1348,
-    0.1336,
-    0.1324,
-    0.1313,
-    0.1301,
-    0.129,
-    0.128,
-    0.127,
-    0.1259,
-    0.125,
-    0.124,
-    0.123,
-    0.12210000000000001,
-    0.1212,
-    0.1203,
-    0.11949999999999998,
-    0.1186,
-    0.11779999999999999,
-    0.11700000000000002,
-    0.1162,
-    0.11539999999999999,
-    0.1147,
-    0.1139,
-    0.1132,
-    0.1125,
-    0.11179999999999998,
-    0.1111,
-    0.11040000000000001,
-    0.10969999999999999,
-    0.1091,
-    0.10840000000000001,
-    0.1078,
-    0.1072,
-    0.1066,
-    0.1059,
-    0.10539999999999998,
-    0.1048,
-    0.1042,
-    0.1036,
-    0.1031,
-    0.1025,
-    0.10200000000000001,
-    0.1015,
-    0.101,
-    0.1005,
-    0.1
-   ],
-   "allowed_effects": {
-    "consumption": true,
-    "speed": true,
-    "productivity": false,
-    "pollution": true,
-    "quality": false
-   },
-   "unlocked": true
-  }
- },
- "planets": {
-  "nauvis": {
-   "day-night-cycle": 25200,
-   "gravity": 10,
-   "magnetic-field": 90,
-   "pressure": 1000,
-   "robot-energy-usage": 1,
-   "solar-power": 100
-  },
-  "vulcanus": {
-   "day-night-cycle": 5400,
-   "gravity": 40,
-   "magnetic-field": 25,
-   "pressure": 4000,
-   "robot-energy-usage": 1,
-   "solar-power": 400
-  }
- },
- "mining_productivity": 0.5
+  "mining_productivity": 0.5
 }

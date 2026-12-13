@@ -1,11 +1,11 @@
-@import "@fontsource-variable/geist";
-@import "@fontsource-variable/jetbrains-mono";
-@import "@fontsource/titillium-web/600.css";
-@import "@fontsource/titillium-web/700.css";
-@import "tailwindcss";
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/jetbrains-mono';
+@import '@fontsource/titillium-web/600.css';
+@import '@fontsource/titillium-web/700.css';
+@import 'tailwindcss';
 
 @theme {
-  --font-sans: "Geist Variable", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
-  --font-display: "Titillium Web", "Geist Variable", sans-serif;
+  --font-sans: 'Geist Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --font-display: 'Titillium Web', 'Geist Variable', sans-serif;
 }

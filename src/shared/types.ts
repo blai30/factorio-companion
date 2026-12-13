@@ -1,479 +1,563 @@
 // Types shared between the MCP server, the dashboard API and the web frontend.
 
 export type MachineSetup = {
-  machine?: string | undefined;
-  quality?: string | undefined;
-  modules?: string[] | undefined;
-  beacons?: number | undefined;
-  beacon?: string | undefined;
-  beacon_modules?: string[] | undefined;
+  machine?: string | undefined
+  quality?: string | undefined
+  modules?: string[] | undefined
+  beacons?: number | undefined
+  beacon?: string | undefined
+  beacon_modules?: string[] | undefined
 }
 
 export type RecipeResultRow = {
-  recipe: string;
-  machine: string;
-  machines_exact: number;
-  machines: number;
-  effective_crafting_speed: number;
-  productivity_bonus: number;
-  crafts_per_min: number;
-  inputs_per_min: Record<string, number>;
-  outputs_per_min: Record<string, number>;
-  setup_source: string;
-  modules?: string[];
-  beacons?: string;
-  effects?: Record<string, number>;
-  power_mw?: number;
-  notes?: string[];
-  alternative_recipes?: string[];
+  recipe: string
+  machine: string
+  machines_exact: number
+  machines: number
+  effective_crafting_speed: number
+  productivity_bonus: number
+  crafts_per_min: number
+  inputs_per_min: Record<string, number>
+  outputs_per_min: Record<string, number>
+  setup_source: string
+  modules?: string[]
+  beacons?: string
+  effects?: Record<string, number>
+  power_mw?: number
+  notes?: string[]
+  alternative_recipes?: string[]
 }
 
 export type MiningRow = {
-  item: string;
-  resource: string;
-  drill: string;
-  drills_exact: number;
-  drills: number;
-  per_drill_per_min: number;
-  note: string;
+  item: string
+  resource: string
+  drill: string
+  drills_exact: number
+  drills: number
+  per_drill_per_min: number
+  note: string
 }
 
 /** One edge of the production graph: `item` flowing from `from` to `to` at `rate` per minute. */
 export type Flow = {
-  from: string;
-  to: string;
-  item: string;
-  rate: number;
+  from: string
+  to: string
+  item: string
+  rate: number
 }
 
 export type SolveResult = {
-  targets_per_min: Record<string, number>;
-  recipes: RecipeResultRow[];
-  raw_inputs_per_min: Record<string, number>;
-  byproducts_per_min: Record<string, number>;
-  mining: MiningRow[];
-  total_power_mw: number;
-  cycles_treated_as_raw: string[] | null;
+  targets_per_min: Record<string, number>
+  recipes: RecipeResultRow[]
+  raw_inputs_per_min: Record<string, number>
+  byproducts_per_min: Record<string, number>
+  mining: MiningRow[]
+  total_power_mw: number
+  cycles_treated_as_raw: string[] | null
   /** Node ids: "recipe:<name>", "raw:<item>", "target:<item>", "byproduct:<item>". */
-  flows: Flow[];
+  flows: Flow[]
 }
 
 export type MachineGroup = {
-  kind: "crafting" | "mining-drill";
-  surface: string;
-  recipe?: string;
-  resource?: string;
-  machine: string;
-  machine_quality: string;
-  modules?: { name: string; count: number; quality?: string }[] | Record<string, never>;
-  effects: Record<string, number>;
-  beacon_count?: number;
-  crafting_speed?: number;
-  productivity: number;
-  outputs?: { name: string; type: string; per_min_each: number; per_min_total: number }[];
-  inputs?: { name: string; type: string; per_min_each: number; per_min_total: number }[];
-  output_per_min_total?: Record<string, number>;
-  count: number;
-  status: Record<string, number>;
-  sample_positions: string[];
-  working_fraction: number;
+  kind: 'crafting' | 'mining-drill'
+  surface: string
+  recipe?: string
+  resource?: string
+  machine: string
+  machine_quality: string
+  modules?: { name: string; count: number; quality?: string }[] | Record<string, never>
+  effects: Record<string, number>
+  beacon_count?: number
+  crafting_speed?: number
+  productivity: number
+  outputs?: { name: string; type: string; per_min_each: number; per_min_total: number }[]
+  inputs?: { name: string; type: string; per_min_each: number; per_min_total: number }[]
+  output_per_min_total?: Record<string, number>
+  count: number
+  status: Record<string, number>
+  sample_positions: string[]
+  working_fraction: number
 }
 
 export type CircuitSignal = {
-  signal: string;
-  count: number;
+  signal: string
+  count: number
 }
 
 export type CircuitNetwork = {
-  network_id: number;
-  color: "red" | "green";
-  connected_entities?: number;
-  signals: CircuitSignal[] | Record<string, never>;
-  members: string[];
+  network_id: number
+  color: 'red' | 'green'
+  connected_entities?: number
+  signals: CircuitSignal[] | Record<string, never>
+  members: string[]
 }
 
 export type CircuitEntity = {
-  ref: string;
-  type: string;
-  position: { x: number; y: number };
-  gps: string;
-  status?: string;
-  expression?: string;
-  recipe?: string;
-  control?: Record<string, unknown>;
-  wires: { connector: string; network_id: number; connected_to: string[] }[];
+  ref: string
+  type: string
+  position: { x: number; y: number }
+  gps: string
+  status?: string
+  expression?: string
+  recipe?: string
+  control?: Record<string, unknown>
+  wires: { connector: string; network_id: number; connected_to: string[] }[]
 }
 
 export type CircuitReport = {
-  tick: number;
-  network_count: number;
-  networks: CircuitNetwork[] | Record<string, never>;
-  entity_count: number;
-  entities: CircuitEntity[] | Record<string, never>;
+  tick: number
+  network_count: number
+  networks: CircuitNetwork[] | Record<string, never>
+  entity_count: number
+  entities: CircuitEntity[] | Record<string, never>
 }
 
 /** One machine on the map, for the bottleneck heatmap. */
 export type MapMachine = {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  name: string;
-  recipe?: string;
-  status: string;
-  ref: string;
+  x: number
+  y: number
+  w: number
+  h: number
+  name: string
+  recipe?: string
+  status: string
+  ref: string
 }
 
 export type MapReport = {
-  surface: string;
-  center: { x: number; y: number };
-  radius: number;
-  machines: MapMachine[] | Record<string, never>;
-  belts?: { x: number; y: number }[] | Record<string, never>;
-  roboports?: { x: number; y: number; logistic_radius: number; construction_radius: number }[] | Record<string, never>;
+  surface: string
+  center: { x: number; y: number }
+  radius: number
+  machines: MapMachine[] | Record<string, never>
+  belts?: { x: number; y: number }[] | Record<string, never>
+  roboports?:
+    | { x: number; y: number; logistic_radius: number; construction_radius: number }[]
+    | Record<string, never>
 }
 
 /** The paused copy of a save that every query reads from. */
 export type SourceInfo = {
-  state: "loading" | "ready" | "error";
-  app_folder: string;
-  save?: string;
-  save_written?: string;
+  state: 'loading' | 'ready' | 'error'
+  app_folder: string
+  save?: string
+  save_written?: string
   /** When the save was written, in ms since the epoch. */
-  saved_at?: number;
-  save_age_minutes?: number;
-  pinned?: boolean;
+  saved_at?: number
+  save_age_minutes?: number
+  pinned?: boolean
   /** How long the last load took. */
-  load_ms?: number;
-  error?: string;
-};
+  load_ms?: number
+  error?: string
+}
 
 export type SurfaceSummary = {
-  name: string;
-  planet?: string;
+  name: string
+  planet?: string
   /** Platform display name, may contain rich text like "[item=thruster] Ferry". */
-  platform?: string;
-  space_location?: string;
-  crafting_machines: number;
-  mining_drills: number;
-};
+  platform?: string
+  space_location?: string
+  crafting_machines: number
+  mining_drills: number
+}
 
 export type GameStatus = {
-  factorio_tick: number;
-  play_time: string;
-  mods: Record<string, string>;
-  focus_player?: string;
-  players: { name: string; connected: boolean; surface: string; position: { x: number; y: number } }[] | Record<string, never>;
-  surfaces: SurfaceSummary[] | Record<string, never>;
-  research: { current?: { name: string; level?: number; progress: number }; queue: string[] | Record<string, never> };
-  bonuses: { recipe_productivity?: Record<string, number> } & Record<string, unknown>;
-};
+  factorio_tick: number
+  play_time: string
+  mods: Record<string, string>
+  focus_player?: string
+  players:
+    | { name: string; connected: boolean; surface: string; position: { x: number; y: number } }[]
+    | Record<string, never>
+  surfaces: SurfaceSummary[] | Record<string, never>
+  research: {
+    current?: { name: string; level?: number; progress: number }
+    queue: string[] | Record<string, never>
+  }
+  bonuses: { recipe_productivity?: Record<string, number> } & Record<string, unknown>
+}
 
 export type ProductionRow = {
-  name: string;
-  kind: "item" | "fluid";
-  produced_per_min: number;
-  consumed_per_min: number;
-  net_per_min: number;
-};
+  name: string
+  kind: 'item' | 'fluid'
+  produced_per_min: number
+  consumed_per_min: number
+  net_per_min: number
+}
 
-export type PowerEntry = { name: string; watts: number; power: string };
+export type PowerEntry = { name: string; watts: number; power: string }
 
 export type PowerNetwork = {
-  surface: string;
-  network_id: number;
-  poles: number;
-  consumption_watts: number;
-  production_watts: number;
+  surface: string
+  network_id: number
+  poles: number
+  consumption_watts: number
+  production_watts: number
   /** Peak output of every generator on the network (solar at full daylight). */
-  capacity_watts: number;
-  satisfaction: number;
-  accumulator_charge?: number;
-  top_producers: PowerEntry[] | Record<string, never>;
-  top_consumers: PowerEntry[] | Record<string, never>;
-};
+  capacity_watts: number
+  satisfaction: number
+  accumulator_charge?: number
+  top_producers: PowerEntry[] | Record<string, never>
+  top_consumers: PowerEntry[] | Record<string, never>
+}
 
 /** Why robots haven't filled a request yet. */
-export type ShortfallCause = "not_in_network" | "insufficient_stock" | "robots_busy" | "charging_congestion" | "in_progress";
+export type ShortfallCause =
+  | 'not_in_network'
+  | 'insufficient_stock'
+  | 'robots_busy'
+  | 'charging_congestion'
+  | 'in_progress'
 
-type RobotCounts = { total: number; available: number };
+type RobotCounts = { total: number; available: number }
 
 export type LogisticNetwork = {
-  network_id: number;
-  surface: string;
-  sample_position: string;
+  network_id: number
+  surface: string
+  sample_position: string
   /** Non-mobile cells only. */
-  roboports: number;
+  roboports: number
   /** True when every cell is a personal roboport (character or vehicle). */
-  mobile: boolean;
-  logistic_robots: RobotCounts;
-  construction_robots: RobotCounts;
+  mobile: boolean
+  logistic_robots: RobotCounts
+  construction_robots: RobotCounts
   charging: {
-    charging: number;
-    waiting: number;
-    busiest_roboports: { position: string; waiting: number }[] | Record<string, never>;
-  };
+    charging: number
+    waiting: number
+    busiest_roboports: { position: string; waiting: number }[] | Record<string, never>
+  }
   storage: {
-    slots: number;
-    free_slots: number;
-    top_items: { name: string; quality?: string; count: number }[] | Record<string, never>;
-  };
-  unfulfilled_count: number;
-};
+    slots: number
+    free_slots: number
+    top_items: { name: string; quality?: string; count: number }[] | Record<string, never>
+  }
+  unfulfilled_count: number
+}
 
 /** One item + quality that requesters in a network are short on, summed across requesters. */
 export type Shortfall = {
-  name: string;
-  quality: string;
-  missing: number;
-  requesters: number;
-  requester_positions: string[] | Record<string, never>;
+  name: string
+  quality: string
+  missing: number
+  requesters: number
+  requester_positions: string[] | Record<string, never>
   /** Count robots can pick up (storage, providers, buffers). */
-  available_stock: number;
-};
+  available_stock: number
+}
 
-export type UnfulfilledRequest = Shortfall & { network_id: number; surface: string; cause: ShortfallCause };
+export type UnfulfilledRequest = Shortfall & {
+  network_id: number
+  surface: string
+  cause: ShortfallCause
+}
 
 export type LogisticsReport = {
-  networks: LogisticNetwork[];
+  networks: LogisticNetwork[]
   /** Sorted by missing count. Every shortfall for one network, the top few across several. */
-  unfulfilled: UnfulfilledRequest[];
-  note?: string;
-};
+  unfulfilled: UnfulfilledRequest[]
+  note?: string
+}
 
-export type ItemCount = { name: string; quality?: string; count: number };
+export type ItemCount = { name: string; quality?: string; count: number }
 
 /** One wait condition of a schedule stop, flattened by the probe. */
 export type WaitCondition = {
-  type: string;
-  compare_type?: "and" | "or";
-  ticks?: number;
-  signal?: string;
-  comparator?: string;
-  constant?: number;
-  second_signal?: string;
-};
+  type: string
+  compare_type?: 'and' | 'or'
+  ticks?: number
+  signal?: string
+  comparator?: string
+  constant?: number
+  second_signal?: string
+}
 
 /** A schedule stop with its wait conditions as one line of text. */
-export type ScheduleStop = { station: string; current: boolean; temporary: boolean; wait: string };
+export type ScheduleStop = { station: string; current: boolean; temporary: boolean; wait: string }
 
 /** A hub request the planet hasn't delivered yet. */
-export type HubRequest = { name: string; quality: string; missing: number; incoming: number };
+export type HubRequest = { name: string; quality: string; missing: number; incoming: number }
 
-export type PlatformFlow = { name: string; kind: "item" | "fluid"; produced_per_min: number; consumed_per_min: number };
+export type PlatformFlow = {
+  name: string
+  kind: 'item' | 'fluid'
+  produced_per_min: number
+  consumed_per_min: number
+}
 
-export type PlatformProblemKind = "no_path" | "no_schedule" | "waiting_on_delivery" | "thrusters_no_fuel" | "turrets_no_ammo" | "hub_full";
+export type PlatformProblemKind =
+  | 'no_path'
+  | 'no_schedule'
+  | 'waiting_on_delivery'
+  | 'thrusters_no_fuel'
+  | 'turrets_no_ammo'
+  | 'hub_full'
 
-export type PlatformProblem = { kind: PlatformProblemKind; message: string };
+export type PlatformProblem = { kind: PlatformProblemKind; message: string }
 
 export type PlatformDetail = {
-  stops: ScheduleStop[];
-  interrupts: string[];
-  hub_requests: HubRequest[];
-  thrusters: { total: number; statuses: Record<string, number>; fuel: number; oxidizer: number };
-  flows: PlatformFlow[];
-  turrets: { total: number; ammo_turrets: number; by_name: Record<string, number>; ammo: ItemCount[]; empty: number; empty_positions: string[] };
-  hub_inventory: { slots: number; free_slots: number; top_items: ItemCount[] };
-};
+  stops: ScheduleStop[]
+  interrupts: string[]
+  hub_requests: HubRequest[]
+  thrusters: { total: number; statuses: Record<string, number>; fuel: number; oxidizer: number }
+  flows: PlatformFlow[]
+  turrets: {
+    total: number
+    ammo_turrets: number
+    by_name: Record<string, number>
+    ammo: ItemCount[]
+    empty: number
+    empty_positions: string[]
+  }
+  hub_inventory: { slots: number; free_slots: number; top_items: ItemCount[] }
+}
 
 export type SpacePlatform = {
   /** Display name, may contain rich text like "[item=thruster] Ferry". */
-  name: string;
-  surface: string;
-  hub_position?: string;
+  name: string
+  surface: string
+  hub_position?: string
   /** A `defines.space_platform_state` name, eg. "on_the_path". */
-  state: string;
+  state: string
   /** Where the platform is stopped. */
-  location?: string;
+  location?: string
   /** Where the platform is traveling, with progress from 0 to 1. */
-  route?: { from: string; to: string; progress: number };
-  speed_kms: number;
-  weight: number;
-  waiting_on_delivery: boolean;
-  completed_trips: number;
-  problems: PlatformProblem[];
+  route?: { from: string; to: string; progress: number }
+  speed_kms: number
+  weight: number
+  waiting_on_delivery: boolean
+  completed_trips: number
+  problems: PlatformProblem[]
   /** Only when a single platform was asked for. */
-  detail?: PlatformDetail;
-  note?: string;
-};
+  detail?: PlatformDetail
+  note?: string
+}
 
-export type PlatformsReport = { platforms: SpacePlatform[]; note?: string };
+export type PlatformsReport = { platforms: SpacePlatform[]; note?: string }
 
 export type TrainSummary = {
-  id: number;
+  id: number
   /** A `defines.train_state` name, eg. "wait_signal". */
-  state: string;
-  surface: string;
+  state: string
+  surface: string
   /** Front stock position. */
-  position: string;
-  speed_kmh: number;
+  position: string
+  speed_kmh: number
   /** The stop it's at. */
-  station?: string;
+  station?: string
   /** Where its path ends. */
-  destination?: string;
+  destination?: string
   /** The signal it's waiting at. */
-  signal?: string;
-};
+  signal?: string
+}
 
 export type TrainDetail = TrainSummary & {
-  group?: string;
-  locomotives: number;
-  cargo_wagons: number;
-  fluid_wagons: number;
-  weight: number;
-  stops: ScheduleStop[];
-  interrupts: string[];
-  cargo: ItemCount[];
-  path?: { traveled: number; total: number };
-};
+  group?: string
+  locomotives: number
+  cargo_wagons: number
+  fluid_wagons: number
+  weight: number
+  stops: ScheduleStop[]
+  interrupts: string[]
+  cargo: ItemCount[]
+  path?: { traveled: number; total: number }
+}
 
 export type TrainStop = {
-  name: string;
-  surface: string;
-  position: string;
+  name: string
+  surface: string
+  position: string
   /** null means no limit. */
-  limit: number | null;
-  count: number;
-  priority: number;
-  status: string;
-};
+  limit: number | null
+  count: number
+  priority: number
+  status: string
+}
 
 /** Stops sharing a name on one surface. */
 export type Station = {
-  name: string;
-  surface: string;
-  stops: number;
+  name: string
+  surface: string
+  stops: number
   /** Sum of the stops' limits, null when any stop has no limit. */
-  limit: number | null;
+  limit: number | null
   /** Trains heading to or at these stops (counts against the limit). */
-  assigned: number;
+  assigned: number
   /** Trains whose path ends here. */
-  heading: number;
+  heading: number
   /** Trains heading here and waiting at a signal or blocked by a full destination. */
-  queued: number;
-  full: boolean;
-};
+  queued: number
+  full: boolean
+}
 
-export type TrainProblemKind = "no_path" | "destination_full" | "no_schedule" | "station_full";
+export type TrainProblemKind = 'no_path' | 'destination_full' | 'no_schedule' | 'station_full'
 
-export type TrainProblem = { kind: TrainProblemKind; message: string; train?: number; station?: string };
+export type TrainProblem = {
+  kind: TrainProblemKind
+  message: string
+  train?: number
+  station?: string
+}
 
 export type TrainsReport = {
-  state_counts: Record<string, number>;
+  state_counts: Record<string, number>
   /** Flagged trains plus trains waiting at a signal or in manual control. */
-  problem_trains: TrainSummary[];
-  stations: Station[];
-  problems: TrainProblem[];
-  station_detail?: { name: string; stops: TrainStop[]; heading: TrainSummary[]; serving: number[] };
-  train_detail?: TrainDetail;
-  note?: string;
-};
+  problem_trains: TrainSummary[]
+  stations: Station[]
+  problems: TrainProblem[]
+  station_detail?: { name: string; stops: TrainStop[]; heading: TrainSummary[]; serving: number[] }
+  train_detail?: TrainDetail
+  note?: string
+}
 
-export type LaneState = "empty" | "backed_up" | "at_capacity" | "sparse" | "flowing";
+export type LaneState = 'empty' | 'backed_up' | 'at_capacity' | 'sparse' | 'flowing'
 
 export type BeltLane = {
   /** Stacks per tile against the max of 4, from 0 to 1. */
-  fill: number;
-  items_per_s: number;
-  capacity: number;
-  state: LaneState;
-};
+  fill: number
+  items_per_s: number
+  capacity: number
+  state: LaneState
+}
 
 /** Connected belts in one direction, split at splitters, merges, and side-loads. */
 export type BeltRun = {
-  id: number;
-  tier: string;
-  length: number;
-  start: string;
-  end: string;
+  id: number
+  tier: string
+  length: number
+  start: string
+  end: string
   /** Entity centers in travel order, for drawing. */
-  points: { x: number; y: number }[];
+  points: { x: number; y: number }[]
   /** Top 3 items by count. */
-  items: ItemCount[];
-  left: BeltLane;
-  right: BeltLane;
+  items: ItemCount[]
+  left: BeltLane
+  right: BeltLane
   /** The more severe of the two lane states. */
-  state: LaneState;
-  imbalance: boolean;
+  state: LaneState
+  imbalance: boolean
   /** Direction of the run's first belt (north 0, east 4, south 8, west 12). */
-  direction: number;
-};
+  direction: number
+}
 
 /** One belt (two lanes) entering or leaving a splitter. */
-export type SplitterBelt = { items_per_s: number; fill: number };
+export type SplitterBelt = { items_per_s: number; fill: number }
 
-export type BeltSplitter = { id: number; position: string; x: number; y: number; tier: string; inputs: SplitterBelt[]; outputs: SplitterBelt[] };
+export type BeltSplitter = {
+  id: number
+  position: string
+  x: number
+  y: number
+  tier: string
+  inputs: SplitterBelt[]
+  outputs: SplitterBelt[]
+}
 
-export type BeltAdviceKind = "throughput_limited" | "not_balancing" | "uneven_parallel_belts" | "single_lane" | "unnecessary";
+export type BeltAdviceKind =
+  | 'throughput_limited'
+  | 'not_balancing'
+  | 'uneven_parallel_belts'
+  | 'single_lane'
+  | 'unnecessary'
 
 export type BeltAdvice = {
-  kind: BeltAdviceKind;
-  message: string;
-  position: string;
-  x: number;
-  y: number;
+  kind: BeltAdviceKind
+  message: string
+  position: string
+  x: number
+  y: number
   /** Ids of the runs involved. */
-  runs: number[];
+  runs: number[]
   /** Ids of the splitters involved. */
-  splitters: number[];
-};
+  splitters: number[]
+}
 
 export type BeltReport = {
-  surface: string;
-  center: { x: number; y: number };
-  radius: number;
-  stack_size: number;
-  samples: number;
+  surface: string
+  center: { x: number; y: number }
+  radius: number
+  stack_size: number
+  samples: number
   /** Ticks the snapshot was advanced while sampling (0 in live mode). */
-  ticks_advanced: number;
+  ticks_advanced: number
   /** Average per sample pair of items that left the area or couldn't be followed between samples. */
-  untracked: number;
-  state_counts: Partial<Record<LaneState, number>>;
-  runs: BeltRun[];
-  splitters: BeltSplitter[];
-  advice: BeltAdvice[];
-  note?: string;
-};
+  untracked: number
+  state_counts: Partial<Record<LaneState, number>>
+  runs: BeltRun[]
+  splitters: BeltSplitter[]
+  advice: BeltAdvice[]
+  note?: string
+}
 
 /** Time windows of the in-game statistics graphs. */
-export const HISTORY_WINDOWS = ["5s", "1m", "10m", "1h", "10h", "50h", "250h", "1000h"] as const;
-export type HistoryWindow = (typeof HISTORY_WINDOWS)[number];
+export const HISTORY_WINDOWS = ['5s', '1m', '10m', '1h', '10h', '50h', '250h', '1000h'] as const
+export type HistoryWindow = (typeof HISTORY_WINDOWS)[number]
 
 /** Series are oldest-first, one value per `sample_seconds`. */
-type HistoryBase = { window: HistoryWindow; sample_seconds: number; points: number };
+type HistoryBase = { window: HistoryWindow; sample_seconds: number; points: number }
 
-export type ItemSeries = { name: string; kind: "item" | "fluid"; produced: number[]; consumed: number[] };
-export type ItemHistory = HistoryBase & { series: ItemSeries[] | Record<string, never> };
+export type ItemSeries = {
+  name: string
+  kind: 'item' | 'fluid'
+  produced: number[]
+  consumed: number[]
+}
+export type ItemHistory = HistoryBase & { series: ItemSeries[] | Record<string, never> }
 
-export type PowerSeries = { name: string; average_watts: number; watts: number[]; includes?: string[] };
+export type PowerSeries = {
+  name: string
+  average_watts: number
+  watts: number[]
+  includes?: string[]
+}
 export type PowerHistory = HistoryBase & {
-  surface: string;
-  network_id: number;
-  producers: PowerSeries[] | Record<string, never>;
-  consumers: PowerSeries[] | Record<string, never>;
-};
+  surface: string
+  network_id: number
+  producers: PowerSeries[] | Record<string, never>
+  consumers: PowerSeries[] | Record<string, never>
+}
 
 export type Overview = {
-  source: SourceInfo;
-  status: GameStatus;
-  power: PowerNetwork[];
-  top_produced: ProductionRow[];
-  deficits: ProductionRow[];
-};
+  source: SourceInfo
+  status: GameStatus
+  power: PowerNetwork[]
+  top_produced: ProductionRow[]
+  deficits: ProductionRow[]
+}
 
 /** Lua's table_to_json encodes empty tables as {}. */
-export type LuaList<T> = T[] | Record<string, never>;
+export type LuaList<T> = T[] | Record<string, never>
 
 /** Lua's table_to_json encodes empty tables as {}: normalize to arrays. */
 export function asArray<T>(value: LuaList<T> | undefined | null): T[] {
-  return Array.isArray(value) ? value : [];
+  return Array.isArray(value) ? value : []
 }
 
 /** Buckets Factorio entity statuses into the colors used by the dashboard. */
-export function statusCategory(status: string): "working" | "starved" | "blocked" | "power" | "idle" {
-  if (status === "working" || status === "normal") return "working";
-  if (["item_ingredient_shortage", "fluid_ingredient_shortage", "no_ingredients", "no_input_fluid", "no_minable_resources", "missing_required_fluid", "waiting_for_source_items"].includes(status)) return "starved";
-  if (["full_output", "not_enough_space_in_output", "waiting_for_space_in_destination", "full_burnt_result_output"].includes(status)) return "blocked";
-  if (["no_power", "low_power", "not_plugged_in_electric_network", "no_fuel"].includes(status)) return "power";
-  return "idle";
+export function statusCategory(
+  status: string
+): 'working' | 'starved' | 'blocked' | 'power' | 'idle' {
+  if (status === 'working' || status === 'normal') return 'working'
+  if (
+    [
+      'item_ingredient_shortage',
+      'fluid_ingredient_shortage',
+      'no_ingredients',
+      'no_input_fluid',
+      'no_minable_resources',
+      'missing_required_fluid',
+      'waiting_for_source_items',
+    ].includes(status)
+  )
+    return 'starved'
+  if (
+    [
+      'full_output',
+      'not_enough_space_in_output',
+      'waiting_for_space_in_destination',
+      'full_burnt_result_output',
+    ].includes(status)
+  )
+    return 'blocked'
+  if (['no_power', 'low_power', 'not_plugged_in_electric_network', 'no_fuel'].includes(status))
+    return 'power'
+  return 'idle'
 }

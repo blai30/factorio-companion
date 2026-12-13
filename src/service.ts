@@ -1,12 +1,18 @@
 // Game operations shared by the MCP tools and the dashboard API.
-import fs from "node:fs";
-import { GameError, listSaves, SnapshotBackend } from "./backend.ts";
-import { buildBeltReport, type RawLayout, type RawSample, type SamplePair } from "./belts.ts";
-import { Calculator, CalcError, type FactorySetup, type GameData, type SolveOptions } from "./calc.ts";
-import { savesDir, type Settings } from "./config.ts";
-import { buildLogisticsReport, type RawLogisticsReport } from "./logistics.ts";
-import { buildPlatformsReport, type RawPlatformsReport } from "./platforms.ts";
-import { buildTrainsReport, type RawTrainsReport } from "./trains.ts";
+import fs from 'node:fs'
+
+import { GameError, listSaves, SnapshotBackend } from './backend.ts'
+import { buildBeltReport, type RawLayout, type RawSample, type SamplePair } from './belts.ts'
+import {
+  Calculator,
+  CalcError,
+  type FactorySetup,
+  type GameData,
+  type SolveOptions,
+} from './calc.ts'
+import { savesDir, type Settings } from './config.ts'
+import { buildLogisticsReport, type RawLogisticsReport } from './logistics.ts'
+import { buildPlatformsReport, type RawPlatformsReport } from './platforms.ts'
 import {
   asArray,
   type BeltReport,
@@ -23,236 +29,275 @@ import {
   type SolveResult,
   type SourceInfo,
   type TrainsReport,
-} from "./shared/types.ts";
-import { watchSaves } from "./watcher.ts";
+} from './shared/types.ts'
+import { buildTrainsReport, type RawTrainsReport } from './trains.ts'
+import { watchSaves } from './watcher.ts'
 
 export class UserError extends Error {}
 
 export type RatioRequest = {
-  targets: Record<string, number>;
-  machine_defaults?: MachineSetup | undefined;
-  recipe_setups?: Record<string, MachineSetup> | undefined;
-  use_factory_setups?: boolean | undefined;
-  recipe_choices?: Record<string, string> | undefined;
-  raw_items?: string[] | undefined;
-  planet?: string | undefined;
-  drill?: string | undefined;
+  targets: Record<string, number>
+  machine_defaults?: MachineSetup | undefined
+  recipe_setups?: Record<string, MachineSetup> | undefined
+  use_factory_setups?: boolean | undefined
+  recipe_choices?: Record<string, string> | undefined
+  raw_items?: string[] | undefined
+  planet?: string | undefined
+  drill?: string | undefined
 }
 
 /** What the agent looked at most recently, so the dashboard can show it. */
 export type Latest = {
-  ratios?: { request: RatioRequest; result: SolveResult; at: number };
-  machines?: { request: Record<string, unknown>; result: { groups: MachineGroup[] }; at: number };
-  circuits?: { request: Record<string, unknown>; result: CircuitReport; at: number };
-  map?: { request: Record<string, unknown>; result: MapReport; at: number };
-  logistics?: { request: Record<string, unknown>; result: LogisticsReport; at: number };
-  platforms?: { request: Record<string, unknown>; result: PlatformsReport; at: number };
-  trains?: { request: Record<string, unknown>; result: TrainsReport; at: number };
-  belts?: { request: Record<string, unknown>; result: BeltReport; at: number };
+  ratios?: { request: RatioRequest; result: SolveResult; at: number }
+  machines?: { request: Record<string, unknown>; result: { groups: MachineGroup[] }; at: number }
+  circuits?: { request: Record<string, unknown>; result: CircuitReport; at: number }
+  map?: { request: Record<string, unknown>; result: MapReport; at: number }
+  logistics?: { request: Record<string, unknown>; result: LogisticsReport; at: number }
+  platforms?: { request: Record<string, unknown>; result: PlatformsReport; at: number }
+  trains?: { request: Record<string, unknown>; result: TrainsReport; at: number }
+  belts?: { request: Record<string, unknown>; result: BeltReport; at: number }
 }
 
 const clean = (args: Record<string, unknown>) =>
-  Object.fromEntries(Object.entries(args).filter(([, v]) => v !== undefined && v !== null));
+  Object.fromEntries(Object.entries(args).filter(([, v]) => v !== undefined && v !== null))
 
 export class GameService {
-  readonly backend: SnapshotBackend;
-  readonly settings: Settings;
-  readonly latest: Latest = {};
-  private gameData: { key: string; data: GameData } | null = null;
-  private listeners = new Set<() => void>();
-  private sourceListeners = new Set<(source: SourceInfo) => void>();
-  private readonly abort = new AbortController();
-  private started = false;
-  private watching = false;
+  readonly backend: SnapshotBackend
+  readonly settings: Settings
+  readonly latest: Latest = {}
+  private gameData: { key: string; data: GameData } | null = null
+  private listeners = new Set<() => void>()
+  private sourceListeners = new Set<(source: SourceInfo) => void>()
+  private readonly abort = new AbortController()
+  private started = false
+  private watching = false
 
   constructor(settings: Settings) {
-    this.settings = settings;
-    this.backend = new SnapshotBackend(settings, () => this.emitSource());
+    this.settings = settings
+    this.backend = new SnapshotBackend(settings, () => this.emitSource())
   }
 
   onSource(listener: (source: SourceInfo) => void): () => void {
-    this.sourceListeners.add(listener);
-    return () => this.sourceListeners.delete(listener);
+    this.sourceListeners.add(listener)
+    return () => this.sourceListeners.delete(listener)
   }
 
   private emitSource(): void {
-    const source = this.backend.describe();
-    for (const listener of this.sourceListeners) listener(source);
+    const source = this.backend.describe()
+    for (const listener of this.sourceListeners) listener(source)
   }
 
   onChange(listener: () => void): () => void {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
+    this.listeners.add(listener)
+    return () => this.listeners.delete(listener)
   }
 
   private remember<K extends keyof Latest>(key: K, value: NonNullable<Latest[K]>) {
-    this.latest[key] = value;
-    for (const l of this.listeners) l();
+    this.latest[key] = value
+    for (const l of this.listeners) l()
   }
 
   /** Loads the newest save now and reloads the copy whenever the saves folder changes. */
   start(): void {
-    this.started = true;
-    this.watchSaves();
-    void this.refresh();
+    this.started = true
+    this.watchSaves()
+    void this.refresh()
   }
 
   private refresh(): Promise<void> {
     // Failures already show up in the source state.
-    return this.backend.ensureReady().catch(() => undefined);
+    return this.backend.ensureReady().catch(() => undefined)
   }
 
   private watchSaves(): void {
-    const dir = savesDir(this.settings);
-    if (!this.started || this.watching || !fs.existsSync(dir)) return;
-    this.watching = true;
+    const dir = savesDir(this.settings)
+    if (!this.started || this.watching || !fs.existsSync(dir)) return
+    this.watching = true
     watchSaves(dir, { signal: this.abort.signal, onChange: () => void this.refresh() })
-      .catch((err: Error) => console.error(`[factorio-companion] Save watcher stopped: ${err.message}`))
+      .catch((err: Error) =>
+        console.error(`[factorio-companion] Save watcher stopped: ${err.message}`)
+      )
       .finally(() => {
-        this.watching = false;
-      });
+        this.watching = false
+      })
   }
 
   async call(script: string, args: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
     // The saves folder may not have existed at startup.
-    this.watchSaves();
+    this.watchSaves()
     try {
-      const result = await this.backend.run(script, clean(args));
-      if (result && typeof result === "object" && !Array.isArray(result)) {
-        const obj = result as Record<string, unknown>;
-        obj._source = this.backend.describe();
-        return obj;
+      const result = await this.backend.run(script, clean(args))
+      if (result && typeof result === 'object' && !Array.isArray(result)) {
+        const obj = result as Record<string, unknown>
+        obj._source = this.backend.describe()
+        return obj
       }
-      return { value: result, _source: this.backend.describe() };
+      return { value: result, _source: this.backend.describe() }
     } catch (err) {
-      if (err instanceof GameError) throw new UserError(err.message);
-      throw err;
+      if (err instanceof GameError) throw new UserError(err.message)
+      throw err
     }
   }
 
   /** Runs the paused copy forward and waits until it has advanced. */
   async advanceTicks(ticks: number, speed?: number) {
-    const start = (await this.call("advance", { ticks, speed })) as unknown as { started_at_tick: number; ticks: number };
-    const deadline = Date.now() + 120_000;
-    while (Date.now() < deadline) {
-      const now = (await this.backend.runBody("out(game.tick)")) as { value: number };
-      if (now.value >= start.started_at_tick + start.ticks) return { tick: now.value, advanced: now.value - start.started_at_tick };
-      await new Promise((resolve) => setTimeout(resolve, 20));
+    const start = (await this.call('advance', { ticks, speed })) as unknown as {
+      started_at_tick: number
+      ticks: number
     }
-    throw new UserError("Simulation did not advance in time.");
+    const deadline = Date.now() + 120_000
+    while (Date.now() < deadline) {
+      const now = (await this.backend.runBody('out(game.tick)')) as { value: number }
+      if (now.value >= start.started_at_tick + start.ticks)
+        return { tick: now.value, advanced: now.value - start.started_at_tick }
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    }
+    throw new UserError('Simulation did not advance in time.')
   }
 
   async getGameData(): Promise<GameData> {
-    await this.backend.ensureReady();
-    const key = this.backend.stateKey();
-    if (this.gameData?.key === key) return this.gameData.data;
-    const data = (await this.backend.run("game_data")) as GameData;
-    this.gameData = { key: this.backend.stateKey(), data };
-    return data;
+    await this.backend.ensureReady()
+    const key = this.backend.stateKey()
+    if (this.gameData?.key === key) return this.gameData.data
+    const data = (await this.backend.run('game_data')) as GameData
+    this.gameData = { key: this.backend.stateKey(), data }
+    return data
   }
 
   invalidate(): void {
-    this.gameData = null;
+    this.gameData = null
   }
 
   async calculator(): Promise<Calculator> {
-    return new Calculator(await this.getGameData());
+    return new Calculator(await this.getGameData())
   }
 
   async findMachines(args: Record<string, unknown>) {
-    const result = await this.call("machines", args);
-    this.remember("machines", { request: args, result: result as unknown as { groups: MachineGroup[] }, at: Date.now() });
-    return result;
+    const result = await this.call('machines', args)
+    this.remember('machines', {
+      request: args,
+      result: result as unknown as { groups: MachineGroup[] },
+      at: Date.now(),
+    })
+    return result
   }
 
   async circuits(args: Record<string, unknown>) {
-    const result = await this.call("circuits", args);
-    this.remember("circuits", { request: args, result: result as unknown as CircuitReport, at: Date.now() });
-    return result;
+    const result = await this.call('circuits', args)
+    this.remember('circuits', {
+      request: args,
+      result: result as unknown as CircuitReport,
+      at: Date.now(),
+    })
+    return result
   }
 
   async map(args: Record<string, unknown>) {
-    const result = await this.call("map", args);
-    this.remember("map", { request: args, result: result as unknown as MapReport, at: Date.now() });
-    return result;
+    const result = await this.call('map', args)
+    this.remember('map', { request: args, result: result as unknown as MapReport, at: Date.now() })
+    return result
   }
 
   async logistics(args: Record<string, unknown>) {
-    const raw = await this.call("logistics", args);
-    const report = buildLogisticsReport(raw as unknown as RawLogisticsReport);
-    this.remember("logistics", { request: args, result: report, at: Date.now() });
-    return { ...report, _source: raw._source };
+    const raw = await this.call('logistics', args)
+    const report = buildLogisticsReport(raw as unknown as RawLogisticsReport)
+    this.remember('logistics', { request: args, result: report, at: Date.now() })
+    return { ...report, _source: raw._source }
   }
 
   async platforms(args: Record<string, unknown>) {
-    const raw = await this.call("platforms", args);
-    const report = buildPlatformsReport(raw as unknown as RawPlatformsReport);
-    this.remember("platforms", { request: args, result: report, at: Date.now() });
-    return { ...report, _source: raw._source };
+    const raw = await this.call('platforms', args)
+    const report = buildPlatformsReport(raw as unknown as RawPlatformsReport)
+    this.remember('platforms', { request: args, result: report, at: Date.now() })
+    return { ...report, _source: raw._source }
   }
 
   async trains(args: Record<string, unknown>) {
-    const raw = await this.call("trains", args);
-    const report = buildTrainsReport(raw as unknown as RawTrainsReport);
-    this.remember("trains", { request: args, result: report, at: Date.now() });
-    return { ...report, _source: raw._source };
+    const raw = await this.call('trains', args)
+    const report = buildTrainsReport(raw as unknown as RawTrainsReport)
+    this.remember('trains', { request: args, result: report, at: Date.now() })
+    return { ...report, _source: raw._source }
   }
 
   /** Samples belt lanes in pairs one tick apart, spread out so inserter bursts average out, and measures flow. */
   async beltFlow(args: Record<string, unknown>) {
-    const requested = Math.round(Number(args.samples));
-    const samples = Number.isFinite(requested) ? Math.max(1, Math.min(20, requested)) : 6;
-    const layout = (await this.call("belts", { ...args, phase: "layout" })) as unknown as RawLayout & { _source?: unknown };
+    const requested = Math.round(Number(args.samples))
+    const samples = Number.isFinite(requested) ? Math.max(1, Math.min(20, requested)) : 6
+    const layout = (await this.call('belts', {
+      ...args,
+      phase: 'layout',
+    })) as unknown as RawLayout & { _source?: unknown }
     // Sample the layout's resolved area so a moving player can't shift it.
     const sample = async () =>
-      (await this.call("belts", { ...args, surface: layout.surface, position: layout.center, radius: layout.radius, tag: undefined, phase: "sample" })) as unknown as RawSample;
-    const hasLanes = Array.isArray(layout.lanes) && layout.lanes.length > 0;
-    const pairs: SamplePair[] = [];
-    let ticksAdvanced = 0;
+      (await this.call('belts', {
+        ...args,
+        surface: layout.surface,
+        position: layout.center,
+        radius: layout.radius,
+        tag: undefined,
+        phase: 'sample',
+      })) as unknown as RawSample
+    const hasLanes = Array.isArray(layout.lanes) && layout.lanes.length > 0
+    const pairs: SamplePair[] = []
+    let ticksAdvanced = 0
     if (hasLanes) {
       try {
         for (let i = 0; i < samples; i++) {
-          const before = await sample();
-          ticksAdvanced += (await this.advanceTicks(1, 10)).advanced;
-          const after = await sample();
-          if (after.tick !== before.tick) pairs.push([before, after]);
-          if (i < samples - 1) ticksAdvanced += (await this.advanceTicks(10, 10)).advanced;
+          const before = await sample()
+          ticksAdvanced += (await this.advanceTicks(1, 10)).advanced
+          const after = await sample()
+          if (after.tick !== before.tick) pairs.push([before, after])
+          if (i < samples - 1) ticksAdvanced += (await this.advanceTicks(10, 10)).advanced
         }
       } finally {
         try {
-          await this.backend.runBody("game.speed = 1 out(game.speed)");
+          await this.backend.runBody('game.speed = 1 out(game.speed)')
         } catch {
           // A failing reset must not replace the original error.
         }
       }
     }
-    const report = buildBeltReport(layout, pairs, { ...(typeof args.item === "string" ? { item: args.item } : {}), ticksAdvanced, measured: !hasLanes || pairs.length > 0 });
-    this.remember("belts", { request: args, result: report, at: Date.now() });
-    return { ...report, _source: layout._source };
+    const report = buildBeltReport(layout, pairs, {
+      ...(typeof args.item === 'string' ? { item: args.item } : {}),
+      ticksAdvanced,
+      measured: !hasLanes || pairs.length > 0,
+    })
+    this.remember('belts', { request: args, result: report, at: Date.now() })
+    return { ...report, _source: layout._source }
   }
 
   /** Save metadata, research, surfaces, power and the biggest production flows, for the dashboard's overview page. */
   async overview(): Promise<Overview> {
-    const status = await this.call("status");
-    const power = await this.call("power", { surface: "*" });
-    const produced = await this.call("production", { surface: "*", window: "1h", sort: "produced", limit: 12 });
-    const deficits = await this.call("production", { surface: "*", window: "1h", sort: "deficit", limit: 12 });
+    const status = await this.call('status')
+    const power = await this.call('power', { surface: '*' })
+    const produced = await this.call('production', {
+      surface: '*',
+      window: '1h',
+      sort: 'produced',
+      limit: 12,
+    })
+    const deficits = await this.call('production', {
+      surface: '*',
+      window: '1h',
+      sort: 'deficit',
+      limit: 12,
+    })
     return {
       source: this.backend.describe(),
       status: status as unknown as GameStatus,
       power: asArray(power.networks as PowerNetwork[]),
       top_produced: asArray(produced.rows as ProductionRow[]),
       deficits: asArray(deficits.rows as ProductionRow[]).filter((row) => row.net_per_min < 0),
-    };
+    }
   }
 
   async factorySetups(): Promise<Record<string, FactorySetup>> {
-    const result = await this.call("machines", { surface: "*", include_drills: false, limit: 5000 });
-    const groups = Array.isArray(result.groups) ? (result.groups as MachineGroup[]) : [];
-    const setups: Record<string, FactorySetup> = {};
+    const result = await this.call('machines', { surface: '*', include_drills: false, limit: 5000 })
+    const groups = Array.isArray(result.groups) ? (result.groups as MachineGroup[]) : []
+    const setups: Record<string, FactorySetup> = {}
     // Groups are sorted by count, so the first group per recipe is the most common build.
     for (const g of groups) {
-      if (g.kind !== "crafting" || !g.recipe || setups[g.recipe]) continue;
+      if (g.kind !== 'crafting' || !g.recipe || setups[g.recipe]) continue
       setups[g.recipe] = {
         machine: g.machine,
         machine_quality: g.machine_quality,
@@ -263,14 +308,14 @@ export class GameService {
         ...(g.beacon_count ? { beacon_count: g.beacon_count } : {}),
         count: g.count,
         surface: g.surface,
-      };
+      }
     }
-    return setups;
+    return setups
   }
 
   async ratios(req: RatioRequest): Promise<SolveResult & { _source: unknown }> {
     try {
-      const calc = await this.calculator();
+      const calc = await this.calculator()
       const opts: SolveOptions = {
         defaultSetup: req.machine_defaults,
         overrides: req.recipe_setups,
@@ -279,39 +324,43 @@ export class GameService {
         planet: req.planet,
         drill: req.drill,
         factorySetups: req.use_factory_setups ? await this.factorySetups() : {},
-      };
-      const result = calc.solve(req.targets, opts);
-      this.remember("ratios", { request: req, result, at: Date.now() });
-      return { ...result, _source: this.backend.describe() };
+      }
+      const result = calc.solve(req.targets, opts)
+      this.remember('ratios', { request: req, result, at: Date.now() })
+      return { ...result, _source: this.backend.describe() }
     } catch (err) {
-      if (err instanceof CalcError || err instanceof GameError) throw new UserError(err.message);
-      throw err;
+      if (err instanceof CalcError || err instanceof GameError) throw new UserError(err.message)
+      throw err
     }
   }
 
   async loadSave(name: string | null) {
     try {
-      const info = await this.backend.load(name);
-      this.invalidate();
-      return info;
+      const info = await this.backend.load(name)
+      this.invalidate()
+      return info
     } catch (err) {
-      if (err instanceof GameError) throw new UserError(err.message);
-      throw err;
+      if (err instanceof GameError) throw new UserError(err.message)
+      throw err
     }
   }
 
   saves(limit = 15) {
     return listSaves(savesDir(this.settings))
       .slice(0, limit)
-      .map((s) => ({ name: s.name, size_mb: Math.round(s.size / 1e5) / 10, modified: new Date(s.mtimeMs).toISOString() }));
+      .map((s) => ({
+        name: s.name,
+        size_mb: Math.round(s.size / 1e5) / 10,
+        modified: new Date(s.mtimeMs).toISOString(),
+      }))
   }
 
   close(): void {
-    this.abort.abort();
-    this.backend.close();
+    this.abort.abort()
+    this.backend.close()
   }
 
   async [Symbol.asyncDispose](): Promise<void> {
-    this.close();
+    this.close()
   }
 }

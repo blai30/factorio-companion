@@ -85,38 +85,38 @@ Items, machines, planets, signals, and technologies show their in-game icons and
 
 Ask the agent to "open the dashboard" to get the link from `open_dashboard`.
 
-| | |
-| --- | --- |
-| ![Statistics](docs/screenshots/statistics.png) Statistics | ![Production chain](docs/screenshots/production-chain.png) Production chain |
-| ![Machines](docs/screenshots/machines.png) Machines | ![Logistics](docs/screenshots/logistics.png) Logistics |
-| ![Space platforms](docs/screenshots/platforms.png) Space platforms | ![Trains](docs/screenshots/trains.png) Trains |
-| ![Belts](docs/screenshots/belts.png) Belts | ![Bottleneck map](docs/screenshots/map.png) Bottleneck map |
-| ![Circuit networks](docs/screenshots/circuits.png) Circuit networks | |
+|                                                                     |                                                                             |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| ![Statistics](docs/screenshots/statistics.png) Statistics           | ![Production chain](docs/screenshots/production-chain.png) Production chain |
+| ![Machines](docs/screenshots/machines.png) Machines                 | ![Logistics](docs/screenshots/logistics.png) Logistics                      |
+| ![Space platforms](docs/screenshots/platforms.png) Space platforms  | ![Trains](docs/screenshots/trains.png) Trains                               |
+| ![Belts](docs/screenshots/belts.png) Belts                          | ![Bottleneck map](docs/screenshots/map.png) Bottleneck map                  |
+| ![Circuit networks](docs/screenshots/circuits.png) Circuit networks |                                                                             |
 
 ## Tools
 
-| Tool | What it's for |
-| --- | --- |
-| `get_game_status` | Save name and age, planets/platforms, player position, research, productivity bonuses |
-| `get_production_stats` | Real production/consumption per minute (like the in-game stats window), deficits |
-| `find_machines` | Machines grouped by recipe and setup, with modules, beacons, effective speed/productivity, status (`item_ingredient_shortage`, `full_output`, etc), and locations |
-| `inspect_entities` | Entities near a position or map tag, or under the cursor: inventories, fluids, inserter targets, wires, control behavior |
-| `inspect_circuit_network` | Circuit networks with live signal values, readable combinator logic (`IF a >= 5 AND ... THEN ...`), and exact wiring |
-| `show_area_map` | Machine statuses in an area, drawn on the dashboard's bottleneck map |
-| `advance_ticks` | Steps the paused copy forward N ticks to watch circuits/machines change (the dashboard and every agent see it until the next save) |
-| `get_power_stats` | Electric networks: consumption, production, satisfaction, accumulators, top consumers and generators |
-| `get_logistics` | Logistic robot networks: robots, charging queues, storage, and requests robots haven't filled, each with a likely cause |
-| `get_space_platforms` | Space platforms: state, route, speed, schedule, hub requests waiting on rockets, thrusters and fuel, asteroid chunks, turret ammo, and flagged problems |
-| `get_trains` | Trains and stations: stuck trains, trains waiting at signals, station limits vs trains assigned, heading there, and queued, plus each train's schedule and cargo |
-| `get_belt_flow` | Belt throughput in an area: each lane's fill and measured items/s against capacity, backed up vs at capacity, imbalanced lanes, and splitter flow, plus balancer advice (where one is needed or does nothing) |
-| `get_history` | Production and power over time from the in-game statistics graphs (trends, when a shortage started, solar at night) |
-| `list_map_tags` | Your map tags. Most tools accept `tag="..."` to target an area you've labeled |
-| `lookup_recipe` | Recipe data from the game: producers, consumers, machines, allowed effects |
-| `calculate_ratios` | Full production chain from the game's real data: machines, raw inputs, drills, byproducts, power. Handles modules and quality, beacons with diminishing returns, research productivity and caps, and built-in productivity (foundry/EM plant) |
-| `compare_module_setups` | Compares several machine/module/beacon setups for one recipe |
-| `load_save` / `list_saves_available` | Force a reload, or analyze a specific save |
-| `open_dashboard` | Dashboard URL and views |
-| `run_lua` | Escape hatch for anything else (runs on the private copy) |
+| Tool                                 | What it's for                                                                                                                                                                                                                                 |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_game_status`                    | Save name and age, planets/platforms, player position, research, productivity bonuses                                                                                                                                                         |
+| `get_production_stats`               | Real production/consumption per minute (like the in-game stats window), deficits                                                                                                                                                              |
+| `find_machines`                      | Machines grouped by recipe and setup, with modules, beacons, effective speed/productivity, status (`item_ingredient_shortage`, `full_output`, etc), and locations                                                                             |
+| `inspect_entities`                   | Entities near a position or map tag, or under the cursor: inventories, fluids, inserter targets, wires, control behavior                                                                                                                      |
+| `inspect_circuit_network`            | Circuit networks with live signal values, readable combinator logic (`IF a >= 5 AND ... THEN ...`), and exact wiring                                                                                                                          |
+| `show_area_map`                      | Machine statuses in an area, drawn on the dashboard's bottleneck map                                                                                                                                                                          |
+| `advance_ticks`                      | Steps the paused copy forward N ticks to watch circuits/machines change (the dashboard and every agent see it until the next save)                                                                                                            |
+| `get_power_stats`                    | Electric networks: consumption, production, satisfaction, accumulators, top consumers and generators                                                                                                                                          |
+| `get_logistics`                      | Logistic robot networks: robots, charging queues, storage, and requests robots haven't filled, each with a likely cause                                                                                                                       |
+| `get_space_platforms`                | Space platforms: state, route, speed, schedule, hub requests waiting on rockets, thrusters and fuel, asteroid chunks, turret ammo, and flagged problems                                                                                       |
+| `get_trains`                         | Trains and stations: stuck trains, trains waiting at signals, station limits vs trains assigned, heading there, and queued, plus each train's schedule and cargo                                                                              |
+| `get_belt_flow`                      | Belt throughput in an area: each lane's fill and measured items/s against capacity, backed up vs at capacity, imbalanced lanes, and splitter flow, plus balancer advice (where one is needed or does nothing)                                 |
+| `get_history`                        | Production and power over time from the in-game statistics graphs (trends, when a shortage started, solar at night)                                                                                                                           |
+| `list_map_tags`                      | Your map tags. Most tools accept `tag="..."` to target an area you've labeled                                                                                                                                                                 |
+| `lookup_recipe`                      | Recipe data from the game: producers, consumers, machines, allowed effects                                                                                                                                                                    |
+| `calculate_ratios`                   | Full production chain from the game's real data: machines, raw inputs, drills, byproducts, power. Handles modules and quality, beacons with diminishing returns, research productivity and caps, and built-in productivity (foundry/EM plant) |
+| `compare_module_setups`              | Compares several machine/module/beacon setups for one recipe                                                                                                                                                                                  |
+| `load_save` / `list_saves_available` | Force a reload, or analyze a specific save                                                                                                                                                                                                    |
+| `open_dashboard`                     | Dashboard URL and views                                                                                                                                                                                                                       |
+| `run_lua`                            | Escape hatch for anything else (runs on the private copy)                                                                                                                                                                                     |
 
 The calculator's speed and productivity math was checked against all 628 distinct machine/module/beacon/quality setups in a real Space Age save. It matched the game exactly in every case.
 
@@ -142,20 +142,22 @@ Example prompts:
 
 ## Configuration
 
-| Variable | Default | |
-| --- | --- | --- |
-| `FACTORIO_EXE` | auto (Steam libraries) | Path to `factorio.exe` |
-| `FACTORIO_USER_DATA_DIR` | `%APPDATA%\Factorio` | Where your saves/mods live (read-only) |
-| `FACTORIO_COMPANION_HOME` | `%LOCALAPPDATA%\factorio-companion` | Private working folder (save copy, logs) |
-| `FACTORIO_COMPANION_PORT` | `7323` | Dashboard and MCP port |
-| `FACTORIO_COMPANION_STARTUP_TIMEOUT` | `300` | Seconds to wait for a save to load |
+| Variable                             | Default                             |                                          |
+| ------------------------------------ | ----------------------------------- | ---------------------------------------- |
+| `FACTORIO_EXE`                       | auto (Steam libraries)              | Path to `factorio.exe`                   |
+| `FACTORIO_USER_DATA_DIR`             | `%APPDATA%\Factorio`                | Where your saves/mods live (read-only)   |
+| `FACTORIO_COMPANION_HOME`            | `%LOCALAPPDATA%\factorio-companion` | Private working folder (save copy, logs) |
+| `FACTORIO_COMPANION_PORT`            | `7323`                              | Dashboard and MCP port                   |
+| `FACTORIO_COMPANION_STARTUP_TIMEOUT` | `300`                               | Seconds to wait for a save to load       |
 
 ## Development
 
 Node runs the TypeScript sources directly (no compile step for the server).
 
 - `pnpm test`: unit tests (Node test runner)
-- `pnpm typecheck`: type-checks the server and the dashboard
+- `pnpm typecheck`: type-checks the server (`tsconfig.node.json`) and the dashboard (`tsconfig.app.json`)
+- `pnpm lint`: oxlint
+- `pnpm format`: oxfmt
 - `pnpm dev`: the app with hot reload for the dashboard (Vite middleware) that restarts on server changes
 
 Layout:

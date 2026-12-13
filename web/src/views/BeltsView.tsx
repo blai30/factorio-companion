@@ -1,7 +1,14 @@
-import { ChevronsRight, Lightbulb, Search, Split } from "lucide-react";
-import { useState } from "react";
-import { asArray, type BeltAdviceKind, type BeltLane, type BeltReport, type LaneState } from "../../../src/shared/types.ts";
-import { fmt, pretty, type Latest, type Options } from "../api.ts";
+import { ChevronsRight, Lightbulb, Search, Split } from 'lucide-react'
+import { useState } from 'react'
+
+import {
+  asArray,
+  type BeltAdviceKind,
+  type BeltLane,
+  type BeltReport,
+  type LaneState,
+} from '../../../src/shared/types.ts'
+import { fmt, pretty, type Latest, type Options } from '../api.ts'
 import {
   Button,
   Dot,
@@ -24,28 +31,36 @@ import {
   Th,
   Updated,
   useQuery,
-} from "../components.tsx";
+} from '../components.tsx'
 
-type Props = { latest: Latest["belts"]; options: Options | null };
+type Props = { latest: Latest['belts']; options: Options | null }
 
 // Lane states use the machine status colors.
 const LANE_STATUS: Record<LaneState, { label: string; stroke: string; bg: string }> = {
-  backed_up: { label: "Backed up", stroke: STATUS.blocked.stroke, bg: STATUS.blocked.bg },
-  at_capacity: { label: "At capacity", stroke: STATUS.starved.stroke, bg: STATUS.starved.bg },
-  flowing: { label: "Flowing", stroke: STATUS.working.stroke, bg: STATUS.working.bg },
-  sparse: { label: "Sparse", stroke: STATUS.idle.stroke, bg: STATUS.idle.bg },
-  empty: { label: "Empty", stroke: "stroke-neutral-700", bg: "bg-neutral-700" },
-};
-const LANE_STATES = Object.keys(LANE_STATUS) as LaneState[];
+  backed_up: { label: 'Backed up', stroke: STATUS.blocked.stroke, bg: STATUS.blocked.bg },
+  at_capacity: { label: 'At capacity', stroke: STATUS.starved.stroke, bg: STATUS.starved.bg },
+  flowing: { label: 'Flowing', stroke: STATUS.working.stroke, bg: STATUS.working.bg },
+  sparse: { label: 'Sparse', stroke: STATUS.idle.stroke, bg: STATUS.idle.bg },
+  empty: { label: 'Empty', stroke: 'stroke-neutral-700', bg: 'bg-neutral-700' },
+}
+const LANE_STATES = Object.keys(LANE_STATUS) as LaneState[]
 
 // Throughput costs in red, missing balancers in amber, clean-up in gray.
 const ADVICE_STYLE: Record<BeltAdviceKind, { label: string; bg: string; stroke: string }> = {
-  throughput_limited: { label: "May limit throughput", bg: STATUS.blocked.bg, stroke: STATUS.blocked.stroke },
-  not_balancing: { label: "Not balancing", bg: STATUS.blocked.bg, stroke: STATUS.blocked.stroke },
-  uneven_parallel_belts: { label: "Uneven parallel belts", bg: STATUS.starved.bg, stroke: STATUS.starved.stroke },
-  single_lane: { label: "One lane only", bg: STATUS.starved.bg, stroke: STATUS.starved.stroke },
-  unnecessary: { label: "Unnecessary", bg: STATUS.idle.bg, stroke: STATUS.idle.stroke },
-};
+  throughput_limited: {
+    label: 'May limit throughput',
+    bg: STATUS.blocked.bg,
+    stroke: STATUS.blocked.stroke,
+  },
+  not_balancing: { label: 'Not balancing', bg: STATUS.blocked.bg, stroke: STATUS.blocked.stroke },
+  uneven_parallel_belts: {
+    label: 'Uneven parallel belts',
+    bg: STATUS.starved.bg,
+    stroke: STATUS.starved.stroke,
+  },
+  single_lane: { label: 'One lane only', bg: STATUS.starved.bg, stroke: STATUS.starved.stroke },
+  unnecessary: { label: 'Unnecessary', bg: STATUS.idle.bg, stroke: STATUS.idle.stroke },
+}
 
 function LaneCell({ lane }: { lane: BeltLane }) {
   return (
@@ -55,7 +70,7 @@ function LaneCell({ lane }: { lane: BeltLane }) {
         {fmt(lane.items_per_s)} / {fmt(lane.capacity)} per s, {Math.round(lane.fill * 100)}% full
       </span>
     </span>
-  );
+  )
 }
 
 function BeltMap({ report, width }: { report: BeltReport; width: number }) {
@@ -64,11 +79,11 @@ function BeltMap({ report, width }: { report: BeltReport; width: number }) {
       {({ toX, toY, scale }) => (
         <>
           {report.runs.map((run) => {
-            const points = run.points.length === 1 ? [run.points[0]!, run.points[0]!] : run.points;
+            const points = run.points.length === 1 ? [run.points[0]!, run.points[0]!] : run.points
             return (
               <polyline
                 key={run.id}
-                points={points.map((point) => `${toX(point.x)},${toY(point.y)}`).join(" ")}
+                points={points.map((point) => `${toX(point.x)},${toY(point.y)}`).join(' ')}
                 fill="none"
                 strokeWidth={Math.max(1.5, scale * 0.6)}
                 strokeLinecap="round"
@@ -76,43 +91,68 @@ function BeltMap({ report, width }: { report: BeltReport; width: number }) {
                 strokeDasharray={run.imbalance ? `${scale} ${scale / 2}` : undefined}
                 className={LANE_STATUS[run.state].stroke}
               >
-                <title>{`Run ${run.id}: ${LANE_STATUS[run.state].label}${run.imbalance ? ", imbalanced" : ""}\nleft ${fmt(run.left.items_per_s)}/s, right ${fmt(run.right.items_per_s)}/s`}</title>
+                <title>{`Run ${run.id}: ${LANE_STATUS[run.state].label}${run.imbalance ? ', imbalanced' : ''}\nleft ${fmt(run.left.items_per_s)}/s, right ${fmt(run.right.items_per_s)}/s`}</title>
               </polyline>
-            );
+            )
           })}
           {report.splitters.map((splitter) => (
-            <rect key={splitter.id} x={toX(splitter.x - 0.5)} y={toY(splitter.y - 0.5)} width={scale} height={scale} className="fill-neutral-300" />
+            <rect
+              key={splitter.id}
+              x={toX(splitter.x - 0.5)}
+              y={toY(splitter.y - 0.5)}
+              width={scale}
+              height={scale}
+              className="fill-neutral-300"
+            />
           ))}
           {report.advice.map((item) => (
-            <circle key={`${item.kind}:${item.position}`} cx={toX(item.x)} cy={toY(item.y)} r={scale * 1.5} fill="none" strokeWidth={Math.max(1, scale * 0.2)} className={ADVICE_STYLE[item.kind].stroke}>
+            <circle
+              key={`${item.kind}:${item.position}`}
+              cx={toX(item.x)}
+              cy={toY(item.y)}
+              r={scale * 1.5}
+              fill="none"
+              strokeWidth={Math.max(1, scale * 0.2)}
+              className={ADVICE_STYLE[item.kind].stroke}
+            >
               <title>{item.message}</title>
             </circle>
           ))}
         </>
       )}
     </MapCanvas>
-  );
+  )
 }
 
 export function BeltsView({ latest, options }: Props) {
-  const [surface, setSurface] = useState("");
-  const [tag, setTag] = useState("");
-  const [radius, setRadius] = useState(16);
-  const [item, setItem] = useState("");
-  const { busy, error, run } = useQuery("belts");
-  const report = latest?.result;
-  const request = { radius, ...(surface ? { surface } : {}), ...(tag ? { tag } : {}), ...(item ? { item } : {}) };
+  const [surface, setSurface] = useState('')
+  const [tag, setTag] = useState('')
+  const [radius, setRadius] = useState(16)
+  const [item, setItem] = useState('')
+  const { busy, error, run } = useQuery('belts')
+  const report = latest?.result
+  const request = {
+    radius,
+    ...(surface ? { surface } : {}),
+    ...(tag ? { tag } : {}),
+    ...(item ? { item } : {}),
+  }
 
   return (
     <>
-      <PageHeader title="Belts" description="Lane fill and measured items/s against capacity. Measuring runs the snapshot forward about a second." />
+      <PageHeader
+        title="Belts"
+        description="Lane fill and measured items/s against capacity. Measuring runs the snapshot forward about a second."
+      />
       <Panel>
         <form className="flex flex-wrap items-end gap-3" onSubmit={run(request)}>
           <Field label="Surface">
             <Select value={surface} onChange={(event) => setSurface(event.target.value)}>
               <option value="">My current surface</option>
               {options?.surfaces.map((name) => (
-                <option key={name} value={name}>{name}</option>
+                <option key={name} value={name}>
+                  {name}
+                </option>
               ))}
             </Select>
           </Field>
@@ -120,21 +160,37 @@ export function BeltsView({ latest, options }: Props) {
             <Select value={tag} onChange={(event) => setTag(event.target.value)}>
               <option value="">None (player position)</option>
               {asArray(options?.tags).map((mapTag, i) => (
-                <option key={i} value={mapTag.text}>{mapTag.text} ({mapTag.surface})</option>
+                <option key={i} value={mapTag.text}>
+                  {mapTag.text} ({mapTag.surface})
+                </option>
               ))}
             </Select>
           </Field>
           <Field label="Radius">
-            <Input type="number" min={4} max={48} value={radius} onChange={(event) => setRadius(Number(event.target.value))} className="w-24" />
+            <Input
+              type="number"
+              min={4}
+              max={48}
+              value={radius}
+              onChange={(event) => setRadius(Number(event.target.value))}
+              className="w-24"
+            />
           </Field>
           <Field label="Item (optional)">
-            <Input list="belt-items" value={item} onChange={(event) => setItem(event.target.value)} placeholder="any" />
+            <Input
+              list="belt-items"
+              value={item}
+              onChange={(event) => setItem(event.target.value)}
+              placeholder="any"
+            />
           </Field>
           <Button disabled={busy}>
-            <Search className="size-4" /> {busy ? "Measuring..." : "Measure"}
+            <Search className="size-4" /> {busy ? 'Measuring...' : 'Measure'}
           </Button>
           <datalist id="belt-items">
-            {options?.items.map((name) => <option key={name} value={name} />)}
+            {options?.items.map((name) => (
+              <option key={name} value={name} />
+            ))}
           </datalist>
         </form>
       </Panel>
@@ -142,7 +198,7 @@ export function BeltsView({ latest, options }: Props) {
       {!latest || !report ? (
         <Empty>No belt measurement yet. Run one above or ask the agent about a belt line.</Empty>
       ) : report.runs.length === 0 ? (
-        <Empty>{report.note ?? "No belts found."}</Empty>
+        <Empty>{report.note ?? 'No belts found.'}</Empty>
       ) : (
         <>
           <Updated at={latest.at} />
@@ -150,14 +206,19 @@ export function BeltsView({ latest, options }: Props) {
             <Stat label="Runs" value={report.runs.length} icon="express-transport-belt" />
             <Stat label="Belt stack size" value={report.stack_size} />
             <Stat label="Samples" value={report.samples} />
-            {report.ticks_advanced > 0 && <Stat label="Snapshot advanced" value={`${report.ticks_advanced} ticks`} />}
+            {report.ticks_advanced > 0 && (
+              <Stat label="Snapshot advanced" value={`${report.ticks_advanced} ticks`} />
+            )}
           </div>
           {report.note && <p className="mb-3 text-xs text-neutral-400">{report.note}</p>}
           {report.advice.length > 0 && (
             <Panel title="Balancer advice" icon={<Lightbulb className="size-4 text-amber-500" />}>
               <ul className="flex flex-col gap-2">
                 {report.advice.map((item) => (
-                  <li key={`${item.kind}:${item.position}`} className="flex flex-wrap items-center gap-3 text-sm">
+                  <li
+                    key={`${item.kind}:${item.position}`}
+                    className="flex flex-wrap items-center gap-3 text-sm"
+                  >
                     <Dot color={ADVICE_STYLE[item.kind].bg}>{ADVICE_STYLE[item.kind].label}</Dot>
                     <span className="text-neutral-300">{item.message}</span>
                     <Gps value={item.position} />
@@ -173,7 +234,8 @@ export function BeltsView({ latest, options }: Props) {
               <div className="flex flex-wrap gap-4 text-xs text-neutral-400">
                 {LANE_STATES.map((state) => (
                   <Dot key={state} color={LANE_STATUS[state].bg}>
-                    {LANE_STATUS[state].label}{report.state_counts[state] ? ` (${report.state_counts[state]})` : ""}
+                    {LANE_STATUS[state].label}
+                    {report.state_counts[state] ? ` (${report.state_counts[state]})` : ''}
                   </Dot>
                 ))}
                 <span>dashed: imbalanced</span>
@@ -200,12 +262,22 @@ export function BeltsView({ latest, options }: Props) {
                   <tr key={belt.id}>
                     <Td>
                       #{belt.id}
-                      {belt.imbalance && <span className="ml-2 text-xs text-amber-400">imbalanced</span>}
+                      {belt.imbalance && (
+                        <span className="ml-2 text-xs text-amber-400">imbalanced</span>
+                      )}
                     </Td>
-                    <Td><Named name={belt.tier} /></Td>
-                    <Td><ItemChips items={belt.items} /></Td>
-                    <Td><LaneCell lane={belt.left} /></Td>
-                    <Td><LaneCell lane={belt.right} /></Td>
+                    <Td>
+                      <Named name={belt.tier} />
+                    </Td>
+                    <Td>
+                      <ItemChips items={belt.items} />
+                    </Td>
+                    <Td>
+                      <LaneCell lane={belt.left} />
+                    </Td>
+                    <Td>
+                      <LaneCell lane={belt.right} />
+                    </Td>
                     <Td numeric>{fmt(belt.length)}</Td>
                     <Td>
                       <span className="flex flex-col items-start">
@@ -231,9 +303,11 @@ export function BeltsView({ latest, options }: Props) {
                 <tbody>
                   {report.splitters.map((splitter) => (
                     <tr key={splitter.id}>
-                      <Td><Gps value={splitter.position} /></Td>
-                      <Td>{splitter.inputs.map((side) => fmt(side.items_per_s)).join(" / ")}</Td>
-                      <Td>{splitter.outputs.map((side) => fmt(side.items_per_s)).join(" / ")}</Td>
+                      <Td>
+                        <Gps value={splitter.position} />
+                      </Td>
+                      <Td>{splitter.inputs.map((side) => fmt(side.items_per_s)).join(' / ')}</Td>
+                      <Td>{splitter.outputs.map((side) => fmt(side.items_per_s)).join(' / ')}</Td>
                     </tr>
                   ))}
                 </tbody>
@@ -243,5 +317,5 @@ export function BeltsView({ latest, options }: Props) {
         </>
       )}
     </>
-  );
+  )
 }

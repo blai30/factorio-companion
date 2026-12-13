@@ -1,75 +1,92 @@
 // Locates the Factorio install and user data directories and reads agent settings from the environment.
-import { execFileSync } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 
-const EXE_RELATIVE = path.join("bin", "x64", "factorio.exe");
+const EXE_RELATIVE = path.join('bin', 'x64', 'factorio.exe')
 
 function registrySteamPaths(): string[] {
-  if (process.platform !== "win32") return [];
-  const result: string[] = [];
+  if (process.platform !== 'win32') return []
+  const result: string[] = []
   for (const [key, value] of [
-    ["HKCU\\Software\\Valve\\Steam", "SteamPath"],
-    ["HKLM\\SOFTWARE\\WOW6432Node\\Valve\\Steam", "InstallPath"],
+    ['HKCU\\Software\\Valve\\Steam', 'SteamPath'],
+    ['HKLM\\SOFTWARE\\WOW6432Node\\Valve\\Steam', 'InstallPath'],
   ] as const) {
     try {
-      const out = execFileSync("reg", ["query", key, "/v", value], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-      const match = out.match(/REG_SZ\s+(.+)/);
-      if (match?.[1]) result.push(match[1].trim());
+      const out = execFileSync('reg', ['query', key, '/v', value], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      })
+      const match = out.match(/REG_SZ\s+(.+)/)
+      if (match?.[1]) result.push(match[1].trim())
     } catch {
       // Key not present.
     }
   }
-  return result;
+  return result
 }
 
 function steamLibraries(): string[] {
   const roots =
-    process.platform === "win32"
-      ? [...registrySteamPaths(), "C:\\Program Files (x86)\\Steam"]
-      : [path.join(os.homedir(), ".steam", "steam"), path.join(os.homedir(), ".local", "share", "Steam")];
-  const libraries: string[] = [];
+    process.platform === 'win32'
+      ? [...registrySteamPaths(), 'C:\\Program Files (x86)\\Steam']
+      : [
+          path.join(os.homedir(), '.steam', 'steam'),
+          path.join(os.homedir(), '.local', 'share', 'Steam'),
+        ]
+  const libraries: string[] = []
   for (const root of roots) {
-    libraries.push(root);
-    const vdf = path.join(root, "steamapps", "libraryfolders.vdf");
+    libraries.push(root)
+    const vdf = path.join(root, 'steamapps', 'libraryfolders.vdf')
     if (fs.existsSync(vdf)) {
-      const text = fs.readFileSync(vdf, "utf8");
+      const text = fs.readFileSync(vdf, 'utf8')
       for (const match of text.matchAll(/"path"\s+"([^"]+)"/g)) {
-        if (match[1]) libraries.push(match[1].replaceAll("\\\\", "\\"));
+        if (match[1]) libraries.push(match[1].replaceAll('\\\\', '\\'))
       }
     }
   }
-  return [...new Set(libraries.map((l) => path.normalize(l)))];
+  return [...new Set(libraries.map((l) => path.normalize(l)))]
 }
 
 export function findFactorioExe(): string | null {
-  if (process.env.FACTORIO_EXE) return process.env.FACTORIO_EXE;
+  if (process.env.FACTORIO_EXE) return process.env.FACTORIO_EXE
   const candidates = [
-    ...steamLibraries().map((lib) => path.join(lib, "steamapps", "common", "Factorio", EXE_RELATIVE)),
-    path.join("C:\\Program Files\\Factorio", EXE_RELATIVE),
-    path.join("C:\\Program Files (x86)\\Factorio", EXE_RELATIVE),
-  ];
-  return candidates.find((c) => fs.existsSync(c)) ?? null;
+    ...steamLibraries().map((lib) =>
+      path.join(lib, 'steamapps', 'common', 'Factorio', EXE_RELATIVE)
+    ),
+    path.join('C:\\Program Files\\Factorio', EXE_RELATIVE),
+    path.join('C:\\Program Files (x86)\\Factorio', EXE_RELATIVE),
+  ]
+  return candidates.find((c) => fs.existsSync(c)) ?? null
 }
 
 function defaultUserDataDir(): string {
-  if (process.platform === "win32") return path.join(process.env.APPDATA ?? path.join(os.homedir(), "AppData", "Roaming"), "Factorio");
-  if (process.platform === "darwin") return path.join(os.homedir(), "Library", "Application Support", "factorio");
-  return path.join(os.homedir(), ".factorio");
+  if (process.platform === 'win32')
+    return path.join(
+      process.env.APPDATA ?? path.join(os.homedir(), 'AppData', 'Roaming'),
+      'Factorio'
+    )
+  if (process.platform === 'darwin')
+    return path.join(os.homedir(), 'Library', 'Application Support', 'factorio')
+  return path.join(os.homedir(), '.factorio')
 }
 
 function defaultAppHome(): string {
-  if (process.platform === "win32") return path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), "AppData", "Local"), "factorio-companion");
-  return path.join(os.homedir(), ".cache", "factorio-companion");
+  if (process.platform === 'win32')
+    return path.join(
+      process.env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData', 'Local'),
+      'factorio-companion'
+    )
+  return path.join(os.homedir(), '.cache', 'factorio-companion')
 }
 
 export type Settings = {
-  factorioExe: string | null;
-  userDataDir: string;
-  appHome: string;
-  startupTimeoutMs: number;
-  port: number;
+  factorioExe: string | null
+  userDataDir: string
+  appHome: string
+  startupTimeoutMs: number
+  port: number
 }
 
 export function settingsFromEnv(overrides: Partial<Settings> = {}): Settings {
@@ -80,10 +97,10 @@ export function settingsFromEnv(overrides: Partial<Settings> = {}): Settings {
     startupTimeoutMs: Number(process.env.FACTORIO_COMPANION_STARTUP_TIMEOUT ?? 300) * 1000,
     port: Number(process.env.FACTORIO_COMPANION_PORT ?? 7323),
     ...overrides,
-  };
+  }
 }
 
-export const savesDir = (s: Settings) => path.join(s.userDataDir, "saves");
-export const modsDir = (s: Settings) => path.join(s.userDataDir, "mods");
+export const savesDir = (s: Settings) => path.join(s.userDataDir, 'saves')
+export const modsDir = (s: Settings) => path.join(s.userDataDir, 'mods')
 /** The install's `data` folder (base game and official expansion graphics/prototypes). */
-export const factorioDataDir = (exe: string) => path.resolve(path.dirname(exe), "..", "..", "data");
+export const factorioDataDir = (exe: string) => path.resolve(path.dirname(exe), '..', '..', 'data')

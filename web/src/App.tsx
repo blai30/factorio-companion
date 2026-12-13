@@ -1,81 +1,95 @@
-import clsx from "clsx/lite";
-import { Bot, Cable, ChartLine, ChevronsRight, Factory, Gauge, LayoutDashboard, LoaderCircle, Map as MapIcon, Rocket, TrainFront, Workflow } from "lucide-react";
-import { useEffect, useEffectEvent, useState } from "react";
-import type { SourceInfo } from "../../src/shared/types.ts";
-import { api, type Latest, useOptions, useServerEvents } from "./api.ts";
-import { BeltsView } from "./views/BeltsView.tsx";
-import { CircuitsView } from "./views/CircuitsView.tsx";
-import { LogisticsView } from "./views/LogisticsView.tsx";
-import { MachinesView } from "./views/MachinesView.tsx";
-import { MapView } from "./views/MapView.tsx";
-import { OverviewView } from "./views/OverviewView.tsx";
-import { PlatformsView } from "./views/PlatformsView.tsx";
-import { RatiosView } from "./views/RatiosView.tsx";
-import { StatisticsView } from "./views/StatisticsView.tsx";
-import { TrainsView } from "./views/TrainsView.tsx";
+import clsx from 'clsx/lite'
+import {
+  Bot,
+  Cable,
+  ChartLine,
+  ChevronsRight,
+  Factory,
+  Gauge,
+  LayoutDashboard,
+  LoaderCircle,
+  Map as MapIcon,
+  Rocket,
+  TrainFront,
+  Workflow,
+} from 'lucide-react'
+import { useEffect, useEffectEvent, useState } from 'react'
+
+import type { SourceInfo } from '../../src/shared/types.ts'
+import { api, type Latest, useOptions, useServerEvents } from './api.ts'
+import { BeltsView } from './views/BeltsView.tsx'
+import { CircuitsView } from './views/CircuitsView.tsx'
+import { LogisticsView } from './views/LogisticsView.tsx'
+import { MachinesView } from './views/MachinesView.tsx'
+import { MapView } from './views/MapView.tsx'
+import { OverviewView } from './views/OverviewView.tsx'
+import { PlatformsView } from './views/PlatformsView.tsx'
+import { RatiosView } from './views/RatiosView.tsx'
+import { StatisticsView } from './views/StatisticsView.tsx'
+import { TrainsView } from './views/TrainsView.tsx'
 
 const ROUTES = [
-  { id: "overview", label: "Overview", icon: LayoutDashboard },
-  { id: "statistics", label: "Statistics", icon: ChartLine },
-  { id: "ratios", label: "Production chain", icon: Workflow },
-  { id: "machines", label: "Machines", icon: Factory },
-  { id: "logistics", label: "Logistics", icon: Bot },
-  { id: "platforms", label: "Space platforms", icon: Rocket },
-  { id: "trains", label: "Trains", icon: TrainFront },
-  { id: "belts", label: "Belts", icon: ChevronsRight },
-  { id: "map", label: "Bottleneck map", icon: MapIcon },
-  { id: "circuits", label: "Circuit networks", icon: Cable },
-] as const;
-type Route = (typeof ROUTES)[number]["id"];
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'statistics', label: 'Statistics', icon: ChartLine },
+  { id: 'ratios', label: 'Production chain', icon: Workflow },
+  { id: 'machines', label: 'Machines', icon: Factory },
+  { id: 'logistics', label: 'Logistics', icon: Bot },
+  { id: 'platforms', label: 'Space platforms', icon: Rocket },
+  { id: 'trains', label: 'Trains', icon: TrainFront },
+  { id: 'belts', label: 'Belts', icon: ChevronsRight },
+  { id: 'map', label: 'Bottleneck map', icon: MapIcon },
+  { id: 'circuits', label: 'Circuit networks', icon: Cable },
+] as const
+type Route = (typeof ROUTES)[number]['id']
 
 function useRoute(): Route {
   const read = () => {
-    const hash = window.location.hash.replace(/^#\/?/, "");
-    return (ROUTES.some((route) => route.id === hash) ? hash : "overview") as Route;
-  };
-  const [route, setRoute] = useState<Route>(read);
+    const hash = window.location.hash.replace(/^#\/?/, '')
+    return (ROUTES.some((route) => route.id === hash) ? hash : 'overview') as Route
+  }
+  const [route, setRoute] = useState<Route>(read)
   useEffect(() => {
-    const onHash = () => setRoute(read());
-    window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
-  }, []);
-  return route;
+    const onHash = () => setRoute(read())
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+  return route
 }
 
 // Pages that show an agent result, keyed by route. The API path matches the key.
 // Belts are left out: sampling advances the shared copy, so it only runs when someone asks.
 const RERUN: Partial<Record<Route, keyof Latest>> = {
-  ratios: "ratios",
-  machines: "machines",
-  logistics: "logistics",
-  platforms: "platforms",
-  trains: "trains",
-  map: "map",
-  circuits: "circuits",
-};
+  ratios: 'ratios',
+  machines: 'machines',
+  logistics: 'logistics',
+  platforms: 'platforms',
+  trains: 'trains',
+  map: 'map',
+  circuits: 'circuits',
+}
 
 function useNow(intervalMs: number): number {
-  const [now, setNow] = useState(Date.now);
+  const [now, setNow] = useState(Date.now)
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), intervalMs);
-    return () => clearInterval(id);
-  }, [intervalMs]);
-  return now;
+    const id = setInterval(() => setNow(Date.now()), intervalMs)
+    return () => clearInterval(id)
+  }, [intervalMs])
+  return now
 }
 
 function savedAgo(ms: number): string {
-  const minutes = Math.floor(Math.max(0, ms) / 60_000);
-  if (minutes < 1) return "Saved just now";
-  if (minutes < 60) return `Saved ${minutes} min ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 48) return `Saved ${hours} h ago`;
-  return `Saved ${Math.floor(hours / 24)} days ago`;
+  const minutes = Math.floor(Math.max(0, ms) / 60_000)
+  if (minutes < 1) return 'Saved just now'
+  if (minutes < 60) return `Saved ${minutes} min ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 48) return `Saved ${hours} h ago`
+  return `Saved ${Math.floor(hours / 24)} days ago`
 }
 
 function SourceStatus({ source }: { source: SourceInfo | null }) {
-  const now = useNow(30_000);
-  if (!source) return <div>Connecting...</div>;
-  if (source.state === "error") return <div className="text-red-400">{source.error}</div>;
+  const now = useNow(30_000)
+  if (!source) return <div>Connecting...</div>
+  if (source.state === 'error') return <div className="text-red-400">{source.error}</div>
   return (
     <>
       {source.save && (
@@ -83,7 +97,7 @@ function SourceStatus({ source }: { source: SourceInfo | null }) {
           Save: <strong className="text-neutral-200">{source.save}</strong>
         </div>
       )}
-      {source.state === "loading" ? (
+      {source.state === 'loading' ? (
         <div className="flex items-center gap-1.5 text-amber-400">
           <LoaderCircle className="size-3.5 animate-spin" /> Loading the newest save...
         </div>
@@ -91,28 +105,28 @@ function SourceStatus({ source }: { source: SourceInfo | null }) {
         source.saved_at !== undefined && <div>{savedAgo(now - source.saved_at)}</div>
       )}
     </>
-  );
+  )
 }
 
 export function App() {
-  const route = useRoute();
-  const { latest, source, reloads } = useServerEvents();
-  const options = useOptions(reloads);
+  const route = useRoute()
+  const { latest, source, reloads } = useServerEvents()
+  const options = useOptions(reloads)
 
   // After a reload, re-run the open page's last query against the new save.
   const rerun = useEffectEvent(() => {
-    const key = RERUN[route];
-    const previous = key ? latest[key] : undefined;
-    if (key && previous) api(key, previous.request).catch(() => undefined);
-  });
+    const key = RERUN[route]
+    const previous = key ? latest[key] : undefined
+    if (key && previous) api(key, previous.request).catch(() => undefined)
+  })
   useEffect(() => {
-    if (reloads > 0) rerun();
-  }, [reloads]);
+    if (reloads > 0) rerun()
+  }, [reloads])
 
   return (
     <div className="flex min-h-screen flex-col bg-neutral-900 font-sans text-sm text-neutral-100 md:flex-row">
       <nav className="flex shrink-0 flex-col gap-1 border-b border-neutral-800 bg-neutral-950 p-4 md:sticky md:top-0 md:h-screen md:w-60 md:border-r md:border-b-0">
-        <h1 className="mb-5 flex items-center gap-2 font-display text-xl font-bold text-amber-500">
+        <h1 className="font-display mb-5 flex items-center gap-2 text-xl font-bold text-amber-500">
           <Gauge className="size-5" /> Factorio Companion
         </h1>
         {ROUTES.map(({ id, label, icon: Icon }) => (
@@ -120,8 +134,10 @@ export function App() {
             key={id}
             href={`#/${id}`}
             className={clsx(
-              "flex items-center gap-3 rounded-sm border-l-2 px-3 py-2 transition hover:transition-none",
-              route === id ? "border-amber-500 bg-neutral-800 text-amber-400" : "border-transparent text-neutral-300 hover:bg-neutral-900 hover:text-neutral-100",
+              'flex items-center gap-3 rounded-sm border-l-2 px-3 py-2 transition hover:transition-none',
+              route === id
+                ? 'border-amber-500 bg-neutral-800 text-amber-400'
+                : 'border-transparent text-neutral-300 hover:bg-neutral-900 hover:text-neutral-100'
             )}
           >
             <Icon className="size-4" /> {label}
@@ -133,17 +149,17 @@ export function App() {
         </div>
       </nav>
       <main className="min-w-0 flex-1 p-6">
-        {route === "overview" && <OverviewView key={reloads} />}
-        {route === "statistics" && <StatisticsView options={options} reloads={reloads} />}
-        {route === "ratios" && <RatiosView latest={latest.ratios} options={options} />}
-        {route === "machines" && <MachinesView latest={latest.machines} options={options} />}
-        {route === "logistics" && <LogisticsView latest={latest.logistics} options={options} />}
-        {route === "platforms" && <PlatformsView latest={latest.platforms} />}
-        {route === "trains" && <TrainsView latest={latest.trains} options={options} />}
-        {route === "belts" && <BeltsView latest={latest.belts} options={options} />}
-        {route === "map" && <MapView latest={latest.map} options={options} />}
-        {route === "circuits" && <CircuitsView latest={latest.circuits} options={options} />}
+        {route === 'overview' && <OverviewView key={reloads} />}
+        {route === 'statistics' && <StatisticsView options={options} reloads={reloads} />}
+        {route === 'ratios' && <RatiosView latest={latest.ratios} options={options} />}
+        {route === 'machines' && <MachinesView latest={latest.machines} options={options} />}
+        {route === 'logistics' && <LogisticsView latest={latest.logistics} options={options} />}
+        {route === 'platforms' && <PlatformsView latest={latest.platforms} />}
+        {route === 'trains' && <TrainsView latest={latest.trains} options={options} />}
+        {route === 'belts' && <BeltsView latest={latest.belts} options={options} />}
+        {route === 'map' && <MapView latest={latest.map} options={options} />}
+        {route === 'circuits' && <CircuitsView latest={latest.circuits} options={options} />}
       </main>
     </div>
-  );
+  )
 }
