@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 // Load order of the official mods: later ones replace earlier icons of the same name.
-const MOD_ORDER = ["core", "base", "elevated-rails", "quality", "recycler", "space-age"];
+export const MOD_ORDER = ["core", "base", "elevated-rails", "quality", "recycler", "space-age"];
 
 // Prototypes whose icon file has a different name.
 const ALIASES: Record<string, string> = {

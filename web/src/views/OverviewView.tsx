@@ -1,6 +1,6 @@
 import { Clock, FlaskConical, Globe, Package, Puzzle, RefreshCw, TrendingDown, Zap } from "lucide-react";
 import { asArray, type Overview, type PowerNetwork, type ProductionRow, type SurfaceSummary } from "../../../src/shared/types.ts";
-import { fmt, fmtWatts, pretty, useOverview } from "../api.ts";
+import { fmt, fmtWatts, pretty, technologyName, useOverview } from "../api.ts";
 import { Button, Chip, Empty, ErrorText, Icon, Named, PageHeader, Panel, RichText, Slot, Stat, Table, Td, Th } from "../components.tsx";
 import { ItemTrendPanel, PowerTrendPanel } from "./StatisticsView.tsx";
 
@@ -41,7 +41,7 @@ function Research({ research }: { research: Overview["status"]["research"] }) {
         </span>
         <div className="flex-1">
           <div className="font-display text-lg font-semibold">
-            {pretty(research.current.name)} {research.current.level ? research.current.level : ""}
+            {technologyName(research.current.name, research.current.level)}
           </div>
           <div className="mb-1.5 text-xs text-neutral-400">{Math.round(research.current.progress * 100)}% complete</div>
           <Meter value={research.current.progress} className="fill-sky-400" />

@@ -143,7 +143,22 @@ export function fmtWatts(watts: number) {
   return `${value.toFixed(value >= 100 || value === 0 ? 0 : 1)} ${units[unit]}`;
 }
 
-export const pretty = (name: string) => name.replaceAll("-", " ");
+// In-game display names by prototype name, filled once at startup by loadNames().
+let names: Record<string, string> = {};
+
+/** Loads the in-game names. The dashboard still works without them, showing readable ids instead. */
+export async function loadNames() {
+  names = await api<Record<string, string>>("names").catch(() => ({}));
+}
+
+/** In-game name of an item, entity, planet, etc. ("vulcanus" -> "Vulcanus"), or the id with spaces for anything else. */
+export const pretty = (name: string) => names[name] ?? name.replaceAll("-", " ");
+
+/** Technology name as shown in-game. Upgrade levels share one name, so "mining-productivity-3" -> "Mining productivity 3". */
+export const technologyName = (name: string, level?: number) => {
+  const base = name.replace(/-\d+$/, "");
+  return name in names || !(base in names) ? pretty(name) : `${pretty(base)} ${level ?? name.slice(base.length + 1)}`;
+};
 
 /** Icon and signal name with the quality suffix, eg. "iron-plate@rare". */
 export const withQuality = (name: string, quality?: string) => (quality && quality !== "normal" ? `${name}@${quality}` : name);

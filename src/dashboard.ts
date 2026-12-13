@@ -1,11 +1,21 @@
 // Dashboard JSON API and server-sent events, backed by the same GameService as the MCP tools.
 import type http from "node:http";
+import { factorioDataDir } from "./config.ts";
+import { gameLanguage, loadNames } from "./locale.ts";
 import type { GameService, RatioRequest } from "./service.ts";
 
 export type ApiRoute = (body: Record<string, unknown>) => Promise<unknown>;
 
 export function apiRoutes(service: GameService): Record<string, ApiRoute> {
+  let names: Record<string, string> | null = null;
   return {
+    "GET /api/names": async () => {
+      const exe = service.settings.factorioExe;
+      if (!exe) return {};
+      const dataDir = factorioDataDir(exe);
+      names ??= loadNames(dataDir, gameLanguage(dataDir, service.settings.userDataDir));
+      return names;
+    },
     "GET /api/latest": async () => service.latest,
     "GET /api/source": async () => service.backend.describe(),
     "GET /api/status": async () => service.call("status"),

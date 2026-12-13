@@ -37,7 +37,7 @@ export function Icon({ name, technology, className }: { name: string; technology
   const [failed, setFailed] = useState(false);
   if (failed) return null;
   return (
-    <span className={clsx("relative inline-block size-6 shrink-0", className)} title={pretty(name)}>
+    <span className={clsx("relative inline-block size-6 shrink-0", className)} title={quality && quality !== "normal" ? `${pretty(base)} (${pretty(quality)})` : pretty(base)}>
       {/* Icon files hold mipmaps side by side; cover + left keeps only the full-size one. */}
       <img
         src={technology ? `/icons/technology/${base}.png` : `/icons/${base}.png`}
