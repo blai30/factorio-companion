@@ -21,6 +21,7 @@
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@fontsource/titillium-web": "^5.3.1",
     "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-table": "^9.3.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

@@ -1,7 +1,8 @@
 import { Clock, FlaskConical, Globe, Package, Puzzle, RefreshCw, TrendingDown, Zap } from "lucide-react";
+import { useMemo } from "react";
 import { asArray, type Overview, type PowerNetwork, type ProductionRow, type SurfaceSummary } from "../../../src/shared/types.ts";
 import { fmt, fmtWatts, pretty, technologyName, useOverview } from "../api.ts";
-import { Button, Chip, Empty, ErrorText, Icon, Named, PageHeader, Panel, RichText, Slot, Stat, Table, Td, Th } from "../components.tsx";
+import { Button, Chip, columnHelper, DataTable, Empty, ErrorText, Icon, Named, PageHeader, Panel, RichText, Slot, Stat, Table, Td, Th } from "../components.tsx";
 import { ItemTrendPanel, PowerTrendPanel } from "./StatisticsView.tsx";
 
 function Meter({ value, className }: { value: number; className: string }) {
@@ -11,6 +12,28 @@ function Meter({ value, className }: { value: number; className: string }) {
     </svg>
   );
 }
+
+// Factorio caps recipe productivity at +300%.
+const MAX_PRODUCTIVITY = 3;
+
+type ProductivityRow = { recipe: string; bonus: number };
+
+const productivityHelper = columnHelper<ProductivityRow>();
+const productivityColumns = productivityHelper.columns([
+  productivityHelper.accessor((row) => pretty(row.recipe), { id: "recipe", header: "Recipe", cell: (info) => <Named name={info.row.original.recipe} /> }),
+  productivityHelper.accessor("bonus", {
+    header: "Bonus",
+    meta: { numeric: true },
+    cell: (info) => (
+      <span className="flex items-center justify-end gap-3" title={`${Math.round((info.getValue() / MAX_PRODUCTIVITY) * 100)}% of the +300% cap`}>
+        <span className="w-24">
+          <Meter value={info.getValue() / MAX_PRODUCTIVITY} className="fill-amber-500" />
+        </span>
+        <span className="w-12">+{Math.round(info.getValue() * 100)}%</span>
+      </span>
+    ),
+  }),
+]);
 
 function SurfaceRow({ surface }: { surface: SurfaceSummary }) {
   return (
@@ -126,11 +149,14 @@ export function OverviewView() {
   const { overview, error, loading, refresh } = useOverview();
   const status = overview?.status;
   const surfaces = asArray(status?.surfaces);
-  const planets = surfaces.filter((surface) => surface.planet);
   const platforms = surfaces.filter((surface) => surface.platform);
   const machines = surfaces.reduce((sum, surface) => sum + surface.crafting_machines + surface.mining_drills, 0);
   const totalPower = (overview?.power ?? []).reduce((sum, network) => sum + network.consumption_watts, 0);
-  const productivity = Object.entries(status?.bonuses.recipe_productivity ?? {}).sort((a, b) => b[1] - a[1]);
+  const recipeProductivity = status?.bonuses.recipe_productivity;
+  const productivity = useMemo(
+    () => Object.entries(recipeProductivity ?? {}).map(([recipe, bonus]): ProductivityRow => ({ recipe, bonus })),
+    [recipeProductivity],
+  );
 
   return (
     <>
@@ -146,7 +172,6 @@ export function OverviewView() {
         <>
           <div className="mb-5 flex flex-wrap gap-3">
             <Stat label="Play time" value={status.play_time} />
-            <Stat label="Planets" value={planets.length} icon="nauvis" />
             <Stat label="Space platforms" value={platforms.length} icon="space-platform-hub" />
             <Stat label="Machines" value={machines.toLocaleString()} icon="assembling-machine-3" />
             <Stat label="Power usage" value={fmtWatts(totalPower)} icon="steam-turbine" />
@@ -191,11 +216,11 @@ export function OverviewView() {
               )}
             </Panel>
             <Panel title="Productivity research" icon={<FlaskConical className="size-4 text-amber-500" />}>
-              {productivity.map(([recipe, bonus]) => (
-                <Chip key={recipe}>
-                  <Icon name={recipe} className="size-4" /> {pretty(recipe)} +{Math.round(bonus * 100)}%
-                </Chip>
-              ))}
+              {productivity.length ? (
+                <DataTable columns={productivityColumns} data={productivity} sorting={[{ id: "bonus", desc: true }]} />
+              ) : (
+                <Empty>No productivity research yet.</Empty>
+              )}
             </Panel>
             <Panel title="Save" icon={<Clock className="size-4 text-amber-500" />}>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5">

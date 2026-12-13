@@ -1,6 +1,19 @@
+import {
+  createColumnHelper,
+  createSortedRowModel,
+  metaHelper,
+  rowSortingFeature,
+  sortFns,
+  tableFeatures,
+  useTable,
+  type ColumnDef,
+  type RowData,
+  type SortingState,
+} from "@tanstack/react-table";
 import { useParentSize } from "@visx/responsive";
 import { Zoom } from "@visx/zoom";
 import clsx from "clsx/lite";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import {
   Fragment,
   useState,
@@ -349,8 +362,74 @@ export function Table({ children }: { children: ReactNode }) {
   );
 }
 
-export function Th({ children, numeric, className }: { children?: ReactNode; numeric?: boolean; className?: string }) {
-  return <th className={clsx("px-2 pb-2 text-xs font-medium text-neutral-400", numeric ? "text-right" : "text-left", className)}>{children}</th>;
+const dataTableFeatures = tableFeatures({
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+  sortFns,
+  columnMeta: metaHelper<{ numeric?: boolean }>(),
+});
+
+type DataTableFeatures = typeof dataTableFeatures;
+
+/** Column helper for `DataTable`. Define columns at module scope so the table doesn't rebuild them every render. */
+export const columnHelper = <TData extends RowData,>() => createColumnHelper<DataTableFeatures, TData>();
+
+const SORT_ICONS = { asc: ArrowUp, desc: ArrowDown, none: ArrowUpDown };
+
+/** A `Table` whose headers sort the rows when clicked. Numbers sort high to low first. */
+export function DataTable<TData extends RowData>({ columns, data, sorting }: {
+  columns: ColumnDef<DataTableFeatures, TData, any>[];
+  data: TData[];
+  sorting?: SortingState;
+}) {
+  const table = useTable({ features: dataTableFeatures, columns, data, initialState: { sorting: sorting ?? [] } });
+  return (
+    <Table>
+      <thead>
+        {table.getHeaderGroups().map((group) => (
+          <tr key={group.id}>
+            {group.headers.map((header) => {
+              const { column } = header;
+              const numeric = column.columnDef.meta?.numeric;
+              const sorted = column.getIsSorted();
+              const SortIcon = SORT_ICONS[sorted || "none"];
+              return (
+                <Th key={header.id} numeric={numeric} ariaSort={sorted ? (sorted === "asc" ? "ascending" : "descending") : undefined}>
+                  {column.getCanSort() ? (
+                    <button
+                      type="button"
+                      onClick={column.getToggleSortingHandler()}
+                      className={clsx("group inline-flex cursor-pointer items-center gap-1 hover:text-neutral-100", numeric && "flex-row-reverse", sorted && "text-amber-400")}
+                    >
+                      <table.FlexRender header={header} />
+                      <SortIcon className={clsx("size-3.5", !sorted && "opacity-0 group-hover:opacity-60 group-focus-visible:opacity-60")} />
+                    </button>
+                  ) : (
+                    <table.FlexRender header={header} />
+                  )}
+                </Th>
+              );
+            })}
+          </tr>
+        ))}
+      </thead>
+      <tbody>
+        {table.getRowModel().rows.map((row) => (
+          <tr key={row.id}>
+            {row.getAllCells().map((cell) => (
+              <Td key={cell.id} numeric={cell.column.columnDef.meta?.numeric}>
+                <table.FlexRender cell={cell} />
+              </Td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </Table>
+  );
+}
+
+export function Th({ children, numeric, className, ariaSort }: { children?: ReactNode; numeric?: boolean; className?: string; ariaSort?: "ascending" | "descending" }) {
+  return <th aria-sort={ariaSort} className={clsx("px-2 pb-2 text-xs font-medium text-neutral-400", numeric ? "text-right" : "text-left", className)}>{children}</th>;
 }
 
 export function Td({ children, numeric, className, title }: { children?: ReactNode; numeric?: boolean; className?: string; title?: string }) {
