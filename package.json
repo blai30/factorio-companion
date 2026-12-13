@@ -47,13 +47,15 @@
     "vite": "^8.4.2"
   },
   "scripts": {
+    "dev": "node --watch-path=src src/index.ts --dev",
+    "build": "vite build",
     "start": "node src/index.ts",
     "check": "node src/index.ts --check",
-    "dev": "node --watch-path=src src/index.ts --dev",
-    "build": "tsc -b && vite build",
+    "test": "node --test \"test/*.test.ts\"",
     "typecheck": "tsc -b",
     "lint": "oxlint",
-    "format": "oxfmt",
-    "test": "node --test \"test/*.test.ts\""
+    "lint:fix": "oxlint --fix",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check"
   }
 }

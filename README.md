@@ -156,8 +156,8 @@ Node runs the TypeScript sources directly (no compile step for the server).
 
 - `pnpm test`: unit tests (Node test runner)
 - `pnpm typecheck`: type-checks the server (`tsconfig.node.json`) and the dashboard (`tsconfig.app.json`)
-- `pnpm lint`: oxlint
-- `pnpm format`: oxfmt
+- `pnpm lint` / `pnpm lint:fix`: oxlint
+- `pnpm fmt` / `pnpm fmt:check`: oxfmt
 - `pnpm dev`: the app with hot reload for the dashboard (Vite middleware) that restarts on server changes
 
 Layout:
