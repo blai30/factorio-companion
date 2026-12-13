@@ -120,7 +120,7 @@ export function App() {
             key={id}
             href={`#/${id}`}
             className={clsx(
-              "flex items-center gap-3 rounded-sm border-l-2 px-3 py-2 transition",
+              "flex items-center gap-3 rounded-sm border-l-2 px-3 py-2 transition hover:transition-none",
               route === id ? "border-amber-500 bg-neutral-800 text-amber-400" : "border-transparent text-neutral-300 hover:bg-neutral-900 hover:text-neutral-100",
             )}
           >

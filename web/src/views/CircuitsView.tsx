@@ -137,7 +137,7 @@ function Swatch({ color }: { color: WireColor }) {
 
 function EntityRow({ entity, selected, onSelect }: { entity: CircuitEntity; selected: boolean; onSelect: (ref: string) => void }) {
   return (
-    <tr onClick={() => onSelect(entity.ref)} className={clsx("cursor-pointer hover:bg-neutral-700/30", selected && "bg-neutral-700/40")}>
+    <tr onClick={() => onSelect(entity.ref)} className={clsx("cursor-pointer transition hover:bg-neutral-700/30 hover:transition-none", selected && "bg-neutral-700/40")}>
       <Td>
         <span className="flex items-center gap-3">
           <Slot name={nameOf(entity.ref)} />

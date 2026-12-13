@@ -202,7 +202,7 @@ export function Gps({ value }: { value: string }) {
     });
   };
   return (
-    <button type="button" onClick={copy} title="Copy, then paste into Factorio chat" className="cursor-copy font-mono text-xs text-neutral-500 hover:text-amber-400">
+    <button type="button" onClick={copy} title="Copy, then paste into Factorio chat" className="cursor-copy font-mono text-xs text-neutral-500 transition hover:text-amber-400 hover:transition-none">
       {copied ? "copied" : value}
     </button>
   );
@@ -261,7 +261,7 @@ export function Button({ className, ...props }: ButtonHTMLAttributes<HTMLButtonE
     <button
       {...props}
       className={clsx(
-        "inline-flex cursor-pointer items-center gap-1.5 rounded-sm bg-amber-500 px-4 py-1.5 font-semibold text-neutral-950 shadow-md shadow-black/40 transition hover:bg-amber-400 active:translate-y-px disabled:cursor-default disabled:opacity-50",
+        "inline-flex cursor-pointer items-center gap-1.5 rounded-sm bg-amber-500 px-4 py-1.5 font-semibold text-neutral-950 shadow-md shadow-black/40 transition hover:bg-amber-400 hover:transition-none active:translate-y-px disabled:cursor-default disabled:opacity-50",
         className,
       )}
     />
@@ -399,10 +399,10 @@ export function DataTable<TData extends RowData>({ columns, data, sorting }: {
                     <button
                       type="button"
                       onClick={column.getToggleSortingHandler()}
-                      className={clsx("group inline-flex cursor-pointer items-center gap-1 hover:text-neutral-100", numeric && "flex-row-reverse", sorted && "text-amber-400")}
+                      className={clsx("group inline-flex cursor-pointer items-center gap-1 transition hover:text-neutral-100 hover:transition-none", numeric && "flex-row-reverse", sorted && "text-amber-400")}
                     >
                       <table.FlexRender header={header} />
-                      <SortIcon className={clsx("size-3.5", !sorted && "opacity-0 group-hover:opacity-60 group-focus-visible:opacity-60")} />
+                      <SortIcon className={clsx("size-3.5 transition-opacity group-hover:transition-none", !sorted && "opacity-0 group-hover:opacity-60 group-focus-visible:opacity-60")} />
                     </button>
                   ) : (
                     <table.FlexRender header={header} />

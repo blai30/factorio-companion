@@ -21,7 +21,7 @@ export function WindowPicker({ value, onChange }: { value: HistoryWindow; onChan
           aria-checked={value === window}
           onClick={() => onChange(window)}
           className={clsx(
-            "cursor-pointer px-3 py-1.5 text-xs font-semibold tabular-nums",
+            "cursor-pointer px-3 py-1.5 text-xs font-semibold tabular-nums transition hover:transition-none",
             value === window ? "bg-amber-500 text-neutral-950" : "text-neutral-300 hover:bg-neutral-800",
           )}
         >
@@ -130,7 +130,7 @@ export function ItemTrendPanel({ window, names, onNamesChange, options, compact,
           {shown.map((name) => (
             <span key={name} className="inline-flex items-center gap-1.5 rounded-sm bg-neutral-900 py-1 pr-1 pl-2 text-xs ring-1 ring-neutral-700">
               <Named name={name} />
-              <button type="button" onClick={() => remove(name)} aria-label={`Remove ${pretty(name)}`} className="cursor-pointer rounded-xs p-0.5 text-neutral-500 hover:bg-neutral-700 hover:text-neutral-100">
+              <button type="button" onClick={() => remove(name)} aria-label={`Remove ${pretty(name)}`} className="cursor-pointer rounded-xs p-0.5 text-neutral-500 transition hover:bg-neutral-700 hover:text-neutral-100 hover:transition-none">
                 <X className="size-3.5" />
               </button>
             </span>
@@ -144,7 +144,7 @@ export function ItemTrendPanel({ window, names, onNamesChange, options, compact,
             </>
           )}
           {names && (
-            <button type="button" onClick={() => onNamesChange(null)} className="cursor-pointer text-xs text-neutral-400 underline-offset-2 hover:text-amber-400 hover:underline">
+            <button type="button" onClick={() => onNamesChange(null)} className="cursor-pointer text-xs text-neutral-400 underline-offset-2 transition hover:text-amber-400 hover:underline hover:transition-none">
               Reset to top items
             </button>
           )}
