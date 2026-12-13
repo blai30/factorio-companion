@@ -153,6 +153,8 @@ Example prompts:
 | `FACTORIO_COMPANION_PORT`            | `7323`                              | Dashboard and MCP port                   |
 | `FACTORIO_COMPANION_STARTUP_TIMEOUT` | `300`                               | Seconds to wait for a save to load       |
 
+The app also reads these from a `.env` file in the repo root (see `.env.example`). Variables set in the environment win over the file, and empty values use the default.
+
 ## Development
 
 Node runs the TypeScript sources directly (no compile step for the server).
@@ -162,6 +164,8 @@ Node runs the TypeScript sources directly (no compile step for the server).
 - `pnpm lint` / `pnpm lint:fix`: oxlint
 - `pnpm fmt` / `pnpm fmt:check`: oxfmt
 - `pnpm dev`: the app with hot reload for the dashboard (Vite middleware) that restarts on server changes
+
+For repeatable testing, keep a save snapshot out of git in `.dev/factorio/saves/` (eg. `.dev/factorio/saves/Gigafactory.zip`) and copy `.env.example` to `.env`. Its `FACTORIO_USER_DATA_DIR=.dev/factorio` makes the app treat `.dev/factorio` as the Factorio folder, so it only sees that snapshot. Comment it out to go back to your real saves.
 
 Layout:
 

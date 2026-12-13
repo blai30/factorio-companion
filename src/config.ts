@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { parseEnv } from 'node:util'
 
 const EXE_RELATIVE = path.join('bin', 'x64', 'factorio.exe')
 
@@ -104,3 +105,11 @@ export const savesDir = (s: Settings) => path.join(s.userDataDir, 'saves')
 export const modsDir = (s: Settings) => path.join(s.userDataDir, 'mods')
 /** The install's `data` folder (base game and official expansion graphics/prototypes). */
 export const factorioDataDir = (exe: string) => path.resolve(path.dirname(exe), '..', '..', 'data')
+
+/** Copies a `.env` file (default: the repo root's) into `process.env`. Variables already set win, and empty values are skipped so their defaults apply. */
+export function loadEnvFile(file = path.join(import.meta.dirname, '..', '.env')) {
+  if (!fs.existsSync(file)) return
+  for (const [name, value] of Object.entries(parseEnv(fs.readFileSync(file, 'utf8')))) {
+    if (value !== '' && process.env[name] === undefined) process.env[name] = value
+  }
+}

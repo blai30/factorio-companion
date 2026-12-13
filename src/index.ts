@@ -8,7 +8,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 
-import { settingsFromEnv } from './config.ts'
+import { loadEnvFile, settingsFromEnv } from './config.ts'
 import { startServer, VITE_CONFIG, WEB_ROOT } from './server.ts'
 import { GameService } from './service.ts'
 import { runStdioBridge } from './stdio-bridge.ts'
@@ -33,6 +33,7 @@ async function main() {
   const { values } = parseArgs({
     options: { check: { type: 'boolean' }, dev: { type: 'boolean' }, stdio: { type: 'boolean' } },
   })
+  loadEnvFile()
   const settings = settingsFromEnv()
   if (values.stdio) return runStdioBridge(new URL(`http://127.0.0.1:${settings.port}/`))
   await using service = new GameService(settings)

@@ -1,5 +1,6 @@
 node_modules/
 web/dist/
+.env
 
 # Local test artifacts
 .dev/
