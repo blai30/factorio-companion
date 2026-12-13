@@ -11,6 +11,7 @@ import type {
   Overview,
   PlatformsReport,
   PowerHistory,
+  PowerReport,
   SolveResult,
   SourceInfo,
   TrainsReport,
@@ -29,6 +30,7 @@ export type Latest = {
   platforms?: { request: Record<string, unknown>; result: PlatformsReport; at: number }
   trains?: { request: Record<string, unknown>; result: TrainsReport; at: number }
   belts?: { request: Record<string, unknown>; result: BeltReport; at: number }
+  power?: { request: Record<string, unknown>; result: PowerReport; at: number }
 }
 
 export type Options = {

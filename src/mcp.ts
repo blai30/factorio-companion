@@ -308,8 +308,12 @@ next save (or load_save) resets it.`,
   server.registerTool(
     'get_power_stats',
     {
-      description:
-        'Electric networks per surface: consumption vs production and generator capacity, satisfaction, accumulator charge, top consumers and producers.',
+      description: `Electric networks per surface: consumption (without accumulator charging) vs production and generator capacity,
+load, satisfaction, accumulator charge and runtime on stored energy, lightning income on Fulgora, top consumers and
+producers, and warnings: overloaded (demand exceeds supply), near_capacity (load at 90% or more), lightning_deficit
+(hourly lightning plus generators below hourly demand), night_shortfall (solar network whose accumulators can't cover the
+night at current consumption, with how many more it needs), draining (accumulators under 25% and discharging). Networks
+joined by a closed power switch are one row. Also shown in the dashboard.`,
       inputSchema: {
         surface: z.string().default('*').describe("Surface, or '*' for all."),
         precision: z
@@ -317,7 +321,7 @@ next save (or load_save) resets it.`,
           .default('one_minute'),
       },
     },
-    (args) => wrap(() => service.call('power', args))
+    (args) => wrap(() => service.power(args))
   )
 
   server.registerTool(
@@ -685,7 +689,7 @@ machines needed for a target, and power. Handy for 'is it better to use prod mod
   server.registerTool(
     'open_dashboard',
     {
-      description: `Get the URL of the local visual dashboard (save overview, production flow diagrams, machine status heatmaps,
+      description: `Get the URL of the local visual dashboard (save overview, power networks, production flow diagrams, machine status heatmaps,
 logistic networks, space platforms, trains, belt flow, circuit network graphs, ratio calculator). Share it with the user when a visual would help; it updates live as you call tools.`,
     },
     () =>
@@ -694,6 +698,7 @@ logistic networks, space platforms, trains, belt flow, circuit network graphs, r
         views: [
           '#/overview',
           '#/statistics',
+          '#/power',
           '#/ratios',
           '#/machines',
           '#/logistics',

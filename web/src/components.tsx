@@ -313,6 +313,19 @@ export function Gps({ value }: { value: string }) {
   )
 }
 
+/** Horizontal bar filled to `value` (0 to 1). `className` sets the fill color, eg. `fill-emerald-500`. */
+export function Meter({ value, className }: { value: number; className: string }) {
+  return (
+    <svg
+      viewBox="0 0 100 1"
+      preserveAspectRatio="none"
+      className="h-2 w-full overflow-hidden rounded-xs bg-neutral-950"
+    >
+      <rect width={Math.max(0, Math.min(1, value)) * 100} height={1} className={className} />
+    </svg>
+  )
+}
+
 export function Stat({ label, value, icon }: { label: string; value: ReactNode; icon?: string }) {
   return (
     <div className="flex min-w-40 items-center gap-3 rounded-md border border-neutral-700 border-t-neutral-600 bg-neutral-800 px-4 py-3 shadow-md shadow-black/40">

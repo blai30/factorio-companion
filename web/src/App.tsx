@@ -12,6 +12,7 @@ import {
   Rocket,
   TrainFront,
   Workflow,
+  Zap,
 } from 'lucide-react'
 import { useEffect, useEffectEvent, useState } from 'react'
 
@@ -24,6 +25,7 @@ import { MachinesView } from './views/MachinesView.tsx'
 import { MapView } from './views/MapView.tsx'
 import { OverviewView } from './views/OverviewView.tsx'
 import { PlatformsView } from './views/PlatformsView.tsx'
+import { PowerView } from './views/PowerView.tsx'
 import { RatiosView } from './views/RatiosView.tsx'
 import { StatisticsView } from './views/StatisticsView.tsx'
 import { TrainsView } from './views/TrainsView.tsx'
@@ -31,6 +33,7 @@ import { TrainsView } from './views/TrainsView.tsx'
 const ROUTES = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'statistics', label: 'Statistics', icon: ChartLine },
+  { id: 'power', label: 'Power', icon: Zap },
   { id: 'ratios', label: 'Production chain', icon: Workflow },
   { id: 'machines', label: 'Machines', icon: Factory },
   { id: 'logistics', label: 'Logistics', icon: Bot },
@@ -61,6 +64,7 @@ function useRoute(): Route {
 const RERUN: Partial<Record<Route, keyof Latest>> = {
   ratios: 'ratios',
   machines: 'machines',
+  power: 'power',
   logistics: 'logistics',
   platforms: 'platforms',
   trains: 'trains',
@@ -151,6 +155,9 @@ export function App() {
       <main className="min-w-0 flex-1 p-6">
         {route === 'overview' && <OverviewView key={reloads} />}
         {route === 'statistics' && <StatisticsView options={options} reloads={reloads} />}
+        {route === 'power' && (
+          <PowerView latest={latest.power} options={options} reloads={reloads} />
+        )}
         {route === 'ratios' && <RatiosView latest={latest.ratios} options={options} />}
         {route === 'machines' && <MachinesView latest={latest.machines} options={options} />}
         {route === 'logistics' && <LogisticsView latest={latest.logistics} options={options} />}

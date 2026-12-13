@@ -186,19 +186,46 @@ export type ProductionRow = {
 
 export type PowerEntry = { name: string; watts: number; power: string }
 
+export type PowerWarningKind =
+  | 'overloaded'
+  | 'near_capacity'
+  | 'lightning_deficit'
+  | 'night_shortfall'
+  | 'draining'
+
+export type PowerWarning = { kind: PowerWarningKind; message: string }
+
 export type PowerNetwork = {
   surface: string
   network_id: number
   poles: number
+  sample_pole: string
+  consumption: string
+  production: string
+  capacity: string
+  /** Leaves out accumulator charging. */
   consumption_watts: number
   production_watts: number
   /** Peak output of every generator on the network (solar at full daylight). */
   capacity_watts: number
-  satisfaction: number
+  /** Solar share of `capacity_watts`. */
+  solar_capacity_watts: number
+  /** Missing when nothing draws power. */
+  satisfaction?: number
   accumulator_charge?: number
-  top_producers: PowerEntry[] | Record<string, never>
-  top_consumers: PowerEntry[] | Record<string, never>
+  accumulator_buffer_joules: number
+  /** Lightning rods and collectors, with their output averaged over the last hour. */
+  lightning?: { attractors: number; average_watts: number }
+  /** How long stored energy lasts without solar or lightning, when other generators fall short. */
+  runtime_seconds?: number
+  /** Consumption over capacity. Null without generators or on lightning networks. */
+  load: number | null
+  top_producers: PowerEntry[]
+  top_consumers: PowerEntry[]
+  warnings: PowerWarning[]
 }
+
+export type PowerReport = { networks: PowerNetwork[]; note: string }
 
 /** Why robots haven't filled a request yet. */
 export type ShortfallCause =
@@ -529,6 +556,14 @@ export type LuaList<T> = T[] | Record<string, never>
 /** Lua's table_to_json encodes empty tables as {}: normalize to arrays. */
 export function asArray<T>(value: LuaList<T> | undefined | null): T[] {
   return Array.isArray(value) ? value : []
+}
+
+/** "empty", "<1 min", "~12 min", "~2.0 h". */
+export function formatDuration(seconds: number): string {
+  if (seconds <= 0) return 'empty'
+  if (seconds < 60) return '<1 min'
+  if (seconds < 3600) return `~${Math.round(seconds / 60)} min`
+  return `~${(seconds / 3600).toFixed(1)} h`
 }
 
 /** Buckets Factorio entity statuses into the colors used by the dashboard. */

@@ -6,6 +6,7 @@ import {
   Puzzle,
   RefreshCw,
   TrendingDown,
+  TriangleAlert,
   Zap,
 } from 'lucide-react'
 import { useMemo } from 'react'
@@ -26,6 +27,7 @@ import {
   Empty,
   ErrorText,
   Icon,
+  Meter,
   Named,
   PageHeader,
   Panel,
@@ -36,19 +38,8 @@ import {
   Td,
   Th,
 } from '../components.tsx'
+import { loadFill } from './PowerView.tsx'
 import { ItemTrendPanel, PowerTrendPanel } from './StatisticsView.tsx'
-
-function Meter({ value, className }: { value: number; className: string }) {
-  return (
-    <svg
-      viewBox="0 0 100 1"
-      preserveAspectRatio="none"
-      className="h-2 w-full overflow-hidden rounded-xs bg-neutral-950"
-    >
-      <rect width={Math.max(0, Math.min(1, value)) * 100} height={1} className={className} />
-    </svg>
-  )
-}
 
 // Factorio caps recipe productivity at +300%.
 const MAX_PRODUCTIVITY = 3
@@ -137,16 +128,19 @@ function Research({ research }: { research: Overview['status']['research'] }) {
 }
 
 function Power({ networks }: { networks: PowerNetwork[] }) {
+  const warned = new Set(
+    networks.filter((network) => network.warnings.length > 0).map((network) => network.surface)
+  )
   // The biggest network per surface is what players usually mean by "my power".
   const bySurface = new Map<string, PowerNetwork>()
   for (const network of networks) {
     const current = bySurface.get(network.surface)
-    if (!current || network.capacity_watts > current.capacity_watts)
+    if (!current || network.consumption_watts > current.consumption_watts)
       bySurface.set(network.surface, network)
   }
   const rows = [...bySurface.values()]
-    .filter((network) => network.capacity_watts > 0)
-    .sort((a, b) => b.capacity_watts - a.capacity_watts)
+    .filter((network) => network.consumption_watts > 0 || network.capacity_watts > 0)
+    .sort((left, right) => right.consumption_watts - left.consumption_watts)
   return (
     <Table>
       <thead>
@@ -159,34 +153,49 @@ function Power({ networks }: { networks: PowerNetwork[] }) {
         </tr>
       </thead>
       <tbody>
-        {rows.map((network) => {
-          const load = network.consumption_watts / network.capacity_watts
-          const fill =
-            network.satisfaction < 1 || load >= 1
-              ? 'fill-rose-500'
-              : load >= 0.9
-                ? 'fill-amber-500'
-                : 'fill-emerald-500'
-          return (
-            <tr key={network.network_id}>
-              <Td>{pretty(network.surface)}</Td>
-              <Td numeric>{fmtWatts(network.consumption_watts)}</Td>
-              <Td numeric>{fmtWatts(network.capacity_watts)}</Td>
-              <Td className="w-32">
-                <Meter value={load} className={fill} />
-              </Td>
-              <Td>
-                {asArray(network.top_producers)
-                  .filter((source) => source.watts > 0)
-                  .map((source) => (
-                    <Chip key={source.name}>
-                      <Icon name={source.name} className="size-4" /> {fmtWatts(source.watts)}
-                    </Chip>
-                  ))}
-              </Td>
-            </tr>
-          )
-        })}
+        {rows.map((network) => (
+          <tr key={network.network_id}>
+            <Td>
+              <span className="inline-flex items-center gap-1.5">
+                {pretty(network.surface)}
+                {warned.has(network.surface) && (
+                  <TriangleAlert
+                    className="size-3.5 text-rose-400"
+                    role="img"
+                    aria-label="Power warnings on this surface"
+                  />
+                )}
+              </span>
+            </Td>
+            <Td numeric>{fmtWatts(network.consumption_watts)}</Td>
+            <Td numeric>
+              {network.lightning ? (
+                <>
+                  {fmtWatts(network.lightning.average_watts)}{' '}
+                  <span className="text-xs text-neutral-500">lightning</span>
+                </>
+              ) : (
+                fmtWatts(network.capacity_watts)
+              )}
+            </Td>
+            <Td className="w-32">
+              {network.load === null ? (
+                <span className="text-neutral-500">-</span>
+              ) : (
+                <Meter value={network.load} className={loadFill(network)} />
+              )}
+            </Td>
+            <Td>
+              {network.top_producers
+                .filter((source) => source.watts > 0)
+                .map((source) => (
+                  <Chip key={source.name}>
+                    <Icon name={source.name} className="size-4" /> {fmtWatts(source.watts)}
+                  </Chip>
+                ))}
+            </Td>
+          </tr>
+        ))}
       </tbody>
     </Table>
   )
@@ -286,7 +295,17 @@ export function OverviewView() {
               <Panel title="Research" icon={<FlaskConical className="size-4 text-amber-500" />}>
                 <Research research={status.research} />
               </Panel>
-              <Panel title="Power" icon={<Zap className="size-4 text-amber-500" />}>
+              <Panel
+                title={
+                  <a
+                    href="#/power"
+                    className="transition hover:text-amber-400 hover:transition-none"
+                  >
+                    Power
+                  </a>
+                }
+                icon={<Zap className="size-4 text-amber-500" />}
+              >
                 <Power networks={overview.power} />
               </Panel>
             </div>
