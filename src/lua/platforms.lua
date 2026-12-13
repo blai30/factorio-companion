@@ -13,7 +13,8 @@ local all = {}
 for _, platform in pairs(force.platforms) do
   if platform.valid then all[#all + 1] = platform end
 end
-table.sort(all, function(left, right) return plain_text(left.name) < plain_text(right.name) end)
+-- Raw name, like the game's Remote View list (rich text tags count toward the order).
+table.sort(all, function(left, right) return left.name < right.name end)
 
 local selected = all
 local detail = args.platform ~= nil and args.platform ~= ""

@@ -26,15 +26,22 @@ end
 local player = pick_player()
 local force = (player and player.force) or game.forces.player
 
--- Planets in the game's own order (prototype `order`), then platforms and other surfaces in creation order.
+-- Sort key matching the game's lists: planets by prototype `order`, then platforms by raw name
+-- (Remote View order), then any other surfaces in creation order.
+local function surface_key(s)
+  if s.planet then return 1, s.planet.prototype.order end
+  if s.platform then return 2, s.platform.name end
+  return 3, ""
+end
+
 local function all_surfaces()
   local list = {}
   for _, s in pairs(game.surfaces) do list[#list + 1] = s end
   table.sort(list, function(a, b)
-    if (a.planet ~= nil) ~= (b.planet ~= nil) then return a.planet ~= nil end
-    if a.planet and a.planet.prototype.order ~= b.planet.prototype.order then
-      return a.planet.prototype.order < b.planet.prototype.order
-    end
+    local a_rank, a_key = surface_key(a)
+    local b_rank, b_key = surface_key(b)
+    if a_rank ~= b_rank then return a_rank < b_rank end
+    if a_key ~= b_key then return a_key < b_key end
     return a.index < b.index
   end)
   return list
