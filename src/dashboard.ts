@@ -46,6 +46,10 @@ export function apiRoutes(service: GameService): Record<string, ApiRoute> {
       const tags = await service.call('map_tags')
       const status = await service.call('status')
       return {
+      // Already in the game's planet order (see all_surfaces in prelude.lua).
+      const surfaces = Array.isArray(status.surfaces)
+        ? (status.surfaces as { name: string; planet?: string }[])
+        : []
         items: [...products].sort(),
         machines: Object.entries(data.machines)
           .filter(([, m]) => m.unlocked)
@@ -56,10 +60,8 @@ export function apiRoutes(service: GameService): Record<string, ApiRoute> {
           .map(([n]) => n)
           .sort(),
         qualities: data.qualities.map((q) => q.name),
-        planets: Object.keys(data.planets ?? {}),
-        surfaces: Array.isArray(status.surfaces)
-          ? (status.surfaces as { name: string }[]).map((s) => s.name)
-          : [],
+        planets: surfaces.filter((surface) => surface.planet).map((surface) => surface.name),
+        surfaces: surfaces.map((surface) => surface.name),
         tags: Array.isArray(tags.tags) ? tags.tags : [],
       }
     },

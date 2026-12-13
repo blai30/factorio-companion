@@ -1,5 +1,5 @@
 local list = {}
-for _, s in pairs(game.surfaces) do
+for _, s in ipairs(all_surfaces()) do
   for _, t in pairs(force.find_chart_tags(s)) do
     list[#list + 1] = {
       text = t.text,

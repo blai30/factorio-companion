@@ -26,9 +26,23 @@ end
 local player = pick_player()
 local force = (player and player.force) or game.forces.player
 
+-- Planets in the game's own order (prototype `order`), then platforms and other surfaces in creation order.
+local function all_surfaces()
+  local list = {}
+  for _, s in pairs(game.surfaces) do list[#list + 1] = s end
+  table.sort(list, function(a, b)
+    if (a.planet ~= nil) ~= (b.planet ~= nil) then return a.planet ~= nil end
+    if a.planet and a.planet.prototype.order ~= b.planet.prototype.order then
+      return a.planet.prototype.order < b.planet.prototype.order
+    end
+    return a.index < b.index
+  end)
+  return list
+end
+
 local function surface_names()
   local names = {}
-  for _, s in pairs(game.surfaces) do
+  for _, s in ipairs(all_surfaces()) do
     local label = s.name
     if s.platform then label = label .. " (platform '" .. s.platform.name .. "')" end
     names[#names + 1] = label
@@ -50,11 +64,7 @@ local function get_surface(name)
 end
 
 local function get_surfaces(name)
-  if name == "*" or name == "all" then
-    local list = {}
-    for _, s in pairs(game.surfaces) do list[#list + 1] = s end
-    return list
-  end
+  if name == "*" or name == "all" then return all_surfaces() end
   return { get_surface(name) }
 end
 

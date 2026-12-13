@@ -16,7 +16,7 @@ for _, p in pairs(game.players) do
 end
 
 local surfaces = {}
-for _, s in pairs(game.surfaces) do
+for _, s in ipairs(all_surfaces()) do
   local entry = { name = s.name }
   if s.platform then
     entry.platform = s.platform.name
@@ -27,7 +27,6 @@ for _, s in pairs(game.surfaces) do
   entry.mining_drills = s.count_entities_filtered { type = "mining-drill" }
   surfaces[#surfaces + 1] = entry
 end
-table.sort(surfaces, function(a, b) return a.crafting_machines > b.crafting_machines end)
 
 local queue = {}
 for _, tech in pairs(force.research_queue or {}) do queue[#queue + 1] = tech.name end
