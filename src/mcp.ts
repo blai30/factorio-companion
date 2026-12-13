@@ -325,6 +325,28 @@ joined by a closed power switch are one row. Also shown in the dashboard.`,
   )
 
   server.registerTool(
+    'get_research',
+    {
+      description: `Research planner: the research queue with units remaining and an ETA per tech (and cumulative), the
+research rate (measured from science pack consumption) against lab capacity, labs by type and quality with statuses,
+each science pack of the current tech with what labs need at full capacity vs production and consumption, and what
+limits research: a science pack (delivery when production covers need but labs don't get the packs, with the research
+rate fixing it would allow; production when production is the cap, with the shortfall per minute, the other packs
+about as short, and how many labs wait on it), the labs themselves, power,
+or nothing queued. Queued techs are estimated from pack production. The queue ETA covers the techs before the first
+one that can't be researched, which is reported as blocked with how many techs are stuck behind it and the pack it
+lacks. Also shown in the dashboard.`,
+      inputSchema: {
+        window: z
+          .enum(['10m', '1h'])
+          .default('10m')
+          .describe('Averaging window for science pack production and consumption.'),
+      },
+    },
+    (args) => wrap(() => service.research(args))
+  )
+
+  server.registerTool(
     'get_logistics',
     {
       description: `Logistic robot networks: logistic and construction robots (total/available), robots charging and waiting to charge
@@ -689,7 +711,7 @@ machines needed for a target, and power. Handy for 'is it better to use prod mod
   server.registerTool(
     'open_dashboard',
     {
-      description: `Get the URL of the local visual dashboard (save overview, power networks, production flow diagrams, machine status heatmaps,
+      description: `Get the URL of the local visual dashboard (save overview, power networks, research planner, production flow diagrams, machine status heatmaps,
 logistic networks, space platforms, trains, belt flow, circuit network graphs, ratio calculator). Share it with the user when a visual would help; it updates live as you call tools.`,
     },
     () =>
@@ -699,6 +721,7 @@ logistic networks, space platforms, trains, belt flow, circuit network graphs, r
           '#/overview',
           '#/statistics',
           '#/power',
+          '#/research',
           '#/ratios',
           '#/machines',
           '#/logistics',

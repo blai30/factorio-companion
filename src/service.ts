@@ -14,6 +14,7 @@ import { savesDir, type Settings } from './config.ts'
 import { buildLogisticsReport, type RawLogisticsReport } from './logistics.ts'
 import { buildPlatformsReport, type RawPlatformsReport } from './platforms.ts'
 import { buildPowerReport, type RawPowerReport } from './power.ts'
+import { buildResearchReport, type RawResearchReport } from './research.ts'
 import {
   asArray,
   type BeltReport,
@@ -27,6 +28,7 @@ import {
   type PlatformsReport,
   type PowerReport,
   type ProductionRow,
+  type ResearchReport,
   type SolveResult,
   type SourceInfo,
   type TrainsReport,
@@ -58,6 +60,7 @@ export type Latest = {
   trains?: { request: Record<string, unknown>; result: TrainsReport; at: number }
   belts?: { request: Record<string, unknown>; result: BeltReport; at: number }
   power?: { request: Record<string, unknown>; result: PowerReport; at: number }
+  research?: { request: Record<string, unknown>; result: ResearchReport; at: number }
 }
 
 const clean = (args: Record<string, unknown>) =>
@@ -228,6 +231,13 @@ export class GameService {
     return { ...report, _source: raw._source }
   }
 
+  async research(args: Record<string, unknown>) {
+    const raw = await this.call('research', args)
+    const report = buildResearchReport(raw as unknown as RawResearchReport)
+    this.remember('research', { request: args, result: report, at: Date.now() })
+    return { ...report, _source: raw._source }
+  }
+
   /** Samples belt lanes in pairs one tick apart, spread out so inserter bursts average out, and measures flow. */
   async beltFlow(args: Record<string, unknown>) {
     const requested = Math.round(Number(args.samples))
@@ -278,9 +288,12 @@ export class GameService {
   /** Save metadata, research, surfaces, power and the biggest production flows, for the dashboard's overview page. */
   async overview(): Promise<Overview> {
     const status = await this.call('status')
-    // Built here, not through power(), so the overview doesn't replace the agent's latest power query.
+    // Built here, not through power() and research(), so the overview doesn't replace the agent's latest queries.
     const power = buildPowerReport(
       (await this.call('power', { surface: '*' })) as unknown as RawPowerReport
+    )
+    const research = buildResearchReport(
+      (await this.call('research', {})) as unknown as RawResearchReport
     )
     const produced = await this.call('production', {
       surface: '*',
@@ -298,6 +311,7 @@ export class GameService {
       source: this.backend.describe(),
       status: status as unknown as GameStatus,
       power: power.networks,
+      research,
       top_produced: asArray(produced.rows as ProductionRow[]),
       deficits: asArray(deficits.rows as ProductionRow[]).filter((row) => row.net_per_min < 0),
     }

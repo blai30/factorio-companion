@@ -2,6 +2,7 @@ node_modules/
 web/dist/
 
 # Local test artifacts
+.dev/
 .agent-test/
 .playwright-mcp/
 *.tsbuildinfo

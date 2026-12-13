@@ -13,9 +13,11 @@ import { useMemo } from 'react'
 
 import {
   asArray,
+  formatDuration,
   type Overview,
   type PowerNetwork,
   type ProductionRow,
+  type ResearchReport,
   type SurfaceSummary,
 } from '../../../src/shared/types.ts'
 import { fmt, fmtWatts, pretty, technologyName, useOverview } from '../api.ts'
@@ -39,6 +41,7 @@ import {
   Th,
 } from '../components.tsx'
 import { loadFill } from './PowerView.tsx'
+import { limitLabel } from './ResearchView.tsx'
 import { ItemTrendPanel, PowerTrendPanel } from './StatisticsView.tsx'
 
 // Factorio caps recipe productivity at +300%.
@@ -94,7 +97,25 @@ function SurfaceRow({ surface }: { surface: SurfaceSummary }) {
   )
 }
 
-function Research({ research }: { research: Overview['status']['research'] }) {
+/** The queue ETA, or what blocks it. Null when there is nothing to say. */
+function queueSummary({ queue, queue_seconds, blocked }: ResearchReport) {
+  if (!blocked) {
+    return queue_seconds === null ? null : `${formatDuration(queue_seconds)} left for the queue`
+  }
+  const name = technologyName(blocked.name, blocked.level)
+  const reason = blocked.pack ? `needs ${pretty(blocked.pack)}` : 'is blocked'
+  if (queue_seconds === null) return `${name} ${reason}`
+  const ahead = queue.length - blocked.count
+  return `${formatDuration(queue_seconds)} for ${ahead} ${ahead === 1 ? 'tech' : 'techs'}, then ${name} ${reason}`
+}
+
+function Research({
+  research,
+  report,
+}: {
+  research: Overview['status']['research']
+  report: ResearchReport
+}) {
   const queue = asArray(research.queue).slice(1)
   if (!research.current) return <Empty>Nothing being researched.</Empty>
   return (
@@ -111,6 +132,14 @@ function Research({ research }: { research: Overview['status']['research'] }) {
             {Math.round(research.current.progress * 100)}% complete
           </div>
           <Meter value={research.current.progress} className="fill-sky-400" />
+          <div className="mt-1.5 text-xs text-neutral-400">
+            {[
+              queueSummary(report),
+              limitLabel(report.limit) && `limited by ${limitLabel(report.limit)}`,
+            ]
+              .filter(Boolean)
+              .join(', ')}
+          </div>
         </div>
       </div>
       {queue.length > 0 && (
@@ -292,8 +321,18 @@ export function OverviewView() {
               </Table>
             </Panel>
             <div>
-              <Panel title="Research" icon={<FlaskConical className="size-4 text-amber-500" />}>
-                <Research research={status.research} />
+              <Panel
+                title={
+                  <a
+                    href="#/research"
+                    className="transition hover:text-amber-400 hover:transition-none"
+                  >
+                    Research
+                  </a>
+                }
+                icon={<FlaskConical className="size-4 text-amber-500" />}
+              >
+                <Research research={status.research} report={overview.research} />
               </Panel>
               <Panel
                 title={

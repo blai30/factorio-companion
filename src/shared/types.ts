@@ -227,6 +227,101 @@ export type PowerNetwork = {
 
 export type PowerReport = { networks: PowerNetwork[]; note: string }
 
+/** A pack counts as short below this share of what labs need. */
+export const PACK_TOLERANCE = 0.95
+
+/** Packs whose coverage is within this factor of the worst pack's are listed with it. */
+export const ALSO_SHORT_MARGIN = 1.1
+
+export type ResearchIngredient = { name: string; amount: number }
+
+export type ResearchTech = {
+  name: string
+  level: number
+  /** The tech labs are working on now. */
+  current: boolean
+  /** 0 to 1, 0 on queued techs. */
+  progress: number
+  units: number
+  units_remaining: number
+  unit_seconds: number
+  ingredients: ResearchIngredient[]
+  /** Progress units per minute. */
+  rate_per_min: number
+  /** Null when nothing can research it. */
+  eta_seconds: number | null
+  /** Time until this tech is done, counting everything before it. */
+  cumulative_seconds: number | null
+}
+
+/** A science pack of the current tech. */
+export type ResearchPack = {
+  name: string
+  per_unit: number
+  /** What labs would use at full capacity. */
+  need_per_min: number
+  produced_per_min: number
+  consumed_per_min: number
+  shortfall_per_min: number
+  /** Labs missing science packs that have none of this one. */
+  starved_labs: number
+}
+
+export type ResearchLabGroup = {
+  name: string
+  quality: string
+  count: number
+  /** Entity status name to count. */
+  statuses: Record<string, number>
+  speed: number
+  productivity: number
+}
+
+export type ResearchLimit =
+  | { kind: 'idle' | 'no_labs' | 'power' | 'labs'; message: string }
+  | {
+      kind: 'pack'
+      message: string
+      pack: string
+      /** Other packs of the tech that production covers about as little, worst first. Empty for delivery. */
+      also: string[]
+      /** Production is below need, or it keeps up but labs still run out (delivery or spoilage). */
+      cause: 'production' | 'delivery'
+      need_per_min: number
+      supply_per_min: number
+      starved_labs: number
+      labs_total: number
+      /** Research per minute once this pack's delivery is fixed, bound by production of every pack. */
+      headroom_per_min: number
+    }
+
+/** The first queued tech that can't be researched, and everything stuck behind it. */
+export type ResearchBlock = {
+  name: string
+  level: number
+  /** Techs from this one to the end of the queue. */
+  count: number
+  /** The pack production covers least of what labs would need. Unset when no lab can research it. */
+  pack?: string
+}
+
+export type ResearchReport = {
+  queue: ResearchTech[]
+  limit: ResearchLimit
+  /** Progress units per minute on the current tech. */
+  rate_per_min: number
+  capacity_per_min: number
+  labs_working: number
+  labs_total: number
+  /** Time to finish the techs before the first blocked one. Null when that is none. */
+  queue_seconds: number | null
+  blocked: ResearchBlock | null
+  packs: ResearchPack[]
+  labs: ResearchLabGroup[]
+  window: string
+  note: string
+}
+
 /** Why robots haven't filled a request yet. */
 export type ShortfallCause =
   | 'not_in_network'
@@ -546,6 +641,7 @@ export type Overview = {
   source: SourceInfo
   status: GameStatus
   power: PowerNetwork[]
+  research: ResearchReport
   top_produced: ProductionRow[]
   deficits: ProductionRow[]
 }
@@ -580,6 +676,7 @@ export function statusCategory(
       'no_minable_resources',
       'missing_required_fluid',
       'waiting_for_source_items',
+      'missing_science_packs',
     ].includes(status)
   )
     return 'starved'
