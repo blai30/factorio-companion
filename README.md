@@ -4,6 +4,8 @@ Companion app for Factorio with a local dashboard and an [MCP](https://modelcont
 
 Made for Factorio 2.x + Space Age (vanilla 2.x works too).
 
+![Dashboard overview](docs/screenshots/overview.png)
+
 ## How it works
 
 ```
@@ -82,6 +84,14 @@ The app serves a dashboard at http://127.0.0.1:7323. The sidebar shows the loade
 Items, machines, planets, signals, and technologies show their in-game icons and names, in your game's language. These are read straight from your Factorio install (`data\*\graphics` and `data\*\locale`) and never copied into this repo.
 
 Ask the agent to "open the dashboard" to get the link from `open_dashboard`.
+
+| | |
+| --- | --- |
+| ![Statistics](docs/screenshots/statistics.png) Statistics | ![Production chain](docs/screenshots/production-chain.png) Production chain |
+| ![Machines](docs/screenshots/machines.png) Machines | ![Logistics](docs/screenshots/logistics.png) Logistics |
+| ![Space platforms](docs/screenshots/platforms.png) Space platforms | ![Trains](docs/screenshots/trains.png) Trains |
+| ![Belts](docs/screenshots/belts.png) Belts | ![Bottleneck map](docs/screenshots/map.png) Bottleneck map |
+| ![Circuit networks](docs/screenshots/circuits.png) Circuit networks | |
 
 ## Tools
 
@@ -166,4 +176,4 @@ Layout:
 
 ## License
 
-[MIT](LICENSE). Factorio is a trademark of Wube Software. This project isn't affiliated with Wube, and no game assets are included.
+[MIT](LICENSE). Factorio is a trademark of Wube Software. This project isn't affiliated with Wube, and no game assets are included in the code (the icons in the screenshots come from a local install).
