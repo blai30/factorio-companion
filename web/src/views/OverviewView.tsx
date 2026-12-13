@@ -66,9 +66,9 @@ function Power({ networks }: { networks: PowerNetwork[] }) {
   const bySurface = new Map<string, PowerNetwork>();
   for (const network of networks) {
     const current = bySurface.get(network.surface);
-    if (!current || network.production_watts > current.production_watts) bySurface.set(network.surface, network);
+    if (!current || network.capacity_watts > current.capacity_watts) bySurface.set(network.surface, network);
   }
-  const rows = [...bySurface.values()].filter((network) => network.production_watts > 0).sort((a, b) => b.production_watts - a.production_watts);
+  const rows = [...bySurface.values()].filter((network) => network.capacity_watts > 0).sort((a, b) => b.capacity_watts - a.capacity_watts);
   return (
     <Table>
       <thead>
@@ -82,15 +82,15 @@ function Power({ networks }: { networks: PowerNetwork[] }) {
       </thead>
       <tbody>
         {rows.map((network) => {
-          const load = network.consumption_watts / network.production_watts;
+          const load = network.consumption_watts / network.capacity_watts;
+          const fill = network.satisfaction < 1 || load >= 1 ? "fill-rose-500" : load >= 0.9 ? "fill-amber-500" : "fill-emerald-500";
           return (
             <tr key={network.network_id}>
               <Td>{pretty(network.surface)}</Td>
               <Td numeric>{fmtWatts(network.consumption_watts)}</Td>
-              <Td numeric>{fmtWatts(network.production_watts)}</Td>
+              <Td numeric>{fmtWatts(network.capacity_watts)}</Td>
               <Td className="w-32">
-                {/* Generators throttle to demand, so load sits near 100% when healthy; only a brownout is a problem. */}
-                <Meter value={load} className={network.satisfaction < 1 ? "fill-rose-500" : "fill-emerald-500"} />
+                <Meter value={load} className={fill} />
               </Td>
               <Td>
                 {asArray(network.top_producers)

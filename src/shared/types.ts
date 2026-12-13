@@ -182,6 +182,8 @@ export type PowerNetwork = {
   poles: number;
   consumption_watts: number;
   production_watts: number;
+  /** Peak output of every generator on the network (solar at full daylight). */
+  capacity_watts: number;
   satisfaction: number;
   accumulator_charge?: number;
   top_producers: PowerEntry[] | Record<string, never>;

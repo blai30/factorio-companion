@@ -11,8 +11,30 @@ local function fmt(w)
   return string.format("%.2f %s", w, units[i])
 end
 
+-- Generators only produce what consumers draw, so capacity comes from each generator's prototype max instead.
+local GENERATOR_TYPES = { "generator", "burner-generator", "solar-panel", "fusion-generator" }
+local max_output_cache = {}
+local function max_output(entity)
+  local key = entity.name .. "/" .. entity.quality.name
+  if not max_output_cache[key] then
+    max_output_cache[key] = watts(entity.prototype.get_max_energy_production(entity.quality))
+  end
+  return max_output_cache[key]
+end
+
 local result = {}
 for _, s in ipairs(surfaces) do
+  local capacity_by_network = {}
+  for _, generator in pairs(s.find_entities_filtered { type = GENERATOR_TYPES, force = force }) do
+    local id = generator.electric_network_id
+    if id then
+      local output = max_output(generator)
+      -- Solar output scales with the surface (Vulcanus 4x, Fulgora 0.2x, and so on).
+      if generator.type == "solar-panel" then output = output * s.solar_power_multiplier end
+      capacity_by_network[id] = (capacity_by_network[id] or 0) + output
+    end
+  end
+
   local seen = {}
   for _, pole in pairs(s.find_entities_filtered { type = "electric-pole", force = force }) do
     local id = pole.electric_network_id
@@ -61,6 +83,8 @@ for _, s in ipairs(surfaces) do
         production = fmt(production),
         consumption_watts = round(consumption, 0),
         production_watts = round(production, 0),
+        capacity = fmt(capacity_by_network[id] or 0),
+        capacity_watts = round(capacity_by_network[id] or 0, 0),
         satisfaction = consumption > 0 and round(math.min(1, production / consumption), 3) or nil,
         accumulator_charge = capacity > 0 and round(stored / capacity, 3) or nil,
         top_consumers = top_c,
@@ -72,6 +96,6 @@ end
 table.sort(result, function(a, b) return a.consumption_watts > b.consumption_watts end)
 
 out {
-  note = "Averages over the chosen window. Satisfaction < 1 means demand exceeded supply (brownout) unless accumulators are discharging.",
+  note = "Consumption and production are averages over the chosen window; generators throttle to demand, so production tracks consumption. Capacity is the peak output of every generator on the network (solar at full daylight). Satisfaction < 1 means demand exceeded supply (brownout) unless accumulators are discharging.",
   networks = result,
 }

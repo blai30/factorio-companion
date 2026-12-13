@@ -230,7 +230,7 @@ to the saved state.`,
   server.registerTool(
     "get_power_stats",
     {
-      description: "Electric networks per surface: consumption vs production, satisfaction, accumulator charge, top consumers and producers.",
+      description: "Electric networks per surface: consumption vs production and generator capacity, satisfaction, accumulator charge, top consumers and producers.",
       inputSchema: {
         surface: z.string().default("*").describe("Surface, or '*' for all."),
         precision: z.enum(["five_seconds", "one_minute", "ten_minutes", "one_hour"]).default("one_minute"),
