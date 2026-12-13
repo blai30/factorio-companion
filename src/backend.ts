@@ -67,15 +67,17 @@ export function parseResponse(raw: string): unknown {
   }
 }
 
-// The first Lua command in a game is swallowed with an "achievements will be disabled, repeat the command"
-// warning (logged server-side, empty RCON reply). Send a probe until Lua actually runs.
-async function primeLua(client: RconClient): Promise<void> {
+/**
+ * Runs a no-op until Lua works. Returns whether the first command ran, which means the save already had console
+ * commands used: on a save that still has achievements enabled, Factorio refuses the first `/sc` and asks to repeat it.
+ */
+export async function primeLua(client: Pick<RconClient, 'execute'>): Promise<boolean> {
   for (let i = 0; i < 3; i++) {
     if (
       (await client.execute("/sc rcon.print('factorio-companion-ready')")).trim() ===
       'factorio-companion-ready'
     )
-      return
+      return i === 0
   }
   throw new GameError('The game did not execute Lua commands over RCON.')
 }
@@ -150,6 +152,10 @@ export class SnapshotBackend {
   private client: RconClient | null = null
   loaded: SaveInfo | null = null
   pinnedSave: string | null = null
+  /** Whether the loaded save had console commands used before this app ran any. Null until a save loads. */
+  commandsUsedBefore: boolean | null = null
+  /** game.ticks_played minus game.tick, measured at load before pausing. Constant while the game runs; ticks_played keeps counting while paused. Null until a save loads. */
+  ticksPlayedOffset: number | null = null
   // Serializes start/stop/queries so concurrent callers (MCP + dashboard) never race a reload.
   private chain: Promise<unknown> = Promise.resolve()
   private state: SourceInfo['state'] = 'loading'
@@ -304,6 +310,8 @@ export class SnapshotBackend {
 
   private async launch(save: SaveInfo): Promise<void> {
     this.stop()
+    this.commandsUsedBefore = null
+    this.ticksPlayedOffset = null
     this.killStale()
     const snapshot = await this.prepareRuntime(save)
     const gamePort = await freePort('udp')
@@ -370,7 +378,12 @@ export class SnapshotBackend {
       }
     }
     this.client = client
-    await primeLua(client)
+    this.commandsUsedBefore = await primeLua(client)
+    // Measured before pausing: ticks_played keeps counting while paused, so the offset to game.tick is only stable now.
+    const offset = parseResponse(
+      await client.execute('/sc rcon.print(game.ticks_played - game.tick)')
+    )
+    this.ticksPlayedOffset = typeof offset === 'number' && Number.isFinite(offset) ? offset : null
     // Freeze the simulation so every query sees the save exactly as it was written.
     await client.execute('/sc game.tick_paused = true')
     if (

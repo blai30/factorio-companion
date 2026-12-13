@@ -34,7 +34,7 @@ export class IconIndex {
   }
 
   /** Every PNG under `<mod>/graphics/<folder>`, keyed by file name, built on first use. */
-  private index(folder: 'icons' | 'technology'): Map<string, string> {
+  private index(folder: 'icons' | 'technology' | 'achievement'): Map<string, string> {
     let files = this.indexes.get(folder)
     if (!files) {
       files = new Map()
@@ -59,5 +59,10 @@ export class IconIndex {
   findTechnology(name: string): string | null {
     const files = this.index('technology')
     return files.get(name) ?? files.get(name.replace(/-\d+$/, '')) ?? null
+  }
+
+  /** Path of an achievement's icon, or null. */
+  findAchievement(name: string): string | null {
+    return this.index('achievement').get(name) ?? null
   }
 }

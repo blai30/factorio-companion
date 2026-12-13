@@ -75,10 +75,12 @@ function parseSignal(signal: string) {
 export function Icon({
   name,
   technology,
+  achievement,
   className,
 }: {
   name: string
   technology?: boolean
+  achievement?: boolean
   className?: string
 }) {
   const { name: base, quality } = parseSignal(name)
@@ -93,7 +95,13 @@ export function Icon({
     >
       {/* Icon files hold mipmaps side by side; cover + left keeps only the full-size one. */}
       <img
-        src={technology ? `/icons/technology/${base}.png` : `/icons/${base}.png`}
+        src={
+          technology
+            ? `/icons/technology/${base}.png`
+            : achievement
+              ? `/icons/achievement/${base}.png`
+              : `/icons/${base}.png`
+        }
         alt=""
         loading="lazy"
         onError={() => setFailed(true)}

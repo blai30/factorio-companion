@@ -78,3 +78,26 @@ export function loadNames(dataDir: string, language: string): Record<string, str
   }
   return names
 }
+
+export type AchievementText = {
+  names: Record<string, string>
+  descriptions: Record<string, string>
+}
+
+/** Achievement names and descriptions in `language`, with English for anything it lacks. Kept apart from `loadNames` because achievement names collide with technology names. */
+export function loadAchievementText(dataDir: string, language: string): AchievementText {
+  const languages =
+    language === 'en'
+      ? [readLanguage(dataDir, 'en')]
+      : [readLanguage(dataDir, language), readLanguage(dataDir, 'en')]
+  const text: AchievementText = { names: {}, descriptions: {} }
+  for (const sections of languages) {
+    for (const [section, into] of [
+      ['achievement-name', text.names],
+      ['achievement-description', text.descriptions],
+    ] as const) {
+      for (const [key, value] of sections.get(section) ?? []) into[key] ??= value
+    }
+  }
+  return text
+}

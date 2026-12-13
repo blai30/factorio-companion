@@ -12,6 +12,7 @@ import {
   Map as MapIcon,
   Rocket,
   TrainFront,
+  Trophy,
   Workflow,
   Zap,
 } from 'lucide-react'
@@ -19,6 +20,7 @@ import { useEffect, useEffectEvent, useState } from 'react'
 
 import type { SourceInfo } from '../../src/shared/types.ts'
 import { api, type Latest, useOptions, useServerEvents } from './api.ts'
+import { AchievementsView } from './views/AchievementsView.tsx'
 import { BeltsView } from './views/BeltsView.tsx'
 import { CircuitsView } from './views/CircuitsView.tsx'
 import { LogisticsView } from './views/LogisticsView.tsx'
@@ -37,6 +39,7 @@ const ROUTES = [
   { id: 'statistics', label: 'Statistics', icon: ChartLine },
   { id: 'power', label: 'Power', icon: Zap },
   { id: 'research', label: 'Research', icon: FlaskConical },
+  { id: 'achievements', label: 'Achievements', icon: Trophy },
   { id: 'ratios', label: 'Production chain', icon: Workflow },
   { id: 'machines', label: 'Machines', icon: Factory },
   { id: 'logistics', label: 'Logistics', icon: Bot },
@@ -69,6 +72,7 @@ const RERUN: Partial<Record<Route, keyof Latest>> = {
   machines: 'machines',
   power: 'power',
   research: 'research',
+  achievements: 'achievements',
   logistics: 'logistics',
   platforms: 'platforms',
   trains: 'trains',
@@ -163,6 +167,7 @@ export function App() {
           <PowerView latest={latest.power} options={options} reloads={reloads} />
         )}
         {route === 'research' && <ResearchView latest={latest.research} />}
+        {route === 'achievements' && <AchievementsView latest={latest.achievements} />}
         {route === 'ratios' && <RatiosView latest={latest.ratios} options={options} />}
         {route === 'machines' && <MachinesView latest={latest.machines} options={options} />}
         {route === 'logistics' && <LogisticsView latest={latest.logistics} options={options} />}

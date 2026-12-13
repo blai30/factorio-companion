@@ -17,6 +17,7 @@ function fakeDataDir() {
     'space-age/graphics/icons/foundry.png',
     'base/graphics/icons/signal/signal_A.png',
     'base/graphics/technology/mining-productivity.png',
+    'space-age/graphics/achievement/express-delivery.png',
   ]
   for (const file of files) {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true })
@@ -54,6 +55,14 @@ describe('IconIndex', () => {
       icons.findTechnology('mining-productivity-3'),
       path.join(root, 'base/graphics/technology/mining-productivity.png')
     )
+  })
+
+  it('finds achievement icons', () => {
+    assert.equal(
+      icons.findAchievement('express-delivery'),
+      path.join(root, 'space-age/graphics/achievement/express-delivery.png')
+    )
+    assert.equal(icons.findAchievement('iron-plate'), null)
   })
 
   it('returns null for unknown names', () => {

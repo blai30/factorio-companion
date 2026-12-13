@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { describe, it } from 'node:test'
 
-import { gameLanguage, loadNames } from '../src/locale.ts'
+import { gameLanguage, loadAchievementText, loadNames } from '../src/locale.ts'
 
 function fakeDataDir() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'factorio-locale-'))
@@ -65,5 +65,34 @@ describe('gameLanguage', () => {
     fs.mkdirSync(path.join(userDataDir, 'config'))
     fs.writeFileSync(path.join(userDataDir, 'config', 'config.ini'), '[general]\nlocale=xx\n')
     assert.equal(gameLanguage(root, userDataDir), 'en')
+  })
+})
+
+describe('loadAchievementText', () => {
+  it('reads achievement names and descriptions with English as the fallback', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'factorio-locale-'))
+    const files: Record<string, string> = {
+      'base/locale/en/base.cfg': [
+        '[technology-name]',
+        'steam-power=Steam power tech',
+        '[achievement-name]',
+        'steam-power=Steam power',
+        'lazy-bastard=Lazy bastard',
+        '[achievement-description]',
+        'lazy-bastard=Launch a rocket while crafting no more than 111 items by hand.',
+      ].join('\n'),
+      'base/locale/de/base.cfg': '[achievement-name]\nlazy-bastard=Faulpelz\n',
+    }
+    for (const [file, text] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true })
+      fs.writeFileSync(path.join(root, file), text)
+    }
+    const text = loadAchievementText(root, 'de')
+    assert.equal(text.names['lazy-bastard'], 'Faulpelz')
+    assert.equal(text.names['steam-power'], 'Steam power')
+    assert.equal(
+      text.descriptions['lazy-bastard'],
+      'Launch a rocket while crafting no more than 111 items by hand.'
+    )
   })
 })

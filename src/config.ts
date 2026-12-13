@@ -28,16 +28,26 @@ function registrySteamPaths(): string[] {
   return result
 }
 
+function steamRoots(): string[] {
+  return process.platform === 'win32'
+    ? [...registrySteamPaths(), 'C:\\Program Files (x86)\\Steam']
+    : [
+        path.join(os.homedir(), '.steam', 'steam'),
+        path.join(os.homedir(), '.local', 'share', 'Steam'),
+      ]
+}
+
+let cachedSteamRoot: string | null | undefined
+
+/** Steam's install folder, or null when Steam isn't installed. */
+export function steamRoot(): string | null {
+  cachedSteamRoot ??= steamRoots().find((root) => fs.existsSync(root)) ?? null
+  return cachedSteamRoot
+}
+
 function steamLibraries(): string[] {
-  const roots =
-    process.platform === 'win32'
-      ? [...registrySteamPaths(), 'C:\\Program Files (x86)\\Steam']
-      : [
-          path.join(os.homedir(), '.steam', 'steam'),
-          path.join(os.homedir(), '.local', 'share', 'Steam'),
-        ]
   const libraries: string[] = []
-  for (const root of roots) {
+  for (const root of steamRoots()) {
     libraries.push(root)
     const vdf = path.join(root, 'steamapps', 'libraryfolders.vdf')
     if (fs.existsSync(vdf)) {
@@ -88,6 +98,10 @@ export type Settings = {
   appHome: string
   startupTimeoutMs: number
   port: number
+  /** Override for achievements.dat (read-only). Null finds it in Steam's userdata folder. */
+  achievementsDat: string | null
+  /** Override for the folder with Steam's stats cache and schema (read-only). */
+  steamStatsDir: string | null
 }
 
 export function settingsFromEnv(overrides: Partial<Settings> = {}): Settings {
@@ -97,6 +111,8 @@ export function settingsFromEnv(overrides: Partial<Settings> = {}): Settings {
     appHome: process.env.FACTORIO_COMPANION_HOME ?? defaultAppHome(),
     startupTimeoutMs: Number(process.env.FACTORIO_COMPANION_STARTUP_TIMEOUT ?? 300) * 1000,
     port: Number(process.env.FACTORIO_COMPANION_PORT ?? 7323),
+    achievementsDat: process.env.FACTORIO_ACHIEVEMENTS_DAT ?? null,
+    steamStatsDir: process.env.STEAM_STATS_DIR ?? null,
     ...overrides,
   }
 }

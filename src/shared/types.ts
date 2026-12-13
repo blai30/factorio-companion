@@ -322,6 +322,45 @@ export type ResearchReport = {
   note: string
 }
 
+/** A read-only file the achievements report comes from. `modified` is epoch ms. */
+export type AchievementSource = { path: string | null; modified: number | null; error?: string }
+
+export const ACHIEVEMENT_STATUSES = [
+  'unlocked',
+  'ineligible',
+  'unverifiable',
+  'in_progress',
+  'eligible',
+] as const
+export type AchievementStatus = (typeof ACHIEVEMENT_STATUSES)[number]
+
+/** Counter progress, or play time against a time limit (`ticks`). */
+export type AchievementProgress = { current: number; target: number; unit: 'count' | 'ticks' }
+
+export type Achievement = {
+  name: string
+  title: string
+  description: string
+  type: string
+  status: AchievementStatus
+  /** Epoch ms, from Steam. */
+  unlocked_at?: number
+  progress?: AchievementProgress
+  /** Why the achievement is ineligible or unverifiable. */
+  reason?: string
+  note?: string
+}
+
+export type AchievementsReport = {
+  achievements: Achievement[]
+  unlocked: number
+  total: number
+  ticks_played: number
+  commands_used: boolean
+  finished: boolean
+  sources: { dat: AchievementSource; steam: AchievementSource }
+}
+
 /** Why robots haven't filled a request yet. */
 export type ShortfallCause =
   | 'not_in_network'
@@ -660,6 +699,16 @@ export function formatDuration(seconds: number): string {
   if (seconds < 60) return '<1 min'
   if (seconds < 3600) return `~${Math.round(seconds / 60)} min`
   return `~${(seconds / 3600).toFixed(1)} h`
+}
+
+/** Play time from ticks: "38h 50m", "40h", "12m". */
+export function formatPlayTime(ticks: number): string {
+  if (ticks > 0 && ticks < 3600) return '<1m'
+  const minutes = Math.floor(ticks / 3600)
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  if (hours === 0) return `${rest}m`
+  return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`
 }
 
 /** Buckets Factorio entity statuses into the colors used by the dashboard. */

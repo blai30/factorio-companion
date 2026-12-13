@@ -2,8 +2,9 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 
+import { filterAchievements } from './achievements.ts'
 import { type GameService, UserError } from './service.ts'
-import { HISTORY_WINDOWS } from './shared/types.ts'
+import { ACHIEVEMENT_STATUSES, HISTORY_WINDOWS } from './shared/types.ts'
 
 const INSTRUCTIONS = `Tools for helping a player with their current Factorio 2.x / Space Age game. No mods are used.
 
@@ -29,6 +30,8 @@ Typical workflow:
 9. Belts: get_belt_flow measures belts in an area: each lane's fill and actual items/s against capacity, and whether
    it's backed up (the problem is downstream), at capacity (the belt is the limit), flowing, sparse, or imbalanced.
    It also gives balancer advice: where a balancer is needed and where one does nothing.
+10. Achievements: get_achievements shows what's unlocked, progress, and what the loaded save can still earn, with
+   the reason when it can't (eg. the game was already cleared, a time limit passed, achievements are disabled by console commands or the map editor).
 
 Visual dashboard: results of calculate_ratios, find_machines, inspect_circuit_network, get_logistics, get_space_platforms, get_trains, get_belt_flow and show_area_map are
 also drawn in a local web dashboard (production flow diagram, machine status heatmap, circuit graph). Call
@@ -344,6 +347,33 @@ lacks. Also shown in the dashboard.`,
       },
     },
     (args) => wrap(() => service.research(args))
+  )
+
+  server.registerTool(
+    'get_achievements',
+    {
+      description: `Achievements: unlocked state and unlock date (from Steam's local cache), progress toward counters (from
+achievements.dat, which counts across all games), and whether each one can still be earned in the loaded save, with the
+reason when it can't: achievements disabled (console commands or map editor), no enemies, game already cleared, rocket already launched, over a time
+limit (eg. Express delivery's 40 hours), built a forbidden entity, or researched in the wrong order. Lazy bastard's
+hand-craft count and a few other per-game trackers aren't readable and show as unverifiable. Read-only: nothing is
+unlocked or changed. Also shown in the dashboard.`,
+      inputSchema: {
+        status: z
+          .enum(ACHIEVEMENT_STATUSES)
+          .optional()
+          .describe('Only achievements with this status.'),
+        name: z
+          .string()
+          .optional()
+          .describe('Only achievements whose internal or display name contains this text.'),
+      },
+    },
+    ({ status, name }) =>
+      wrap(async () => {
+        const { _source, ...report } = await service.achievements({})
+        return { ...filterAchievements(report, status, name), _source }
+      })
   )
 
   server.registerTool(
@@ -711,7 +741,7 @@ machines needed for a target, and power. Handy for 'is it better to use prod mod
   server.registerTool(
     'open_dashboard',
     {
-      description: `Get the URL of the local visual dashboard (save overview, power networks, research planner, production flow diagrams, machine status heatmaps,
+      description: `Get the URL of the local visual dashboard (save overview, power networks, research planner, achievements, production flow diagrams, machine status heatmaps,
 logistic networks, space platforms, trains, belt flow, circuit network graphs, ratio calculator). Share it with the user when a visual would help; it updates live as you call tools.`,
     },
     () =>
@@ -722,6 +752,7 @@ logistic networks, space platforms, trains, belt flow, circuit network graphs, r
           '#/statistics',
           '#/power',
           '#/research',
+          '#/achievements',
           '#/ratios',
           '#/machines',
           '#/logistics',

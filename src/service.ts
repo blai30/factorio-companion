@@ -1,6 +1,8 @@
 // Game operations shared by the MCP tools and the dashboard API.
 import fs from 'node:fs'
 
+import { accountPaths, readAccount } from './account.ts'
+import { buildAchievementsReport, type RawAchievementsReport } from './achievements.ts'
 import { GameError, listSaves, SnapshotBackend } from './backend.ts'
 import { buildBeltReport, type RawLayout, type RawSample, type SamplePair } from './belts.ts'
 import {
@@ -10,12 +12,14 @@ import {
   type GameData,
   type SolveOptions,
 } from './calc.ts'
-import { savesDir, type Settings } from './config.ts'
+import { factorioDataDir, savesDir, type Settings } from './config.ts'
+import { type AchievementText, gameLanguage, loadAchievementText } from './locale.ts'
 import { buildLogisticsReport, type RawLogisticsReport } from './logistics.ts'
 import { buildPlatformsReport, type RawPlatformsReport } from './platforms.ts'
 import { buildPowerReport, type RawPowerReport } from './power.ts'
 import { buildResearchReport, type RawResearchReport } from './research.ts'
 import {
+  type AchievementsReport,
   asArray,
   type BeltReport,
   type CircuitReport,
@@ -61,6 +65,7 @@ export type Latest = {
   belts?: { request: Record<string, unknown>; result: BeltReport; at: number }
   power?: { request: Record<string, unknown>; result: PowerReport; at: number }
   research?: { request: Record<string, unknown>; result: ResearchReport; at: number }
+  achievements?: { request: Record<string, unknown>; result: AchievementsReport; at: number }
 }
 
 const clean = (args: Record<string, unknown>) =>
@@ -71,6 +76,7 @@ export class GameService {
   readonly settings: Settings
   readonly latest: Latest = {}
   private gameData: { key: string; data: GameData } | null = null
+  private achievementText: AchievementText | null = null
   private listeners = new Set<() => void>()
   private sourceListeners = new Set<(source: SourceInfo) => void>()
   private readonly abort = new AbortController()
@@ -236,6 +242,37 @@ export class GameService {
     const report = buildResearchReport(raw as unknown as RawResearchReport)
     this.remember('research', { request: args, result: report, at: Date.now() })
     return { ...report, _source: raw._source }
+  }
+
+  /** Unlocks from Steam, progress from achievements.dat, and what the loaded save can still earn. All read-only. */
+  async achievements(args: Record<string, unknown> = {}) {
+    const raw = await this.call('achievements', args)
+    const account = readAccount(accountPaths(this.settings))
+    const probe = raw as unknown as RawAchievementsReport
+    // ticks_played keeps counting while the copy is paused, so rebuild it from the frozen tick.
+    const offset = this.backend.ticksPlayedOffset
+    const corrected = offset === null ? probe : { ...probe, ticks_played: probe.tick + offset }
+    const report = buildAchievementsReport({
+      raw: corrected,
+      dat: account.dat,
+      steam: account.steam,
+      sources: account.sources,
+      commandsUsed: this.backend.commandsUsedBefore === true,
+      text: this.loadAchievementText(),
+    })
+    this.remember('achievements', { request: args, result: report, at: Date.now() })
+    return { ...report, _source: raw._source }
+  }
+
+  private loadAchievementText(): AchievementText {
+    const exe = this.settings.factorioExe
+    if (!exe) return { names: {}, descriptions: {} }
+    const dataDir = factorioDataDir(exe)
+    this.achievementText ??= loadAchievementText(
+      dataDir,
+      gameLanguage(dataDir, this.settings.userDataDir)
+    )
+    return this.achievementText
   }
 
   /** Samples belt lanes in pairs one tick apart, spread out so inserter bursts average out, and measures flow. */

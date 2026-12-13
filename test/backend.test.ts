@@ -9,6 +9,7 @@ import {
   copyIfChanged,
   GameError,
   parseResponse,
+  primeLua,
   SnapshotBackend,
 } from '../src/backend.ts'
 import { settingsFromEnv } from '../src/config.ts'
@@ -129,5 +130,23 @@ describe('source state', () => {
       (err: unknown) => err instanceof GameError && err.message === 'The app is shutting down.'
     )
     assert.ok(!states.includes('loading'))
+  })
+})
+
+describe('primeLua', () => {
+  const client = (...responses: string[]) => ({
+    execute: async () => responses.shift() ?? '',
+  })
+
+  it('reports commands already used when the first command runs', async () => {
+    assert.equal(await primeLua(client('factorio-companion-ready\n')), true)
+  })
+
+  it('reports commands not used when Factorio asks to repeat the first command', async () => {
+    assert.equal(await primeLua(client('', 'factorio-companion-ready\n')), false)
+  })
+
+  it('fails when Lua never runs', async () => {
+    await assert.rejects(primeLua(client('', '', '')), GameError)
   })
 })

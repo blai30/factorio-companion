@@ -21,6 +21,7 @@ Made for Factorio 2.x + Space Age (vanilla 2.x works too).
 Run `pnpm start` and leave it running next to the game. It loads your newest save into a hidden headless Factorio server using the `factorio.exe` you already have (Steam allows running it alongside the game). The copy is paused, and every answer reflects your factory exactly as saved. When you save (Ctrl+S or autosave), the app reloads the copy in the background and the dashboard updates.
 
 - Your saves, mods, settings, and blueprints are never written to. The app only reads `saves\*.zip` and `mods\mod-list.json` / `mod-settings.dat` / mod zips, and copies them to `%LOCALAPPDATA%\factorio-companion`
+- For the Achievements page, the app also reads (never writes) your `achievements.dat` from Steam's userdata folder and Steam's achievement cache in `appcache\stats`
 - No mods are added. Nothing is sent to the game you're playing. Achievements aren't affected
 - The headless server listens on `127.0.0.1` only, with a random port, RCON password, and game password. It runs at below-normal CPU priority
 - The copy stays loaded while the app runs (a second copy of your factory in RAM)
@@ -74,6 +75,7 @@ The app serves a dashboard at http://127.0.0.1:7323. The sidebar shows the loade
 - Statistics: production, consumption, and electricity graphs from 5 seconds to 1000 hours (the same history as the in-game statistics windows)
 - Power: every electric network with usage, capacity, load, accumulator charge and runtime, and lightning income on Fulgora, plus warnings for overloaded or near-capacity networks, lightning that doesn't keep up, solar that won't last the night, and draining accumulators
 - Research: queue with an ETA per tech, research rate against lab capacity, science pack supply against what labs need, and what limits research
+- Achievements: unlocked achievements with dates, progress toward counters, and which ones the loaded save can still earn, with the reason when it can't (eg. the game was already cleared, a time limit passed, achievements are disabled by console commands or the map editor)
 - Production chain: flow diagram and machine counts from `calculate_ratios`
 - Machines: machine groups with a status bar per group (working, starved, output blocked, power)
 - Logistics: robot networks with charging, storage, and unfilled requests with likely causes, plus personal roboports in a compact table
@@ -93,7 +95,7 @@ Ask the agent to "open the dashboard" to get the link from `open_dashboard`.
 | ![Machines](docs/screenshots/machines.png) Machines                 | ![Logistics](docs/screenshots/logistics.png) Logistics                      |
 | ![Space platforms](docs/screenshots/platforms.png) Space platforms  | ![Trains](docs/screenshots/trains.png) Trains                               |
 | ![Belts](docs/screenshots/belts.png) Belts                          | ![Bottleneck map](docs/screenshots/map.png) Bottleneck map                  |
-| ![Circuit networks](docs/screenshots/circuits.png) Circuit networks |                                                                             |
+| ![Circuit networks](docs/screenshots/circuits.png) Circuit networks | ![Achievements](docs/screenshots/achievements.png) Achievements             |
 
 ## Tools
 
@@ -108,6 +110,7 @@ Ask the agent to "open the dashboard" to get the link from `open_dashboard`.
 | `advance_ticks`                      | Steps the paused copy forward N ticks to watch circuits/machines change (the dashboard and every agent see it until the next save)                                                                                                            |
 | `get_power_stats`                    | Electric networks: consumption, capacity, load, accumulators, top consumers and generators, and warnings (overloaded, near capacity, lightning short of demand, solar short at night, accumulators draining)                                  |
 | `get_research`                       | Research queue ETA, research rate vs lab capacity, science pack supply vs need, and what limits research (a short pack, lab count, or power)                                                                                                  |
+| `get_achievements`                   | Unlocked achievements, progress, and what the loaded save can still earn (with the reason when it can't)                                                                                                                                      |
 | `get_logistics`                      | Logistic robot networks: robots, charging queues, storage, and requests robots haven't filled, each with a likely cause                                                                                                                       |
 | `get_space_platforms`                | Space platforms: state, route, speed, schedule, hub requests waiting on rockets, thrusters and fuel, asteroid chunks, turret ammo, and flagged problems                                                                                       |
 | `get_trains`                         | Trains and stations: stuck trains, trains waiting at signals, station limits vs trains assigned, heading there, and queued, plus each train's schedule and cargo                                                                              |
@@ -149,6 +152,8 @@ Example prompts:
 | ------------------------------------ | ----------------------------------- | ---------------------------------------- |
 | `FACTORIO_EXE`                       | auto (Steam libraries)              | Path to `factorio.exe`                   |
 | `FACTORIO_USER_DATA_DIR`             | `%APPDATA%\Factorio`                | Where your saves/mods live (read-only)   |
+| `FACTORIO_ACHIEVEMENTS_DAT`          | auto (Steam userdata)               | Path to `achievements.dat` (read-only)   |
+| `STEAM_STATS_DIR`                    | auto (`<Steam>\appcache\stats`)     | Folder with Steam's achievement cache    |
 | `FACTORIO_COMPANION_HOME`            | `%LOCALAPPDATA%\factorio-companion` | Private working folder (save copy, logs) |
 | `FACTORIO_COMPANION_PORT`            | `7323`                              | Dashboard and MCP port                   |
 | `FACTORIO_COMPANION_STARTUP_TIMEOUT` | `300`                               | Seconds to wait for a save to load       |
@@ -180,6 +185,8 @@ Layout:
 - `src/dashboard.ts`: dashboard JSON API and live events
 - `src/icons.ts`: finds in-game icons in the Factorio install by name
 - `src/locale.ts`: reads in-game display names from the Factorio install
+- `src/achievements.ts`: achievement statuses and eligibility rules
+- `src/account.ts`, `src/achievements-dat.ts`, `src/steam-stats.ts`: find and parse `achievements.dat` and Steam's achievement cache (read-only)
 - `src/shared/types.ts`: types shared with the frontend
 - `web/`: React dashboard (Vite, Tailwind CSS, visx, lucide)
 

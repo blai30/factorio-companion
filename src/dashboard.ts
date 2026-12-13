@@ -25,6 +25,7 @@ export function apiRoutes(service: GameService): Record<string, ApiRoute> {
     'POST /api/history/power': async (b) => service.call('history', { ...b, kind: 'power' }),
     'POST /api/power': async (b) => service.power(b),
     'POST /api/research': async (b) => service.research(b),
+    'POST /api/achievements': async (b) => service.achievements(b),
     'GET /api/saves': async () => ({ saves: service.saves(), current: service.backend.describe() }),
     'POST /api/load': async (b) => service.loadSave((b.save_name as string) || null),
     'POST /api/ratios': async (b) => service.ratios(b as unknown as RatioRequest),
@@ -45,11 +46,11 @@ export function apiRoutes(service: GameService): Record<string, ApiRoute> {
       }
       const tags = await service.call('map_tags')
       const status = await service.call('status')
-      return {
       // Already in the game's planet order (see all_surfaces in prelude.lua).
       const surfaces = Array.isArray(status.surfaces)
         ? (status.surfaces as { name: string; planet?: string }[])
         : []
+      return {
         items: [...products].sort(),
         machines: Object.entries(data.machines)
           .filter(([, m]) => m.unlocked)

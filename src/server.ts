@@ -199,9 +199,17 @@ export async function startServer(
       send(res, 200, await route(body))
       return
     }
-    const iconMatch = pathname.match(/^\/icons\/(technology\/)?([A-Za-z0-9_-]+)\.png$/)
+    const iconMatch = pathname.match(
+      /^\/icons\/(?:(technology|achievement)\/)?([A-Za-z0-9_-]+)\.png$/
+    )
     if (iconMatch?.[2]) {
-      const file = iconMatch[1] ? icons?.findTechnology(iconMatch[2]) : icons?.find(iconMatch[2])
+      const [, folder, name] = iconMatch
+      const file =
+        folder === 'technology'
+          ? icons?.findTechnology(name)
+          : folder === 'achievement'
+            ? icons?.findAchievement(name)
+            : icons?.find(name)
       if (!file) {
         res.writeHead(404).end()
         return
