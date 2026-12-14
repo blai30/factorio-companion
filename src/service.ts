@@ -18,6 +18,7 @@ import { type AchievementText, gameLanguage, loadAchievementText } from './local
 import { buildLogisticsReport, type RawLogisticsReport } from './logistics.ts'
 import { buildPlatformsReport, type RawPlatformsReport } from './platforms.ts'
 import { buildPowerReport, type RawPowerReport } from './power.ts'
+import { buildQualityReport, type RawQualityReport } from './quality.ts'
 import { buildResearchReport, type RawResearchReport } from './research.ts'
 import {
   type AchievementsReport,
@@ -34,6 +35,7 @@ import {
   type PlatformsReport,
   type PowerReport,
   type ProductionRow,
+  type QualityReport,
   type ResearchReport,
   type SolveResult,
   type SourceInfo,
@@ -68,6 +70,7 @@ export type Latest = {
   power?: { request: Record<string, unknown>; result: PowerReport; at: number }
   research?: { request: Record<string, unknown>; result: ResearchReport; at: number }
   bottleneck?: { request: Record<string, unknown>; result: BottleneckReport; at: number }
+  quality?: { request: Record<string, unknown>; result: QualityReport; at: number }
   achievements?: { request: Record<string, unknown>; result: AchievementsReport; at: number }
 }
 
@@ -283,6 +286,25 @@ export class GameService {
       throw new UserError(`No machines make ${item}${surface ? ` on ${surface}` : ''}.`)
     }
     this.remember('bottleneck', { request: args, result: report, at: Date.now() })
+    return { ...report, _source: raw._source }
+  }
+
+  /** Quality sources, upcycling loops, and uncommon+ stock with upgrades. */
+  async quality(args: Record<string, unknown>) {
+    const surface =
+      typeof args.surface === 'string' && args.surface !== '' ? args.surface : undefined
+    const window = args.window ?? '10m'
+    if (window !== '10m' && window !== '1h') throw new UserError("window must be '10m' or '1h'.")
+    const raw = (await this.call('quality', { window })) as unknown as RawQualityReport & {
+      _source: unknown
+    }
+    if (asArray(raw.rules).length <= 1) throw new UserError("Quality isn't available in this game.")
+    const surfaces = asArray(raw.surfaces)
+    if (surface && !surfaces.includes(surface)) {
+      throw new UserError(`Unknown surface '${surface}'. Surfaces: ${surfaces.join(', ')}`)
+    }
+    const report = buildQualityReport(raw, surface)
+    this.remember('quality', { request: args, result: report, at: Date.now() })
     return { ...report, _source: raw._source }
   }
 

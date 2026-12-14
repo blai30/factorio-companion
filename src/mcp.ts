@@ -35,8 +35,10 @@ Typical workflow:
 11. Bottlenecks: find_bottleneck answers "why is my research slow?" or "why are my rocket parts slow?" with a chain
    from the target down to the root cause (starved, backed up, no power, under-built with machines to add, shipping
    between surfaces, stale science packs). Use it first for any "why is X slow" question, then the tools above for detail.
+12. Quality: get_quality covers quality modules and their odds per tier, upcycling loops (yield and where a loop
+   stalls), and uncommon+ items lying around that could replace normal machines and modules.
 
-Visual dashboard: results of calculate_ratios, find_bottleneck, find_machines, inspect_circuit_network, get_logistics, get_space_platforms, get_trains, get_belt_flow and show_area_map are
+Visual dashboard: results of calculate_ratios, find_bottleneck, get_quality, find_machines, inspect_circuit_network, get_logistics, get_space_platforms, get_trains, get_belt_flow and show_area_map are
 also drawn in a local web dashboard (production flow diagram, machine status heatmap, circuit graph). Call
 open_dashboard to get its URL and share it with the user when a picture would help.
 Positions are shown as [gps=x,y,surface] strings which the user can paste into Factorio chat to ping the spot.
@@ -394,6 +396,32 @@ also. Statuses are a snapshot from the save. Start here for "why is X slow" ques
       },
     },
     (args) => wrap(() => service.bottleneck(args))
+  )
+
+  server.registerTool(
+    'get_quality',
+    {
+      description: `Quality overview: where quality comes from and where it ends up, on every surface (or one).
+sources: machine groups with a quality chance (quality modules) that aren't in a loop, with the chance, the output
+share per quality (2.1 rules read from the game, capped at the best unlocked quality), expected uncommon+ per minute
+at full speed, and measured output per quality (per minute and lifetime). loops: upcycling loops found by recipe (a
+recycler with quality on X-recycling plus machines crafting X on the same surface, or a recycler with quality on a
+self-recycling recipe), with crafters, statuses, chances, and item flows per tier, the loop's recyclers (any
+quality), the expected yield of top-quality items per normal item of input, measured top-quality output, and stalls
+per tier (missing: a tier's ingredients pile up with no crafter for that tier; backed_up; no_power; starved on the
+normal tier; plus a recycler stall when the recyclers are backed up or out of power). stock: uncommon+ items held
+(logistic network storage, player inventories) vs placed, upgrades (idle better-quality machines and modules that
+could replace lower-quality ones in groups that keep up, with the gain: speed, productivity, quality, or power), and
+quality modules doing nothing because the recipe blocks quality. Flows are surface-wide. Also shown in the dashboard.`,
+      inputSchema: {
+        surface: z.string().optional().describe('Only this surface. Default: every surface.'),
+        window: z
+          .enum(['10m', '1h'])
+          .default('10m')
+          .describe('Averaging window for production and consumption.'),
+      },
+    },
+    (args) => wrap(() => service.quality(args))
   )
 
   server.registerTool(
@@ -788,7 +816,7 @@ machines needed for a target, and power. Handy for 'is it better to use prod mod
   server.registerTool(
     'open_dashboard',
     {
-      description: `Get the URL of the local visual dashboard (save overview, power networks, research planner, achievements, production flow diagrams, machine status heatmaps,
+      description: `Get the URL of the local visual dashboard (save overview, power networks, research planner, quality overview, achievements, production flow diagrams, machine status heatmaps,
 logistic networks, space platforms, trains, belt flow, circuit network graphs, ratio calculator). Share it with the user when a visual would help; it updates live as you call tools.`,
     },
     () =>
@@ -800,6 +828,7 @@ logistic networks, space platforms, trains, belt flow, circuit network graphs, r
           '#/power',
           '#/research',
           '#/bottleneck',
+          '#/quality',
           '#/achievements',
           '#/ratios',
           '#/machines',

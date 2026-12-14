@@ -398,6 +398,130 @@ export type BottleneckReport = {
   note: string
 }
 
+/** One quality and how items move up from it (2.1 rules, read from the game). */
+export type QualityRule = {
+  name: string
+  level: number
+  next?: string
+  /** The chance to go up from this quality is the quality effect times this. */
+  next_probability: number
+  /** After going up to this quality, the chance to go up once more. */
+  chain_probability: number
+  unlocked: boolean
+}
+
+export type QualityShare = { quality: string; share: number }
+
+/** Machines with a quality chance that aren't part of an upcycling loop. */
+export type QualitySource = {
+  surface: string
+  recipe: string
+  /** The quality the machines work on (the recipe quality). */
+  tier: string
+  machines: number
+  /** Machine counts with quality, eg. "7x electromagnetic-plant@uncommon". */
+  machine_text: string
+  modules_text: string
+  chance: number
+  distribution: QualityShare[]
+  /** Items above the input tier per minute at full speed. */
+  expected_per_min: number
+  /** Measured output above the input tier, per quality. Surface-wide for the recipe's products. */
+  measured: { quality: string; per_min: number; lifetime: number }[]
+  positions: string[]
+}
+
+export type QualityLoopStall = {
+  kind: 'missing' | 'backed_up' | 'no_power' | 'starved'
+  message: string
+}
+
+export type QualityLoopTier = {
+  quality: string
+  crafters: number
+  /** Crafter statuses only. Recyclers take any quality, so they are reported on the loop. */
+  statuses: Record<string, number>
+  /** Crafter chance and productivity the yield uses for this tier (from the nearest tier below with crafters). */
+  craft_chance: number
+  productivity: number
+  /** The loop item and its ingredients at this quality, surface-wide. */
+  items: { name: string; produced_per_min: number; consumed_per_min: number }[]
+  stall?: QualityLoopStall
+}
+
+export type QualityLoop = {
+  surface: string
+  item: string
+  kind: 'craft_recycle' | 'self_recycle'
+  /** Best unlocked quality. */
+  top: string
+  tiers: QualityLoopTier[]
+  /** Every recycler of the loop, whatever quality it processed at save time. Chance is count-weighted and the same on every tier. */
+  recyclers: { count: number; statuses: Record<string, number>; chance: number }
+  /** The recycler bank is backed up or out of power. Starved recyclers aren't a stall. */
+  recycler_stall?: QualityLoopStall
+  /** Expected top-quality items per normal item worth of input, or null when every pass returns as much as it takes. */
+  yield: number | null
+  /** Measured top-quality output of the item and its ingredients. */
+  top_per_min: { name: string; per_min: number }[]
+  positions: string[]
+}
+
+export type QualityStockRow = {
+  name: string
+  quality: string
+  held: number
+  placed: number
+  held_on: Record<string, number>
+}
+
+export type QualityUpgradeTarget = {
+  surface: string
+  recipe: string
+  /** The group's recipe quality. */
+  tier: string
+  state: ProducerState
+  utilization: number
+  /** The quality being replaced. */
+  from: string
+  replace: number
+  gain: string
+  positions: string[]
+}
+
+export type QualityUpgrade = {
+  kind: 'machine' | 'module'
+  name: string
+  quality: string
+  held: number
+  targets: QualityUpgradeTarget[]
+}
+
+export type QualityWasted = {
+  surface: string
+  machine: string
+  recipe: string
+  count: number
+  positions: string[]
+}
+
+export type QualityStock = {
+  rows: QualityStockRow[]
+  upgrades: QualityUpgrade[]
+  wasted: QualityWasted[]
+}
+
+export type QualityReport = {
+  rules: QualityRule[]
+  /** Best unlocked quality. */
+  top: string
+  sources: QualitySource[]
+  loops: QualityLoop[]
+  stock: QualityStock
+  window: string
+  note: string
+}
+
 /** A read-only file the achievements report comes from. `modified` is epoch ms. */
 export type AchievementSource = { path: string | null; modified: number | null; error?: string }
 

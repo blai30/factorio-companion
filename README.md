@@ -76,6 +76,7 @@ The app serves a dashboard at http://127.0.0.1:7323. The sidebar shows the loade
 - Power: every electric network with usage, capacity, load, accumulator charge and runtime, and lightning income on Fulgora, plus warnings for overloaded or near-capacity networks, lightning that doesn't keep up, solar that won't last the night, and draining accumulators
 - Research: queue with an ETA per tech, research rate against lab capacity, science pack supply against what labs need (stale packs count for less), and what limits research
 - Bottleneck: why research or an item is slow, traced step by step down to the root cause (starved machines, backed-up lines, missing power, under-built steps with how many machines to add, shipping between planets, stale science packs), plus other problems found on the way
+- Quality: where quality comes from (machines with quality modules and their odds per tier, upcycling loops with yield and stalls per tier), uncommon+ items held vs placed, and which idle quality machines and modules to put in machines that keep up
 - Achievements: unlocked achievements with dates, progress toward counters, and which ones the loaded save can still earn, with the reason when it can't (eg. the game was already cleared, a time limit passed, achievements are disabled by console commands or the map editor)
 - Production chain: flow diagram and machine counts from `calculate_ratios`
 - Machines: machine groups with a status bar per group (working, starved, output blocked, power)
@@ -112,6 +113,7 @@ Ask the agent to "open the dashboard" to get the link from `open_dashboard`.
 | `get_power_stats`                    | Electric networks: consumption, capacity, load, accumulators, top consumers and generators, and warnings (overloaded, near capacity, lightning short of demand, solar short at night, accumulators draining)                                  |
 | `get_research`                       | Research queue ETA, research rate vs lab capacity, science pack supply vs need, and what limits research (a short pack, lab count, or power)                                                                                                  |
 | `find_bottleneck`                    | Why research or an item is slow: a chain from the target down to the root cause (no power, starved, backed up, under-built with machines to add, shipping between surfaces, stale science packs), plus other problems found on the way        |
+| `get_quality`                        | Quality sources with odds per tier, upcycling loops (craft + recycle, self-recycling) with yield and stalls per tier, uncommon+ items held vs placed, and upgrades from idle quality machines and modules                                     |
 | `get_achievements`                   | Unlocked achievements, progress, and what the loaded save can still earn (with the reason when it can't)                                                                                                                                      |
 | `get_logistics`                      | Logistic robot networks: robots, charging queues, storage, and requests robots haven't filled, each with a likely cause                                                                                                                       |
 | `get_space_platforms`                | Space platforms: state, route, speed, schedule, hub requests waiting on rockets, thrusters and fuel, asteroid chunks, turret ammo, and flagged problems                                                                                       |
@@ -143,6 +145,8 @@ Example prompts:
 - "Why isn't the inserter by the combinator at the tag 'prod modules' ever enabled?"
 - "Which items am I short of across all planets?"
 - "Is my green circuit belt at capacity or backed up?"
+- "Is my legendary loop working? Where does it stall?"
+- "I have a lot of uncommon modules lying around. Where should they go?"
 - "Why isn't my mall getting copper cables from the bots?"
 - "Why is my Ferry platform stuck at Nauvis?"
 - "Why is my iron ore station starved?"

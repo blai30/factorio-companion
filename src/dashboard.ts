@@ -26,6 +26,7 @@ export function apiRoutes(service: GameService): Record<string, ApiRoute> {
     'POST /api/power': async (b) => service.power(b),
     'POST /api/research': async (b) => service.research(b),
     'POST /api/bottleneck': async (b) => service.bottleneck(b),
+    'POST /api/quality': async (b) => service.quality(b),
     'POST /api/achievements': async (b) => service.achievements(b),
     'GET /api/saves': async () => ({ saves: service.saves(), current: service.backend.describe() }),
     'POST /api/load': async (b) => service.loadSave((b.save_name as string) || null),

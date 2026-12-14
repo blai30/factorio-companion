@@ -14,6 +14,7 @@ import type {
   PlatformsReport,
   PowerHistory,
   PowerReport,
+  QualityReport,
   ResearchReport,
   SolveResult,
   SourceInfo,
@@ -36,6 +37,7 @@ export type Latest = {
   power?: { request: Record<string, unknown>; result: PowerReport; at: number }
   research?: { request: Record<string, unknown>; result: ResearchReport; at: number }
   bottleneck?: { request: Record<string, unknown>; result: BottleneckReport; at: number }
+  quality?: { request: Record<string, unknown>; result: QualityReport; at: number }
   achievements?: { request: Record<string, unknown>; result: AchievementsReport; at: number }
 }
 

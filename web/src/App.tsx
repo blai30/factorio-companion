@@ -8,6 +8,7 @@ import {
   Factory,
   FlaskConical,
   Gauge,
+  Gem,
   LayoutDashboard,
   LoaderCircle,
   Map as MapIcon,
@@ -31,6 +32,7 @@ import { MapView } from './views/MapView.tsx'
 import { OverviewView } from './views/OverviewView.tsx'
 import { PlatformsView } from './views/PlatformsView.tsx'
 import { PowerView } from './views/PowerView.tsx'
+import { QualityView } from './views/QualityView.tsx'
 import { RatiosView } from './views/RatiosView.tsx'
 import { ResearchView } from './views/ResearchView.tsx'
 import { StatisticsView } from './views/StatisticsView.tsx'
@@ -42,6 +44,7 @@ const ROUTES = [
   { id: 'power', label: 'Power', icon: Zap },
   { id: 'research', label: 'Research', icon: FlaskConical },
   { id: 'bottleneck', label: 'Bottleneck', icon: Crosshair },
+  { id: 'quality', label: 'Quality', icon: Gem },
   { id: 'achievements', label: 'Achievements', icon: Trophy },
   { id: 'ratios', label: 'Production chain', icon: Workflow },
   { id: 'machines', label: 'Machines', icon: Factory },
@@ -76,6 +79,7 @@ const RERUN: Partial<Record<Route, keyof Latest>> = {
   power: 'power',
   research: 'research',
   bottleneck: 'bottleneck',
+  quality: 'quality',
   achievements: 'achievements',
   logistics: 'logistics',
   platforms: 'platforms',
@@ -172,6 +176,7 @@ export function App() {
         )}
         {route === 'research' && <ResearchView latest={latest.research} />}
         {route === 'bottleneck' && <BottleneckView latest={latest.bottleneck} options={options} />}
+        {route === 'quality' && <QualityView latest={latest.quality} options={options} />}
         {route === 'achievements' && <AchievementsView latest={latest.achievements} />}
         {route === 'ratios' && <RatiosView latest={latest.ratios} options={options} />}
         {route === 'machines' && <MachinesView latest={latest.machines} options={options} />}
