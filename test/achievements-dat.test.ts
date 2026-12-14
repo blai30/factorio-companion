@@ -78,6 +78,10 @@ describe('parseAchievementsDat', () => {
     assert.equal(datCounter(records[3]!), 100)
   })
 
+  it('reads any other four-byte payload as a u32 counter', () => {
+    assert.equal(datCounter(records[6]!), 108)
+  })
+
   it('has no counter for record-only and flag payloads', () => {
     assert.equal(datCounter(records[4]!), null)
     assert.equal(datCounter(records[5]!), null)

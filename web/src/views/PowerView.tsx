@@ -1,12 +1,7 @@
 import { ChevronDown, ChevronRight, Search, TriangleAlert, Zap } from 'lucide-react'
 import { Fragment, useState } from 'react'
 
-import {
-  formatDuration,
-  type PowerEntry,
-  type PowerNetwork,
-  type PowerWarningKind,
-} from '../../../src/shared/types.ts'
+import { formatDuration, type PowerEntry, type PowerNetwork } from '../../../src/shared/types.ts'
 import { fmtWatts, pretty, type Latest, type Options } from '../api.ts'
 import {
   Button,
@@ -14,6 +9,8 @@ import {
   ErrorText,
   Field,
   Gps,
+  hasWarning,
+  loadFill,
   Meter,
   Named,
   PageHeader,
@@ -35,16 +32,6 @@ const PRECISIONS = [
   { value: 'ten_minutes', label: '10 minutes' },
   { value: 'one_hour', label: '1 hour' },
 ] as const
-
-const hasWarning = (network: PowerNetwork, kind: PowerWarningKind) =>
-  network.warnings.some((warning) => warning.kind === kind)
-
-/** Load meter color, shared with the Overview. */
-export function loadFill(network: PowerNetwork) {
-  if (hasWarning(network, 'overloaded') || (network.load ?? 0) >= 1) return 'fill-rose-500'
-  if (hasWarning(network, 'near_capacity')) return 'fill-amber-500'
-  return 'fill-emerald-500'
-}
 
 const Dash = () => <span className="text-neutral-500">-</span>
 

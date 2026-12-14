@@ -181,6 +181,21 @@ describe('powerWarnings', () => {
   })
 })
 
+describe('unit prefixes', () => {
+  it('rolls a value that rounds to 1000 into the next unit', () => {
+    const message = powerWarnings(
+      rawNetwork({
+        ...LIGHTNING,
+        capacity_watts: 0,
+        lightning_hour_watts: 999.6,
+        demand_hour_watts: 5e3,
+      }),
+      ACCUMULATOR_JOULES
+    )[0]!.message
+    assert.match(message, /averaged 1\.0 kW over/)
+  })
+})
+
 describe('formatDuration', () => {
   it('reads empty, under a minute, minutes, and hours', () => {
     assert.equal(formatDuration(0), 'empty')

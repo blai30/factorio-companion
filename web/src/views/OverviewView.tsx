@@ -29,6 +29,7 @@ import {
   Empty,
   ErrorText,
   Icon,
+  loadFill,
   Meter,
   Named,
   PageHeader,
@@ -40,7 +41,6 @@ import {
   Td,
   Th,
 } from '../components.tsx'
-import { loadFill } from './PowerView.tsx'
 import { limitLabel } from './ResearchView.tsx'
 import { ItemTrendPanel, PowerTrendPanel } from './StatisticsView.tsx'
 
@@ -118,6 +118,8 @@ function Research({
 }) {
   const queue = asArray(research.queue).slice(1)
   if (!research.current) return <Empty>Nothing being researched.</Empty>
+  const queueText = queueSummary(report)
+  const limitText = limitLabel(report.limit)
   return (
     <>
       <div className="mb-4 flex items-center gap-4">
@@ -133,13 +135,13 @@ function Research({
           </div>
           <Meter value={research.current.progress} className="fill-sky-400" />
           <div className="mt-1.5 text-xs text-neutral-400">
-            {queueSummary(report)}
-            {queueSummary(report) && limitLabel(report.limit) && ', '}
-            {limitLabel(report.limit) && (
+            {queueText}
+            {queueText && limitText && ', '}
+            {limitText && (
               <>
                 limited by{' '}
                 <a href="#/bottleneck" className="text-amber-400 hover:underline">
-                  {limitLabel(report.limit)}
+                  {limitText}
                 </a>
               </>
             )}

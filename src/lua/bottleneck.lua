@@ -36,7 +36,11 @@ local function keep_position(list, entity, surface)
   if #list < 3 then list[#list + 1] = gps(entity.position, surface) end
 end
 
-local STARVED = { item_ingredient_shortage = true, fluid_ingredient_shortage = true }
+-- Matches the starved statuses of the TypeScript statusCategory, except depleted drills.
+local STARVED = {
+  item_ingredient_shortage = true, fluid_ingredient_shortage = true, no_ingredients = true,
+  no_input_fluid = true, missing_required_fluid = true, waiting_for_source_items = true,
+}
 local POWER = { no_power = true, low_power = true, no_fuel = true, not_plugged_in_electric_network = true }
 
 local function track(group, entity, surface, status, outputs)
@@ -120,29 +124,35 @@ for _, surface in ipairs(surfaces) do
   end
 end
 
+-- Sorted by name so output doesn't vary with pairs() order.
 local function rate_list(totals)
   local list = {}
   for _, total in pairs(totals) do
     total.per_min = round(total.per_min, 2)
     list[#list + 1] = total
   end
+  table.sort(list, function(left, right) return left.name < right.name end)
   return list
 end
 
 local producers = {}
 for _, key in ipairs(order) do
   local group = groups[key]
-  local best
-  for _, setup in pairs(group.setups) do
-    if not best or setup.count > best.count then best = setup end
+  local best, best_key
+  for setup_key, setup in pairs(group.setups) do
+    if not best or setup.count > best.count or (setup.count == best.count and setup_key < best_key) then
+      best, best_key = setup, setup_key
+    end
   end
   local networks = {}
   for network in pairs(group.networks) do networks[#networks + 1] = network end
+  table.sort(networks)
   -- Average output of one machine with the best setup.
   local each = {}
   for _, total in pairs(best.outputs) do
     each[#each + 1] = { name = total.name, type = total.type, per_min = round(total.per_min / best.count, 2) }
   end
+  table.sort(each, function(left, right) return left.name < right.name end)
   producers[#producers + 1] = {
     surface = group.surface, kind = group.kind, recipe = group.recipe, count = group.count,
     statuses = group.statuses, missing = group.missing,
@@ -171,6 +181,11 @@ for _, surface in ipairs(surfaces) do
     end
   end
 end
+
+table.sort(flows, function(left, right)
+  if left.surface ~= right.surface then return left.surface < right.surface end
+  return left.name < right.name
+end)
 
 local fresh = {}
 for _, entry in pairs(freshness) do

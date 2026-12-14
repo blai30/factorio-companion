@@ -402,6 +402,26 @@ describe('buildBottleneckReport for items', () => {
     assert.equal(report.chain[1]!.need_per_min, 350)
   })
 
+  it('lists sources most spare first, with made and spare only when the source uses some', () => {
+    const report = buildBottleneckReport(
+      raw({
+        surfaces: ['nauvis', 'aquilo', 'fulgora', 'vulcanus'],
+        flows: [
+          flow('holmium-plate', 0, 100),
+          flow('holmium-plate', 40, 0, 'aquilo'),
+          flow('holmium-plate', 80, 80, 'fulgora'),
+          flow('holmium-plate', 200, 150, 'vulcanus'),
+        ],
+      }),
+      { item: 'holmium-plate', surface: 'nauvis', rate: 500 }
+    )
+    assert.equal(report.chain[0]!.verdict, 'imported')
+    assert.equal(
+      report.chain[0]!.message,
+      'holmium-plate comes from vulcanus (200/min made, 50/min spare), aquilo (40/min), fulgora (80/min made, 0/min spare)'
+    )
+  })
+
   it('blames delivery when a source can spare enough', () => {
     const report = buildBottleneckReport(
       raw({
@@ -695,6 +715,24 @@ describe('buildBottleneckReport for items', () => {
     assert.equal(report.chain.at(-1)!.verdict, 'cut_off')
   })
 
+  it('points the unpowered finding at the power positions', () => {
+    const report = buildBottleneckReport(
+      raw({
+        producers: [
+          producer({
+            statuses: { working: 9, no_power: 1 },
+            positions: ['[gps=1,1,nauvis]'],
+            power_positions: ['[gps=2,2,nauvis]'],
+          }),
+        ],
+        flows: [flow('iron-gear-wheel', 95, 95)],
+      }),
+      gears
+    )
+    const unpowered = report.also.find((finding) => finding.verdict === 'no_power')
+    assert.deepEqual(unpowered?.positions, ['[gps=2,2,nauvis]'])
+  })
+
   it('lists unpowered machines and other surfaces as findings', () => {
     const report = buildBottleneckReport(
       raw({
@@ -808,6 +846,55 @@ describe('buildBottleneckReport for research', () => {
     assert.equal(
       report.chain[1]!.fix,
       'Ship it faster or from closer, use higher quality (it spoils slower), or make more'
+    )
+  })
+
+  it('lists stale rather than under-built when a starved pack step would be enough fresh', () => {
+    const research = researchReport({
+      limit: {
+        kind: 'pack',
+        pack: AGRICULTURAL,
+        also: [],
+        cause: 'production',
+        need_per_min: 100,
+        supply_per_min: 60,
+        starved_labs: 5,
+        labs_total: 10,
+        headroom_per_min: 0,
+        freshness: 0.5,
+        message: 'agricultural',
+      },
+      packs: [pack(AGRICULTURAL, { need_per_min: 100, freshness: 0.5 })],
+    })
+    const report = buildBottleneckReport(
+      raw({
+        surfaces: ['gleba'],
+        producers: [
+          producer({
+            surface: 'gleba',
+            recipe: AGRICULTURAL,
+            count: 4,
+            outputs: [rate(AGRICULTURAL, 60)],
+            inputs: [rate('bioflux', 80)],
+            statuses: { item_ingredient_shortage: 3, working: 1 },
+            missing: { bioflux: 3 },
+          }),
+        ],
+        flows: [flow(AGRICULTURAL, 30, 25, 'gleba'), flow('bioflux', 80, 80, 'gleba')],
+      }),
+      { item: 'research' },
+      research
+    )
+    assert.equal(report.chain[1]!.verdict, 'starved')
+    assert.equal(
+      report.also.some((finding) => finding.verdict === 'under_built'),
+      false
+    )
+    const stale = report.also.find((finding) => finding.verdict === 'stale')
+    assert.equal(stale?.item, AGRICULTURAL)
+    assert.equal(
+      stale?.message,
+      'Machines making agricultural-science-pack on gleba can make 60/min, enough if it arrived fresh. It arrives 50% fresh, which raises the need to 100/min'
     )
   })
 

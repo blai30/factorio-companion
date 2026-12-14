@@ -101,6 +101,15 @@ describe('labLoad', () => {
 })
 
 describe('buildResearchReport', () => {
+  it('gives a tech with no unit time no capacity and no ETA', () => {
+    const report = buildResearchReport(
+      rawReport({ queue: [rawTech({ unit_ticks: 0, progress: 0 })] })
+    )
+    assert.equal(report.capacity_per_min, 0)
+    assert.equal(report.queue[0]!.rate_per_min, 0)
+    assert.equal(report.queue[0]!.eta_seconds, null)
+  })
+
   it('divides the need for spoilable packs by their freshness', () => {
     const report = buildResearchReport(
       rawReport({

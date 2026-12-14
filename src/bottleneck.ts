@@ -419,6 +419,8 @@ class Tracer {
     const utilization = capacity > 0 ? flow.produced_per_min / capacity : 0
     const busiest = groups.reduce((best, group) => (group.count > best.count ? group : best))
     const making = `machines making ${item} on ${surface}`
+    const staleMessage = (wanted: number, freshness: number) =>
+      `Machines making ${item} on ${surface} can make ${round(capacity)}/min, enough if it arrived fresh. It arrives ${percent(freshness)} fresh, which raises the need to ${round(wanted)}/min`
     const underBuilt = (wanted: number) => {
       const perMachine = rateOf(busiest.setup.outputs, item)
       const add = perMachine > 0 ? Math.ceil((wanted - capacity) / perMachine) : 0
@@ -452,8 +454,19 @@ class Tracer {
     }
     if (state === 'starved') {
       if (short) {
-        const { message, fix } = underBuilt(need)
-        this.also.push({ item, surface, verdict: 'under_built', message, fix, positions: [] })
+        if (next.freshness !== undefined && capacity >= need * next.freshness) {
+          this.also.push({
+            item,
+            surface,
+            verdict: 'stale',
+            message: staleMessage(need, next.freshness),
+            fix: STALE_FIX,
+            positions: [],
+          })
+        } else {
+          const { message, fix } = underBuilt(need)
+          this.also.push({ item, surface, verdict: 'under_built', message, fix, positions: [] })
+        }
       }
       return this.starved(item, surface, groups, statuses, machines, step, next)
     }
@@ -497,13 +510,7 @@ class Tracer {
       capacity < need &&
       capacity >= need * next.freshness
     ) {
-      return [
-        step(
-          'stale',
-          `Machines making ${item} on ${surface} can make ${round(capacity)}/min, enough if it arrived fresh. It arrives ${percent(next.freshness)} fresh, which raises the need to ${round(need)}/min`,
-          STALE_FIX
-        ),
-      ]
+      return [step('stale', staleMessage(need, next.freshness), STALE_FIX)]
     }
     if (short) {
       const { message, fix } = underBuilt(need)

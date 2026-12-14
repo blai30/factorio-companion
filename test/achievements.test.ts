@@ -324,6 +324,32 @@ describe('buildAchievementsReport', () => {
     assert.equal(mass.progress, undefined)
   })
 
+  it('keeps an unlock without a timestamp', () => {
+    const report = buildAchievementsReport(
+      input({ steam: new Map([['mass-production-3', { unlocked: true, unlocked_at: null }]]) })
+    )
+    const mass = find(report, 'mass-production-3')
+    assert.equal(mass.status, 'unlocked')
+    assert.equal(mass.unlocked_at, undefined)
+  })
+
+  it('unlocks a counter without a target at one from the dat', () => {
+    const { amount: _amount, ...untargeted } = MASS_3
+    const status = (counter: number) =>
+      find(
+        buildAchievementsReport(
+          input({
+            steam: null,
+            raw: raw({ prototypes: [untargeted] }),
+            dat: [record('produce-achievement', 'mass-production-3', double(counter))],
+          })
+        ),
+        'mass-production-3'
+      ).status
+    assert.equal(status(0), 'eligible')
+    assert.equal(status(1), 'unlocked')
+  })
+
   it('shows no counter progress without the dat', () => {
     const mass = find(buildAchievementsReport(input({ dat: null })), 'mass-production-3')
     assert.equal(mass.status, 'eligible')

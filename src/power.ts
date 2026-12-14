@@ -56,16 +56,20 @@ export type RawPowerReport = {
 const percent = (fraction: number) => `${Math.round(fraction * 100)}%`
 const floorPercent = (fraction: number) => `${Math.floor(fraction * 100)}%`
 
-/** "833 MJ", "43.0 MW". */
+/** "833 MJ", "43.0 MW". Rounds before picking the unit, so 999.6 reads "1.0 kW". */
 function withPrefix(value: number, unit: string) {
   const prefixes = ['', 'k', 'M', 'G', 'T']
+  const digitsFor = (scaled: number) => (Math.abs(scaled) >= 99.95 || scaled === 0 ? 0 : 1)
   let scaled = value
   let prefix = 0
-  while (Math.abs(scaled) >= 1000 && prefix < prefixes.length - 1) {
+  while (
+    Math.abs(Number(scaled.toFixed(digitsFor(scaled)))) >= 1000 &&
+    prefix < prefixes.length - 1
+  ) {
     scaled /= 1000
     prefix += 1
   }
-  return `${scaled.toFixed(scaled >= 100 || scaled === 0 ? 0 : 1)} ${prefixes[prefix]}${unit}`
+  return `${scaled.toFixed(digitsFor(scaled))} ${prefixes[prefix]}${unit}`
 }
 
 /** Solar output from 0 to 1 at a time of day. */

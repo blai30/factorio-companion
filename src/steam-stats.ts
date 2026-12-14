@@ -70,7 +70,10 @@ export function readSteamUnlocks(cache: Uint8Array, schema: Uint8Array): Map<str
     const times = isNode(entry.AchievementTimes) ? entry.AchievementTimes : {}
     for (const [bit, info] of Object.entries(stat.bits)) {
       if (!isNode(info) || typeof info.name !== 'string') continue
-      const unlocked = ((mask >>> Number(bit)) & 1) === 1
+      const index = Number(bit)
+      // An offset outside the 32-bit mask can't be read, so treat it as not unlocked.
+      const readable = Number.isInteger(index) && index >= 0 && index < 32
+      const unlocked = readable && ((mask >>> index) & 1) === 1
       const seconds = times[bit]
       unlocks.set(info.name, {
         unlocked,

@@ -90,6 +90,8 @@ export function labLoad(
   const unitSeconds = tech.unit_ticks / TICKS_PER_SECOND
   const need = new Map(ingredients.map((ingredient) => [ingredient.name, 0]))
   let capacity = 0
+  // A unit with no time (trigger techs) can't be researched in labs.
+  if (unitSeconds <= 0) return { capacity, need }
   for (const lab of labs.filter((group) => accepts(group, ingredients))) {
     // The research speed bonus multiplies with module speed instead of adding to it.
     const cycles =

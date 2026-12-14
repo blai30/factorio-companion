@@ -57,16 +57,19 @@ const VERDICTS: Record<BottleneckVerdict, { label: string; tone: string }> = {
   cut_off: { label: 'Cut off', tone: 'text-neutral-300' },
 }
 
-function VerdictChip({ verdict }: { verdict: BottleneckVerdict }) {
+function VerdictChip({ verdict, root }: { verdict: BottleneckVerdict; root: boolean }) {
   const { label, tone } = VERDICTS[verdict]
+  // A starved root is the cause itself (it's missing its own ingredient), not a hand-off.
   return (
     <Chip>
-      <span className={tone}>{label}</span>
+      <span className={root && verdict === 'starved' ? 'text-rose-300' : tone}>{label}</span>
     </Chip>
   )
 }
 
-function Title({ item, surface, verdict }: Pick<BottleneckStep, 'item' | 'surface' | 'verdict'>) {
+type TitleProps = Pick<BottleneckStep, 'item' | 'surface' | 'verdict'> & { root?: boolean }
+
+function Title({ item, surface, verdict, root = false }: TitleProps) {
   return (
     <span className="flex flex-wrap items-center gap-2">
       {item === 'research' ? (
@@ -77,7 +80,7 @@ function Title({ item, surface, verdict }: Pick<BottleneckStep, 'item' | 'surfac
         <Named name={item} />
       )}
       {surface && <span className="text-xs text-neutral-400">on {pretty(surface)}</span>}
-      <VerdictChip verdict={verdict} />
+      <VerdictChip verdict={verdict} root={root} />
     </span>
   )
 }
@@ -123,7 +126,7 @@ function StepCard({ step, root }: { step: BottleneckStep; root: boolean }) {
         root ? 'ring-rose-500/60' : 'ring-neutral-700'
       )}
     >
-      <Title {...step} />
+      <Title {...step} root={root} />
       <p className="mt-2">{prettyNames(step.message)}</p>
       {step.fix && <p className="mt-1 text-amber-300">{prettyNames(step.fix)}</p>}
       <div className="mt-3 flex flex-wrap items-end gap-6">
@@ -185,7 +188,7 @@ export function BottleneckView({ latest, options }: Props) {
             target,
             window: averageOver,
             ...(item && surface ? { surface } : {}),
-            ...(item && rate ? { rate: Number(rate) } : {}),
+            ...(item && Number(rate) > 0 ? { rate: Number(rate) } : {}),
           })}
         >
           <Field label="Target">
@@ -219,7 +222,7 @@ export function BottleneckView({ latest, options }: Props) {
           <Field label="Rate per minute (optional)">
             <Input
               type="number"
-              min={0}
+              min={1}
               value={rate}
               disabled={!item}
               placeholder="capacity"
@@ -249,13 +252,18 @@ export function BottleneckView({ latest, options }: Props) {
       <ErrorText error={error} />
       {!latest || !report || !root ? (
         <Empty>
-          No bottleneck query yet. Run one above or ask the agent why something is slow.
+          <span className="flex flex-col items-start gap-3">
+            No bottleneck query yet. Run one above or ask the agent why something is slow.
+            <Button disabled={busy} onClick={run({ target: 'research', window: '10m' })}>
+              <FlaskConical className="size-4" /> Find research bottleneck
+            </Button>
+          </span>
         </Empty>
       ) : (
         <>
           <Updated at={latest.at} />
           <Panel title="Root cause" icon={<TriangleAlert className="size-4 text-rose-400" />}>
-            <Title {...root} />
+            <Title {...root} root />
             <p className="mt-2">{prettyNames(root.message)}</p>
             {root.fix && <p className="mt-1 text-amber-300">{prettyNames(root.fix)}</p>}
             <Positions positions={root.positions} />

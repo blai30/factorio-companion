@@ -188,9 +188,14 @@ export async function loadNames() {
 /** In-game name of an item, entity, planet, etc. ("vulcanus" -> "Vulcanus"), or the id with spaces for anything else. */
 export const pretty = (name: string) => names[name] ?? name.replaceAll('-', ' ')
 
-/** Swaps known internal names in a message for in-game names, eg. "iron-plate" to "Iron plate". */
+/** Swaps known internal names in a message for in-game names, eg. "iron-plate" to "Iron plate" or "water" to "Water". */
 export const prettyNames = (text: string) =>
-  text.replace(/[a-z0-9]+(?:-[a-z0-9]+)+/g, (word) => names[word] ?? word)
+  text.replace(/(?<![A-Za-z0-9-])[a-z0-9-]{3,}(?![A-Za-z0-9-])/g, (word) => {
+    const name = Object.hasOwn(names, word) ? names[word]! : undefined
+    // A single word that only differs by case is ordinary prose ("lab"), so leave it lowercase.
+    if (name === undefined || (!word.includes('-') && name.toLowerCase() === word)) return word
+    return name
+  })
 
 /** Technology name as shown in-game. Upgrade levels share one name, so "mining-productivity-3" -> "Mining productivity 3". */
 export const technologyName = (name: string, level?: number) => {

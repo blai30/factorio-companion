@@ -39,6 +39,27 @@ describe('parseKeyValues', () => {
     })
   })
 
+  it('reads floats and 64-bit ints', () => {
+    const float = Buffer.alloc(4)
+    float.writeFloatLE(1.5)
+    const bigint = Buffer.alloc(8)
+    bigint.writeBigUInt64LE(5_000_000_000n)
+    const data = file(node('root', [3, ...cstring('f'), ...float], [7, ...cstring('u'), ...bigint]))
+    assert.deepEqual(parseKeyValues(data), { root: { f: 1.5, u: 5_000_000_000 } })
+  })
+
+  it('treats type 11 as a node end', () => {
+    const data = Uint8Array.from([...int('n', 1), 11, ...int('ignored', 2)])
+    assert.deepEqual(parseKeyValues(data), { n: 1 })
+  })
+
+  it('rejects an unterminated string', () => {
+    assert.throws(
+      () => parseKeyValues(Uint8Array.from([1, ...cstring('k'), 118, 97])),
+      /Unterminated string/
+    )
+  })
+
   it('rejects an unknown type', () => {
     assert.throws(
       () => parseKeyValues(Uint8Array.from([9, ...cstring('x')])),
@@ -71,5 +92,17 @@ describe('readSteamUnlocks', () => {
     )
     const cache = file(node('427520', node('1', int('data', -2147483648))))
     assert.equal(readSteamUnlocks(cache, wide).get('last')?.unlocked, true)
+  })
+
+  it('treats a non-numeric bit offset as locked', () => {
+    const odd = file(
+      node('427520', node('stats', node('1', node('bits', node('x', string('name', 'odd'))))))
+    )
+    // Bit 0 is set, which a NaN shift would wrongly read.
+    const cache = file(node('427520', node('1', int('data', 1))))
+    assert.deepEqual(readSteamUnlocks(cache, odd).get('odd'), {
+      unlocked: false,
+      unlocked_at: null,
+    })
   })
 })

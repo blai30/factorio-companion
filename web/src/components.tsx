@@ -24,7 +24,13 @@ import {
   type SelectHTMLAttributes,
 } from 'react'
 
-import { statusCategory, type ItemCount, type ScheduleStop } from '../../src/shared/types.ts'
+import {
+  statusCategory,
+  type ItemCount,
+  type PowerNetwork,
+  type PowerWarningKind,
+  type ScheduleStop,
+} from '../../src/shared/types.ts'
 import { api, fmt, pretty, withQuality } from './api.ts'
 
 type Category = ReturnType<typeof statusCategory>
@@ -165,12 +171,13 @@ export function Slot({
   )
 }
 
-/** Icon followed by its readable name. */
+/** Icon followed by its readable name. A `name@quality` id reads "Name (quality)". */
 export function Named({ name, className }: { name: string; className?: string }) {
+  const [base = name, quality] = name.split('@')
   return (
     <span className={clsx('inline-flex items-center gap-2', className)}>
       <Icon name={name} className="size-5" />
-      {pretty(name)}
+      {quality ? `${pretty(base)} (${pretty(quality)})` : pretty(base)}
     </span>
   )
 }
@@ -323,15 +330,30 @@ export function Gps({ value }: { value: string }) {
 
 /** Horizontal bar filled to `value` (0 to 1). `className` sets the fill color, eg. `fill-emerald-500`. */
 export function Meter({ value, className }: { value: number; className: string }) {
+  const percent = Math.max(0, Math.min(1, value)) * 100
   return (
     <svg
+      role="progressbar"
+      aria-valuenow={percent}
+      aria-valuemin={0}
+      aria-valuemax={100}
       viewBox="0 0 100 1"
       preserveAspectRatio="none"
       className="h-2 w-full overflow-hidden rounded-xs bg-neutral-950"
     >
-      <rect width={Math.max(0, Math.min(1, value)) * 100} height={1} className={className} />
+      <rect width={percent} height={1} className={className} />
     </svg>
   )
+}
+
+export const hasWarning = (network: PowerNetwork, kind: PowerWarningKind) =>
+  network.warnings.some((warning) => warning.kind === kind)
+
+/** Fill color for a power network's load `Meter`. */
+export function loadFill(network: PowerNetwork) {
+  if (hasWarning(network, 'overloaded') || (network.load ?? 0) >= 1) return 'fill-rose-500'
+  if (hasWarning(network, 'near_capacity')) return 'fill-amber-500'
+  return 'fill-emerald-500'
 }
 
 export function Stat({ label, value, icon }: { label: string; value: ReactNode; icon?: string }) {
