@@ -30,6 +30,20 @@ if queue[1] and queue[1].progress then
   for _, ingredient in ipairs(queue[1].ingredients) do current_packs[#current_packs + 1] = ingredient.name end
 end
 
+-- Count-weighted freshness of spoilable packs in lab inputs.
+local fresh = {}
+local function add_freshness(inventory)
+  for i = 1, #inventory do
+    local stack = inventory[i]
+    if stack.valid_for_read and stack.prototype.get_spoil_ticks(stack.quality) > 0 then
+      local entry = fresh[stack.name] or { sum = 0, count = 0 }
+      entry.sum = entry.sum + (1 - stack.spoil_percent) * stack.count
+      entry.count = entry.count + stack.count
+      fresh[stack.name] = entry
+    end
+  end
+end
+
 local groups = {}
 for _, surface in pairs(game.surfaces) do
   for _, lab in pairs(surface.find_entities_filtered { type = "lab", force = force }) do
@@ -63,9 +77,10 @@ for _, surface in pairs(game.surfaces) do
     local effects = effects_of(lab)
     group.module_speed = group.module_speed + (effects.speed or 0)
     group.module_productivity = group.module_productivity + (effects.productivity or 0)
-    if status == "missing_science_packs" and accepts_current then
-      local inventory = lab.get_inventory(defines.inventory.lab_input)
-      if inventory then
+    local inventory = lab.get_inventory(defines.inventory.lab_input)
+    if inventory then
+      add_freshness(inventory)
+      if status == "missing_science_packs" and accepts_current then
         -- Contents cover every quality, unlike get_item_count.
         local held = {}
         for _, stack in pairs(inventory.get_contents()) do held[stack.name] = true end
@@ -99,10 +114,40 @@ for _, surface in pairs(game.surfaces) do
     end
   end
 end
+
+-- Theoretical capacity and statuses of every crafting machine making a pack, to tell backed-up lines from short ones.
+local producers = {}
+for name in pairs(flows) do producers[name] = { capacity = 0, statuses = {} } end
+for _, surface in pairs(game.surfaces) do
+  for _, entity in pairs(surface.find_entities_filtered { type = { "assembling-machine", "furnace", "rocket-silo" }, force = force }) do
+    local recipe_name = recipe_of(entity)
+    if recipe_name then
+      local makes = false
+      for _, product in pairs(prototypes.recipe[recipe_name].products) do
+        if producers[product.name] then makes = true end
+      end
+      if makes then
+        local status = status_of(entity) or "unknown"
+        for _, output in ipairs(crafter_rates(entity, recipe_name).outputs) do
+          local producer = producers[output.name]
+          if producer then
+            producer.capacity = producer.capacity + output.per_min
+            producer.statuses[status] = (producer.statuses[status] or 0) + 1
+          end
+        end
+      end
+    end
+  end
+end
+
 local packs = {}
 for _, pack in pairs(flows) do
   pack.produced_per_min = round(pack.produced_per_min, 2)
   pack.consumed_per_min = round(pack.consumed_per_min, 2)
+  pack.capacity_per_min = round(producers[pack.name].capacity, 2)
+  pack.statuses = producers[pack.name].statuses
+  local entry = fresh[pack.name]
+  if entry and entry.count > 0 then pack.freshness = round(entry.sum / entry.count, 3) end
   packs[#packs + 1] = pack
 end
 

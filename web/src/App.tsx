@@ -4,6 +4,7 @@ import {
   Cable,
   ChartLine,
   ChevronsRight,
+  Crosshair,
   Factory,
   FlaskConical,
   Gauge,
@@ -22,6 +23,7 @@ import type { SourceInfo } from '../../src/shared/types.ts'
 import { api, type Latest, useOptions, useServerEvents } from './api.ts'
 import { AchievementsView } from './views/AchievementsView.tsx'
 import { BeltsView } from './views/BeltsView.tsx'
+import { BottleneckView } from './views/BottleneckView.tsx'
 import { CircuitsView } from './views/CircuitsView.tsx'
 import { LogisticsView } from './views/LogisticsView.tsx'
 import { MachinesView } from './views/MachinesView.tsx'
@@ -39,6 +41,7 @@ const ROUTES = [
   { id: 'statistics', label: 'Statistics', icon: ChartLine },
   { id: 'power', label: 'Power', icon: Zap },
   { id: 'research', label: 'Research', icon: FlaskConical },
+  { id: 'bottleneck', label: 'Bottleneck', icon: Crosshair },
   { id: 'achievements', label: 'Achievements', icon: Trophy },
   { id: 'ratios', label: 'Production chain', icon: Workflow },
   { id: 'machines', label: 'Machines', icon: Factory },
@@ -46,7 +49,7 @@ const ROUTES = [
   { id: 'platforms', label: 'Space platforms', icon: Rocket },
   { id: 'trains', label: 'Trains', icon: TrainFront },
   { id: 'belts', label: 'Belts', icon: ChevronsRight },
-  { id: 'map', label: 'Bottleneck map', icon: MapIcon },
+  { id: 'map', label: 'Status map', icon: MapIcon },
   { id: 'circuits', label: 'Circuit networks', icon: Cable },
 ] as const
 type Route = (typeof ROUTES)[number]['id']
@@ -72,6 +75,7 @@ const RERUN: Partial<Record<Route, keyof Latest>> = {
   machines: 'machines',
   power: 'power',
   research: 'research',
+  bottleneck: 'bottleneck',
   achievements: 'achievements',
   logistics: 'logistics',
   platforms: 'platforms',
@@ -167,6 +171,7 @@ export function App() {
           <PowerView latest={latest.power} options={options} reloads={reloads} />
         )}
         {route === 'research' && <ResearchView latest={latest.research} />}
+        {route === 'bottleneck' && <BottleneckView latest={latest.bottleneck} options={options} />}
         {route === 'achievements' && <AchievementsView latest={latest.achievements} />}
         {route === 'ratios' && <RatiosView latest={latest.ratios} options={options} />}
         {route === 'machines' && <MachinesView latest={latest.machines} options={options} />}

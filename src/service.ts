@@ -5,6 +5,7 @@ import { accountPaths, readAccount } from './account.ts'
 import { buildAchievementsReport, type RawAchievementsReport } from './achievements.ts'
 import { GameError, listSaves, SnapshotBackend } from './backend.ts'
 import { buildBeltReport, type RawLayout, type RawSample, type SamplePair } from './belts.ts'
+import { buildBottleneckReport, type RawBottleneckReport } from './bottleneck.ts'
 import {
   Calculator,
   CalcError,
@@ -22,6 +23,7 @@ import {
   type AchievementsReport,
   asArray,
   type BeltReport,
+  type BottleneckReport,
   type CircuitReport,
   type GameStatus,
   type LogisticsReport,
@@ -65,6 +67,7 @@ export type Latest = {
   belts?: { request: Record<string, unknown>; result: BeltReport; at: number }
   power?: { request: Record<string, unknown>; result: PowerReport; at: number }
   research?: { request: Record<string, unknown>; result: ResearchReport; at: number }
+  bottleneck?: { request: Record<string, unknown>; result: BottleneckReport; at: number }
   achievements?: { request: Record<string, unknown>; result: AchievementsReport; at: number }
 }
 
@@ -241,6 +244,45 @@ export class GameService {
     const raw = await this.call('research', args)
     const report = buildResearchReport(raw as unknown as RawResearchReport)
     this.remember('research', { request: args, result: report, at: Date.now() })
+    return { ...report, _source: raw._source }
+  }
+
+  /** Why research (the default target) or an item is slow, traced down to a root cause. */
+  async bottleneck(args: Record<string, unknown>) {
+    const item = typeof args.target === 'string' && args.target !== '' ? args.target : 'research'
+    const rate = args.rate === undefined || args.rate === null ? undefined : Number(args.rate)
+    if (rate !== undefined && !(rate > 0)) {
+      throw new UserError('rate must be above 0 (items per minute).')
+    }
+    const surface =
+      typeof args.surface === 'string' && args.surface !== '' && item !== 'research'
+        ? args.surface
+        : undefined
+    const window = args.window ?? '10m'
+    if (window !== '10m' && window !== '1h') throw new UserError("window must be '10m' or '1h'.")
+    const raw = (await this.call('bottleneck', { window })) as unknown as RawBottleneckReport & {
+      _source: unknown
+    }
+    const surfaces = asArray(raw.surfaces)
+    if (surface && !surfaces.includes(surface)) {
+      throw new UserError(`Unknown surface '${surface}'. Surfaces: ${surfaces.join(', ')}`)
+    }
+    const research =
+      item === 'research'
+        ? buildResearchReport(
+            (await this.call('research', { window })) as unknown as RawResearchReport
+          )
+        : undefined
+    const target = {
+      item,
+      ...(surface !== undefined && { surface }),
+      ...(rate !== undefined && item !== 'research' && { rate }),
+    }
+    const report = buildBottleneckReport(raw, target, research)
+    if (report.chain.length === 1 && report.chain[0]!.verdict === 'not_made') {
+      throw new UserError(`No machines make ${item}${surface ? ` on ${surface}` : ''}.`)
+    }
+    this.remember('bottleneck', { request: args, result: report, at: Date.now() })
     return { ...report, _source: raw._source }
   }
 

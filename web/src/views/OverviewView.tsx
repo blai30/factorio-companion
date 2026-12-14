@@ -133,12 +133,16 @@ function Research({
           </div>
           <Meter value={research.current.progress} className="fill-sky-400" />
           <div className="mt-1.5 text-xs text-neutral-400">
-            {[
-              queueSummary(report),
-              limitLabel(report.limit) && `limited by ${limitLabel(report.limit)}`,
-            ]
-              .filter(Boolean)
-              .join(', ')}
+            {queueSummary(report)}
+            {queueSummary(report) && limitLabel(report.limit) && ', '}
+            {limitLabel(report.limit) && (
+              <>
+                limited by{' '}
+                <a href="#/bottleneck" className="text-amber-400 hover:underline">
+                  {limitLabel(report.limit)}
+                </a>
+              </>
+            )}
           </div>
         </div>
       </div>

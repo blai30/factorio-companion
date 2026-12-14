@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type {
   AchievementsReport,
   BeltReport,
+  BottleneckReport,
   CircuitReport,
   HistoryWindow,
   ItemHistory,
@@ -34,6 +35,7 @@ export type Latest = {
   belts?: { request: Record<string, unknown>; result: BeltReport; at: number }
   power?: { request: Record<string, unknown>; result: PowerReport; at: number }
   research?: { request: Record<string, unknown>; result: ResearchReport; at: number }
+  bottleneck?: { request: Record<string, unknown>; result: BottleneckReport; at: number }
   achievements?: { request: Record<string, unknown>; result: AchievementsReport; at: number }
 }
 
@@ -185,6 +187,10 @@ export async function loadNames() {
 
 /** In-game name of an item, entity, planet, etc. ("vulcanus" -> "Vulcanus"), or the id with spaces for anything else. */
 export const pretty = (name: string) => names[name] ?? name.replaceAll('-', ' ')
+
+/** Swaps known internal names in a message for in-game names, eg. "iron-plate" to "Iron plate". */
+export const prettyNames = (text: string) =>
+  text.replace(/[a-z0-9]+(?:-[a-z0-9]+)+/g, (word) => names[word] ?? word)
 
 /** Technology name as shown in-game. Upgrade levels share one name, so "mining-productivity-3" -> "Mining productivity 3". */
 export const technologyName = (name: string, level?: number) => {

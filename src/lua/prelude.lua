@@ -449,6 +449,46 @@ local function recipe_productivity(recipe_name, machine_effects)
   return bonus
 end
 
+-- Number of beacons affecting a machine.
+local function beacon_count(e)
+  local beacons = e.get_beacons and e.get_beacons()
+  return beacons and #beacons or 0
+end
+
+-- Theoretical full-speed rates of a crafting machine on a recipe, per minute.
+local function crafter_rates(e, recipe_name)
+  local recipe = prototypes.recipe[recipe_name]
+  local productivity = recipe_productivity(recipe_name, effects_of(e))
+  local crafts = 60 * e.crafting_speed / recipe.energy
+  local outputs, inputs = {}, {}
+  for i, product in ipairs(recipe.products) do
+    outputs[#outputs + 1] = { name = product.name, type = product.type, per_min = crafts * recipe.get_product_amount(i, productivity) }
+  end
+  for _, ingredient in ipairs(recipe.ingredients) do
+    inputs[#inputs + 1] = { name = ingredient.name, type = ingredient.type, per_min = crafts * ingredient.amount }
+  end
+  return { productivity = productivity, crafts = crafts, outputs = outputs, inputs = inputs }
+end
+
+-- Theoretical full-speed item output of a mining drill on its current resource, per minute.
+local function drill_rates(e)
+  local target = e.mining_target
+  local speed = e.prototype.mining_speed * (1 + e.speed_bonus)
+  local result = { speed = speed, resource = target and target.name or nil, outputs = {} }
+  if not target then return result end
+  local properties = target.prototype.mineable_properties
+  for _, product in pairs(properties.products) do
+    if product.type == "item" then
+      local amount = (product.amount or ((product.amount_min + product.amount_max) / 2)) * (product.probability or 1)
+      result.outputs[#result.outputs + 1] = {
+        name = product.name, type = product.type,
+        per_min = 60 * speed / properties.mining_time * amount * (1 + e.productivity_bonus),
+      }
+    end
+  end
+  return result
+end
+
 local FLOW_PRECISIONS = {
   ["5s"] = "five_seconds", ["1m"] = "one_minute", ["10m"] = "ten_minutes", ["1h"] = "one_hour",
   ["10h"] = "ten_hours", ["50h"] = "fifty_hours", ["250h"] = "two_hundred_fifty_hours", ["1000h"] = "one_thousand_hours",

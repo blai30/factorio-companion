@@ -52,17 +52,27 @@ function limitText({ limit, packs, capacity_per_min }: ResearchReport) {
       limit.headroom_per_min < capacity_per_min * PACK_TOLERANCE
         ? packs
             .filter((pack) => pack.need_per_min > 0)
-            .reduce<ResearchPack | undefined>(
-              (lowest, pack) =>
-                !lowest ||
-                pack.produced_per_min / pack.need_per_min <
-                  lowest.produced_per_min / lowest.need_per_min
-                  ? pack
-                  : lowest,
-              undefined
-            )
+            .reduce<ResearchPack | undefined>((lowest, pack) => {
+              const share = (entry: ResearchPack) =>
+                (entry.need_per_min - entry.shortfall_per_min) / entry.need_per_min
+              return !lowest || share(pack) < share(lowest) ? pack : lowest
+            }, undefined)
         : undefined
-    return `${pretty(limit.pack)}: produced ${fmt(limit.supply_per_min)}/min, enough for the ${fmt(limit.need_per_min)}/min labs need, but ${labsText} (delivery or spoilage). Fixing it raises research to at most ${Math.round(limit.headroom_per_min)}/min${next ? ` (then ${pretty(next.name)} production limits it)` : ''}`
+    const then =
+      next && next.name !== limit.pack ? ` (then ${pretty(next.name)} production limits it)` : ''
+    const fresh =
+      limit.freshness !== undefined && limit.freshness < 1
+        ? ` at ${Math.round(limit.freshness * 100)}% freshness`
+        : ''
+    const produced =
+      packs.find((pack) => pack.name === limit.pack)?.produced_per_min ?? limit.supply_per_min
+    const capacityText =
+      limit.supply_per_min > produced
+        ? ` (its machines can make ${fmt(limit.supply_per_min)}/min)`
+        : ''
+    return limit.supply_per_min >= limit.need_per_min
+      ? `${pretty(limit.pack)}: produced ${fmt(produced)}/min${capacityText}, enough for the ${fmt(limit.need_per_min)}/min labs need${fresh}, but ${labsText} (delivery or spoilage). Fixing it raises research to at most ${Math.round(limit.headroom_per_min)}/min${then}`
+      : `${pretty(limit.pack)}: produced ${fmt(produced)}/min${capacityText} of the ${fmt(limit.need_per_min)}/min labs need${fresh}, and ${labsText}. Fixing delivery raises research to at most ${Math.round(limit.headroom_per_min)}/min${then}`
   }
   const short = limit.need_per_min - limit.supply_per_min
   const others = limit.also.length > 0 ? ` and ${limit.also.length} other packs` : ''
@@ -146,8 +156,10 @@ function PacksTable({ packs, limit }: { packs: ResearchPack[]; limit: ResearchLi
           <Th>Pack</Th>
           <Th numeric>Labs need</Th>
           <Th numeric>Produced</Th>
+          <Th numeric>Capacity</Th>
           <Th numeric>Consumed</Th>
           <Th numeric>Short</Th>
+          <Th numeric>Fresh</Th>
           <Th numeric>Labs waiting</Th>
         </tr>
       </thead>
@@ -166,9 +178,16 @@ function PacksTable({ packs, limit }: { packs: ResearchPack[]; limit: ResearchLi
             </Td>
             <Td numeric>{fmt(pack.need_per_min)}/min</Td>
             <Td numeric>{fmt(pack.produced_per_min)}/min</Td>
+            <Td numeric>
+              {fmt(pack.capacity_per_min)}/min
+              {pack.backed_up && <span className="ml-1 text-xs text-neutral-400">(backed up)</span>}
+            </Td>
             <Td numeric>{fmt(pack.consumed_per_min)}/min</Td>
             <Td numeric>
               {pack.shortfall_per_min > 0 ? `${fmt(pack.shortfall_per_min)}/min` : '-'}
+            </Td>
+            <Td numeric>
+              {pack.freshness === undefined ? '-' : `${Math.round(pack.freshness * 100)}%`}
             </Td>
             <Td numeric>{pack.starved_labs || '-'}</Td>
           </tr>

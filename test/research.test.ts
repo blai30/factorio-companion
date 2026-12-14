@@ -5,9 +5,11 @@ import {
   buildResearchReport,
   labLoad,
   type RawLabGroup,
+  type RawPackFlow,
   type RawResearchReport,
   type RawTech,
 } from '../src/research.ts'
+import { classifyProducers } from '../src/shared/types.ts'
 
 const AUTOMATION = { name: 'automation-science-pack', amount: 1 }
 const LOGISTIC = { name: 'logistic-science-pack', amount: 1 }
@@ -42,10 +44,19 @@ function rawTech(overrides: Partial<RawTech> = {}): RawTech {
   }
 }
 
-const flow = (name: string, produced: number, consumed: number) => ({
+// Capacity defaults to production with no statuses, so producers count as keeping up.
+const flow = (
+  name: string,
+  produced: number,
+  consumed: number,
+  extra: Partial<RawPackFlow> = {}
+): RawPackFlow => ({
   name,
   produced_per_min: produced,
   consumed_per_min: consumed,
+  capacity_per_min: produced,
+  statuses: {},
+  ...extra,
 })
 
 // 10 labs at speed 1 on 10 s units: 60 units/min, 60 of each pack per minute.
@@ -90,6 +101,93 @@ describe('labLoad', () => {
 })
 
 describe('buildResearchReport', () => {
+  it('divides the need for spoilable packs by their freshness', () => {
+    const report = buildResearchReport(
+      rawReport({
+        packs: [flow(AUTOMATION.name, 60, 60, { freshness: 0.5 }), flow(LOGISTIC.name, 60, 60)],
+      })
+    )
+    const automation = report.packs.find((pack) => pack.name === AUTOMATION.name)!
+    // 60/min at full capacity, worth half as much research each.
+    assert.equal(automation.need_per_min, 120)
+    assert.equal(automation.freshness, 0.5)
+    assert.equal(report.packs.find((pack) => pack.name === LOGISTIC.name)!.need_per_min, 60)
+  })
+
+  it('counts backed-up producers at their capacity, so they are not the limit', () => {
+    const report = buildResearchReport(
+      rawReport({
+        packs: [
+          flow(AUTOMATION.name, 30, 30, {
+            capacity_per_min: 120,
+            statuses: { full_output: 6, working: 4 },
+          }),
+          flow(LOGISTIC.name, 30, 30, { capacity_per_min: 30, statuses: { working: 10 } }),
+        ],
+      })
+    )
+    assert.equal(report.limit.kind, 'pack')
+    assert.equal(report.limit.kind === 'pack' && report.limit.pack, LOGISTIC.name)
+    assert.deepEqual(report.limit.kind === 'pack' && report.limit.also, [])
+    const automation = report.packs.find((pack) => pack.name === AUTOMATION.name)!
+    assert.equal(automation.backed_up, true)
+    assert.equal(automation.capacity_per_min, 120)
+    assert.equal(automation.produced_per_min, 30)
+    assert.equal(automation.shortfall_per_min, 0)
+  })
+
+  it('says when a delivery-limited pack is also short of what labs need', () => {
+    const report = buildResearchReport(
+      rawReport({
+        labs: [
+          rawLab({
+            statuses: { working: 5, missing_science_packs: 5 },
+            missing: { [LOGISTIC.name]: 5 },
+          }),
+        ],
+        packs: [
+          flow(AUTOMATION.name, 30, 30, {
+            capacity_per_min: 120,
+            statuses: { full_output: 6, working: 4 },
+          }),
+          flow(LOGISTIC.name, 90, 45, { freshness: 0.5 }),
+        ],
+      })
+    )
+    // Need: automation 60, logistic 60 / 0.5 = 120. Measured rate 60 * 45 / 120 = 22.5.
+    // Headroom: automation supplies 120 (backed up), logistic 90 / 120 = 0.75, so 45/min.
+    assert.equal(
+      report.limit.message,
+      'logistic-science-pack: produced 90/min of the 120/min labs need at 50% freshness, and 5 of 10 labs have none. Fixing delivery raises research to at most 45/min'
+    )
+    assert.equal(report.limit.kind === 'pack' && report.limit.freshness, 0.5)
+  })
+
+  it('states real production and capacity for a backed-up pack that labs are missing', () => {
+    const report = buildResearchReport(
+      rawReport({
+        labs: [
+          rawLab({
+            statuses: { working: 5, missing_science_packs: 5 },
+            missing: { [AUTOMATION.name]: 5 },
+          }),
+        ],
+        packs: [
+          flow(AUTOMATION.name, 30, 30, {
+            capacity_per_min: 120,
+            statuses: { full_output: 6, working: 4 },
+          }),
+          flow(LOGISTIC.name, 60, 30),
+        ],
+      })
+    )
+    // Need is 60/min each. Backed-up automation counts at its 120/min capacity, so only delivery limits.
+    assert.equal(
+      report.limit.message,
+      'automation-science-pack: produced 30/min (its machines can make 120/min), enough for the 60/min labs need, but 5 of 10 labs have none (delivery or spoilage). Fixing it raises research to at most 60/min'
+    )
+  })
+
   it('measures the current rate from the scarcest pack, with productivity', () => {
     const report = buildResearchReport(
       rawReport({
@@ -478,5 +576,52 @@ describe('buildResearchReport', () => {
       speed: 2.24,
       productivity: 0.2,
     })
+  })
+})
+
+describe('classifyProducers', () => {
+  it('is busy at exactly 90% of capacity', () => {
+    assert.equal(classifyProducers(90, 100, { no_power: 5 }), 'busy')
+    assert.notEqual(classifyProducers(89, 100, {}), 'busy')
+  })
+
+  it('reports each blocking status as the top state', () => {
+    assert.equal(classifyProducers(0, 100, { no_power: 2 }), 'power')
+    assert.equal(classifyProducers(0, 100, { no_minable_resources: 2 }), 'depleted')
+    assert.equal(classifyProducers(0, 100, { item_ingredient_shortage: 2 }), 'starved')
+    assert.equal(classifyProducers(0, 100, { full_output: 2 }), 'backed_up')
+  })
+
+  it('treats silos holding a finished rocket as backed up', () => {
+    assert.equal(classifyProducers(0, 100, { waiting_to_launch_rocket: 8 }), 'backed_up')
+  })
+
+  it('breaks ties in the order power, depleted, starved, backed_up', () => {
+    assert.equal(classifyProducers(0, 100, { no_power: 1, full_output: 1 }), 'power')
+    assert.equal(classifyProducers(0, 100, { no_minable_resources: 1, full_output: 1 }), 'depleted')
+    assert.equal(
+      classifyProducers(0, 100, { item_ingredient_shortage: 1, full_output: 1 }),
+      'starved'
+    )
+  })
+
+  it('is idle below 90% with no blocking statuses', () => {
+    assert.equal(classifyProducers(10, 100, { working: 10 }), 'idle')
+    assert.equal(classifyProducers(0, 100, { disabled_by_control_behavior: 3 }), 'idle')
+  })
+
+  it('needs the blocked weight to match the missing output', () => {
+    assert.equal(classifyProducers(50, 100, { working: 9, full_output: 1 }), 'idle')
+    assert.equal(classifyProducers(50, 100, { working: 7, full_output: 3 }), 'backed_up')
+  })
+
+  it('weights statuses by capacity, so a working big machine is not outvoted', () => {
+    const statuses = { working: 3257, item_ingredient_shortage: 71, no_fuel: 270 }
+    assert.equal(classifyProducers(2414, 3598, statuses), 'idle')
+  })
+
+  it('is never busy at zero capacity', () => {
+    assert.equal(classifyProducers(0, 0, { working: 1 }), 'idle')
+    assert.equal(classifyProducers(5, 0, {}), 'idle')
   })
 })

@@ -112,7 +112,7 @@ export type CircuitReport = {
   entities: CircuitEntity[] | Record<string, never>
 }
 
-/** One machine on the map, for the bottleneck heatmap. */
+/** One machine on the map, for the status map. */
 export type MapMachine = {
   x: number
   y: number
@@ -258,13 +258,19 @@ export type ResearchTech = {
 export type ResearchPack = {
   name: string
   per_unit: number
-  /** What labs would use at full capacity. */
+  /** What labs would use at full capacity, divided by freshness for packs that spoil. */
   need_per_min: number
   produced_per_min: number
   consumed_per_min: number
+  /** Theoretical output of every machine making the pack. */
+  capacity_per_min: number
+  /** Its machines are backed up, so supply counts their capacity instead of production. */
+  backed_up: boolean
   shortfall_per_min: number
   /** Labs missing science packs that have none of this one. */
   starved_labs: number
+  /** Average freshness in the labs (0 to 1). Only set for packs that spoil. */
+  freshness?: number
 }
 
 export type ResearchLabGroup = {
@@ -293,6 +299,8 @@ export type ResearchLimit =
       labs_total: number
       /** Research per minute once this pack's delivery is fixed, bound by production of every pack. */
       headroom_per_min: number
+      /** Freshness of this pack in the labs, when it spoils. */
+      freshness?: number
     }
 
 /** The first queued tech that can't be researched, and everything stuck behind it. */
@@ -318,6 +326,74 @@ export type ResearchReport = {
   blocked: ResearchBlock | null
   packs: ResearchPack[]
   labs: ResearchLabGroup[]
+  window: string
+  note: string
+}
+
+/**
+ * What a bottleneck step found. Roots end the chain: no_power, depleted, under_built, byproduct, backed_up, ok, idle,
+ * delivery, stale, raw, not_made, labs, cut_off. Starved, imported, and research pass the blame on.
+ */
+export type BottleneckVerdict =
+  | 'research'
+  | 'no_power'
+  | 'depleted'
+  | 'starved'
+  | 'under_built'
+  | 'backed_up'
+  | 'byproduct'
+  | 'ok'
+  | 'idle'
+  | 'imported'
+  | 'delivery'
+  | 'stale'
+  | 'spoiling'
+  | 'raw'
+  | 'not_made'
+  | 'labs'
+  | 'elsewhere'
+  | 'cut_off'
+
+/** One item on one surface in the chain, or the labs (`item` 'research', no surface). */
+export type BottleneckStep = {
+  item: string
+  surface: string | null
+  verdict: BottleneckVerdict
+  message: string
+  /** What to do about it. Set on roots. */
+  fix?: string
+  /** Per minute. Null when the question is only why machines run below capacity. */
+  need_per_min: number | null
+  produced_per_min: number
+  consumed_per_min: number
+  /** Theoretical output of the machines making it here. Lab capacity for the research step. */
+  capacity_per_min: number
+  machines: number
+  /** Entity status name to count, over every machine making it here. */
+  statuses: Record<string, number>
+  /** Average freshness at the consumers (0 to 1), for items that spoil. */
+  freshness?: number
+  positions: string[]
+}
+
+/** A problem found off the main chain. */
+export type BottleneckFinding = {
+  item: string
+  surface: string | null
+  verdict: BottleneckVerdict
+  message: string
+  fix?: string
+  positions: string[]
+}
+
+/** `item` is 'research' or an item or fluid name. `surface` and `rate` only apply to items. */
+export type BottleneckTarget = { item: string; surface?: string; rate?: number }
+
+export type BottleneckReport = {
+  target: BottleneckTarget
+  /** From the target down to the root cause, which is last. */
+  chain: BottleneckStep[]
+  also: BottleneckFinding[]
   window: string
   note: string
 }
@@ -735,10 +811,44 @@ export function statusCategory(
       'not_enough_space_in_output',
       'waiting_for_space_in_destination',
       'full_burnt_result_output',
+      'waiting_to_launch_rocket',
     ].includes(status)
   )
     return 'blocked'
   if (['no_power', 'low_power', 'not_plugged_in_electric_network', 'no_fuel'].includes(status))
     return 'power'
   return 'idle'
+}
+
+/** Producers at or above this share of their capacity keep up. */
+export const BUSY_SHARE = 0.9
+
+/** Why producers run below capacity, or `busy` when they keep up. */
+export type ProducerState = 'busy' | 'power' | 'starved' | 'backed_up' | 'depleted' | 'idle'
+
+/**
+ * Classifies producers by utilization first, then by their heaviest blocking status. A backed-up line flickers
+ * between working and full_output, so status shares alone can't tell. Ties go to power, depleted, starved, backed_up.
+ * `statuses` holds weights (machine counts, or capacity per status). The top blocker only counts when its share of the
+ * total weight reaches half the unused share of capacity, else the producers are idle: working, but below speed.
+ */
+export function classifyProducers(
+  produced: number,
+  capacity: number,
+  statuses: Record<string, number>
+): ProducerState {
+  if (capacity > 0 && produced >= capacity * BUSY_SHARE) return 'busy'
+  const counts = { power: 0, depleted: 0, starved: 0, backed_up: 0 }
+  for (const [status, count] of Object.entries(statuses)) {
+    const category = statusCategory(status)
+    if (status === 'no_minable_resources') counts.depleted += count
+    else if (category === 'power') counts.power += count
+    else if (category === 'starved') counts.starved += count
+    else if (category === 'blocked') counts.backed_up += count
+  }
+  const order = ['power', 'depleted', 'starved', 'backed_up'] as const
+  const top = order.reduce((best, state) => (counts[state] > counts[best] ? state : best))
+  const total = Object.values(statuses).reduce((sum, weight) => sum + weight, 0)
+  const unused = capacity > 0 ? 1 - produced / capacity : 1
+  return counts[top] > 0 && counts[top] / total >= unused / 2 ? top : 'idle'
 }

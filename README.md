@@ -74,7 +74,8 @@ The app serves a dashboard at http://127.0.0.1:7323. The sidebar shows the loade
 - Overview: play time, planets and platforms, research, power by source, production and power graphs, top production, shortfalls, productivity research, and mods
 - Statistics: production, consumption, and electricity graphs from 5 seconds to 1000 hours (the same history as the in-game statistics windows)
 - Power: every electric network with usage, capacity, load, accumulator charge and runtime, and lightning income on Fulgora, plus warnings for overloaded or near-capacity networks, lightning that doesn't keep up, solar that won't last the night, and draining accumulators
-- Research: queue with an ETA per tech, research rate against lab capacity, science pack supply against what labs need, and what limits research
+- Research: queue with an ETA per tech, research rate against lab capacity, science pack supply against what labs need (stale packs count for less), and what limits research
+- Bottleneck: why research or an item is slow, traced step by step down to the root cause (starved machines, backed-up lines, missing power, under-built steps with how many machines to add, shipping between planets, stale science packs), plus other problems found on the way
 - Achievements: unlocked achievements with dates, progress toward counters, and which ones the loaded save can still earn, with the reason when it can't (eg. the game was already cleared, a time limit passed, achievements are disabled by console commands or the map editor)
 - Production chain: flow diagram and machine counts from `calculate_ratios`
 - Machines: machine groups with a status bar per group (working, starved, output blocked, power)
@@ -82,7 +83,7 @@ The app serves a dashboard at http://127.0.0.1:7323. The sidebar shows the loade
 - Space platforms: every platform's state, route, and problems, with a detail page for the schedule, supply flows, hub, and turrets
 - Trains: trains needing attention and every station's limit and traffic, with detail pages for a station or a train
 - Belts: belt runs on a map colored by state, with fill and measured items/s per lane and splitter flow, plus balancer advice
-- Bottleneck map: top-down map of an area with machines colored by status and an optional roboport coverage layer (drag to pan, scroll to zoom)
+- Status map: top-down map of an area with machines colored by status and an optional roboport coverage layer (drag to pan, scroll to zoom)
 - Circuit networks: wiring drawn at real map positions, combinator logic, and live signals per network
 
 Items, machines, planets, signals, and technologies show their in-game icons and names, in your game's language. These are read straight from your Factorio install (`data\*\graphics` and `data\*\locale`) and never copied into this repo.
@@ -94,7 +95,7 @@ Ask the agent to "open the dashboard" to get the link from `open_dashboard`.
 | ![Statistics](docs/screenshots/statistics.png) Statistics           | ![Production chain](docs/screenshots/production-chain.png) Production chain |
 | ![Machines](docs/screenshots/machines.png) Machines                 | ![Logistics](docs/screenshots/logistics.png) Logistics                      |
 | ![Space platforms](docs/screenshots/platforms.png) Space platforms  | ![Trains](docs/screenshots/trains.png) Trains                               |
-| ![Belts](docs/screenshots/belts.png) Belts                          | ![Bottleneck map](docs/screenshots/map.png) Bottleneck map                  |
+| ![Belts](docs/screenshots/belts.png) Belts                          | ![Status map](docs/screenshots/map.png) Status map                          |
 | ![Circuit networks](docs/screenshots/circuits.png) Circuit networks | ![Achievements](docs/screenshots/achievements.png) Achievements             |
 
 ## Tools
@@ -106,10 +107,11 @@ Ask the agent to "open the dashboard" to get the link from `open_dashboard`.
 | `find_machines`                      | Machines grouped by recipe and setup, with modules, beacons, effective speed/productivity, status (`item_ingredient_shortage`, `full_output`, etc), and locations                                                                             |
 | `inspect_entities`                   | Entities near a position or map tag, or under the cursor: inventories, fluids, inserter targets, wires, control behavior                                                                                                                      |
 | `inspect_circuit_network`            | Circuit networks with live signal values, readable combinator logic (`IF a >= 5 AND ... THEN ...`), and exact wiring                                                                                                                          |
-| `show_area_map`                      | Machine statuses in an area, drawn on the dashboard's bottleneck map                                                                                                                                                                          |
+| `show_area_map`                      | Machine statuses in an area, drawn on the dashboard's status map                                                                                                                                                                              |
 | `advance_ticks`                      | Steps the paused copy forward N ticks to watch circuits/machines change (the dashboard and every agent see it until the next save)                                                                                                            |
 | `get_power_stats`                    | Electric networks: consumption, capacity, load, accumulators, top consumers and generators, and warnings (overloaded, near capacity, lightning short of demand, solar short at night, accumulators draining)                                  |
 | `get_research`                       | Research queue ETA, research rate vs lab capacity, science pack supply vs need, and what limits research (a short pack, lab count, or power)                                                                                                  |
+| `find_bottleneck`                    | Why research or an item is slow: a chain from the target down to the root cause (no power, starved, backed up, under-built with machines to add, shipping between surfaces, stale science packs), plus other problems found on the way        |
 | `get_achievements`                   | Unlocked achievements, progress, and what the loaded save can still earn (with the reason when it can't)                                                                                                                                      |
 | `get_logistics`                      | Logistic robot networks: robots, charging queues, storage, and requests robots haven't filled, each with a likely cause                                                                                                                       |
 | `get_space_platforms`                | Space platforms: state, route, speed, schedule, hub requests waiting on rockets, thrusters and fuel, asteroid chunks, turret ammo, and flagged problems                                                                                       |
@@ -145,6 +147,8 @@ Example prompts:
 - "Why is my Ferry platform stuck at Nauvis?"
 - "Why is my iron ore station starved?"
 - "Do I need a balancer on my iron smelting line?"
+- "Why is my research so slow?"
+- "Why am I only making 30 rocket parts a minute? I want 60."
 
 ## Configuration
 

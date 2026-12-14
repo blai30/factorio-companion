@@ -134,7 +134,7 @@ export function MapView({ latest, options }: Props) {
   return (
     <>
       <PageHeader
-        title="Bottleneck map"
+        title="Status map"
         description="Machines colored by status. Drag to pan, scroll to zoom, double-click to reset."
       />
       <Panel>

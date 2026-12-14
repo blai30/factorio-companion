@@ -32,8 +32,11 @@ Typical workflow:
    It also gives balancer advice: where a balancer is needed and where one does nothing.
 10. Achievements: get_achievements shows what's unlocked, progress, and what the loaded save can still earn, with
    the reason when it can't (eg. the game was already cleared, a time limit passed, achievements are disabled by console commands or the map editor).
+11. Bottlenecks: find_bottleneck answers "why is my research slow?" or "why are my rocket parts slow?" with a chain
+   from the target down to the root cause (starved, backed up, no power, under-built with machines to add, shipping
+   between surfaces, stale science packs). Use it first for any "why is X slow" question, then the tools above for detail.
 
-Visual dashboard: results of calculate_ratios, find_machines, inspect_circuit_network, get_logistics, get_space_platforms, get_trains, get_belt_flow and show_area_map are
+Visual dashboard: results of calculate_ratios, find_bottleneck, find_machines, inspect_circuit_network, get_logistics, get_space_platforms, get_trains, get_belt_flow and show_area_map are
 also drawn in a local web dashboard (production flow diagram, machine status heatmap, circuit graph). Call
 open_dashboard to get its URL and share it with the user when a picture would help.
 Positions are shown as [gps=x,y,surface] strings which the user can paste into Factorio chat to ping the spot.
@@ -336,7 +339,10 @@ each science pack of the current tech with what labs need at full capacity vs pr
 limits research: a science pack (delivery when production covers need but labs don't get the packs, with the research
 rate fixing it would allow; production when production is the cap, with the shortfall per minute, the other packs
 about as short, and how many labs wait on it), the labs themselves, power,
-or nothing queued. Queued techs are estimated from pack production. The queue ETA covers the techs before the first
+or nothing queued. Queued techs are estimated from pack supply. Supply counts a pack's machines at full capacity
+when they are backed up (labs aren't taking what they make). Packs that spoil (eg. agricultural) report their
+freshness in the labs, and need is divided by it because stale packs give less research. For why a pack is short,
+call find_bottleneck. The queue ETA covers the techs before the first
 one that can't be researched, which is reported as blocked with how many techs are stuck behind it and the pack it
 lacks. Also shown in the dashboard.`,
       inputSchema: {
@@ -347,6 +353,47 @@ lacks. Also shown in the dashboard.`,
       },
     },
     (args) => wrap(() => service.research(args))
+  )
+
+  server.registerTool(
+    'find_bottleneck',
+    {
+      description: `Bottleneck diagnosis: traces why research (target 'research', the default) or an item is slow, step by
+step from the target down to the root cause, using machine statuses and production stats on every surface. Each step
+has a verdict: no_power, depleted, starved (follows the ingredient the starved machines are missing), backed_up
+(consumers aren't taking it), byproduct (another output of the recipe backs up and stalls it), under_built (with how
+many machines to add, using the existing setup), ok, idle, imported (made on another surface), delivery (enough is
+made but it doesn't reach the machines: belts/inserters/bots on one surface, rockets/platforms/trains between
+surfaces), stale (science packs arrive too spoiled; stale packs give less research), raw, or not_made. Research starts
+from get_research's limit and also traces every other short pack. Other problems found on the way are listed under
+also. Statuses are a snapshot from the save. Start here for "why is X slow" questions. Also shown in the dashboard.`,
+      inputSchema: {
+        target: z
+          .string()
+          .default('research')
+          .describe(
+            "'research', or an item or fluid name, eg. 'rocket-part' or 'processing-unit'."
+          ),
+        surface: z
+          .string()
+          .optional()
+          .describe(
+            'Surface for an item target. Default: the surface with the most capacity making it.'
+          ),
+        rate: z
+          .number()
+          .positive()
+          .optional()
+          .describe(
+            'Target rate per minute for an item target. Default: none, the trace explains why the machines run below capacity.'
+          ),
+        window: z
+          .enum(['10m', '1h'])
+          .default('10m')
+          .describe('Averaging window for production and consumption.'),
+      },
+    },
+    (args) => wrap(() => service.bottleneck(args))
   )
 
   server.registerTool(
@@ -752,6 +799,7 @@ logistic networks, space platforms, trains, belt flow, circuit network graphs, r
           '#/statistics',
           '#/power',
           '#/research',
+          '#/bottleneck',
           '#/achievements',
           '#/ratios',
           '#/machines',

@@ -59,23 +59,16 @@ for _, s in ipairs(surfaces) do
         local eff = effects_of(e)
         local key = table.concat({ s.name, "drill", e.name, quality_name(e.quality), resource, modules_key(mods), sorted_key(eff) }, "|")
         local g = group_for(key, function()
-          local speed = e.prototype.mining_speed * (1 + e.speed_bonus)
+          local rates = drill_rates(e)
           local entry = {
             kind = "mining-drill", surface = s.name, machine = e.name, machine_quality = quality_name(e.quality),
             resource = resource, modules = mods, effects = eff,
-            mining_speed = round(speed, 4),
+            mining_speed = round(rates.speed, 4),
             productivity = round(e.productivity_bonus, 4),
           }
           if target then
-            local mining_time = target.prototype.mineable_properties.mining_time
             local per_drill = {}
-            for _, p in pairs(products) do
-              if p.type == "item" then
-                local amount = p.amount or ((p.amount_min + p.amount_max) / 2)
-                amount = amount * (p.probability or 1)
-                per_drill[p.name] = round(60 * speed / mining_time * amount * (1 + e.productivity_bonus), 4)
-              end
-            end
+            for _, output in ipairs(rates.outputs) do per_drill[output.name] = round(output.per_min, 4) end
             if target.prototype.infinite_resource then
               entry.note = "Fluid/infinite resource: actual output depends on the resource yield; see production stats."
             end
@@ -92,25 +85,23 @@ for _, s in ipairs(surfaces) do
         local eff = effects_of(e)
         local key = table.concat({ s.name, recipe_name, recipe_quality or "", e.name, quality_name(e.quality), modules_key(mods), sorted_key(eff) }, "|")
         local g = group_for(key, function()
-          local r = prototypes.recipe[recipe_name]
-          local prod = recipe_productivity(recipe_name, eff)
-          local crafts = 60 * e.crafting_speed / r.energy
+          local rates = crafter_rates(e, recipe_name)
           local outputs, inputs = {}, {}
-          for i, p in ipairs(r.products) do
-            outputs[#outputs + 1] = { name = p.name, type = p.type, per_min_each = round(crafts * r.get_product_amount(i, prod), 4) }
+          for _, rate in ipairs(rates.outputs) do
+            outputs[#outputs + 1] = { name = rate.name, type = rate.type, per_min_each = round(rate.per_min, 4) }
           end
-          for _, ing in ipairs(r.ingredients) do
-            inputs[#inputs + 1] = { name = ing.name, type = ing.type, per_min_each = round(crafts * ing.amount, 4) }
+          for _, rate in ipairs(rates.inputs) do
+            inputs[#inputs + 1] = { name = rate.name, type = rate.type, per_min_each = round(rate.per_min, 4) }
           end
           return {
             kind = "crafting", surface = s.name, recipe = recipe_name,
             recipe_quality = recipe_quality ~= "normal" and recipe_quality or nil,
             machine = e.name, machine_quality = quality_name(e.quality),
             modules = mods, effects = eff,
-            beacon_count = (function() local b = e.get_beacons and e.get_beacons() return b and #b or 0 end)(),
+            beacon_count = beacon_count(e),
             crafting_speed = round(e.crafting_speed, 4),
-            productivity = round(prod, 4),
-            crafts_per_min_each = round(crafts, 4),
+            productivity = round(rates.productivity, 4),
+            crafts_per_min_each = round(rates.crafts, 4),
             outputs = outputs,
             inputs = inputs,
           }
