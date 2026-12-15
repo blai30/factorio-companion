@@ -214,14 +214,16 @@ export function BeltsView({ latest, options }: Props) {
           {report.advice.length > 0 && (
             <Panel title="Balancer advice" icon={<Lightbulb className="size-4 text-amber-500" />}>
               <ul className="flex flex-col gap-2">
-                {report.advice.map((item) => (
+                {report.advice.map((advice) => (
                   <li
-                    key={`${item.kind}:${item.position}`}
+                    key={`${advice.kind}:${advice.position}`}
                     className="flex flex-wrap items-center gap-3 text-sm"
                   >
-                    <Dot color={ADVICE_STYLE[item.kind].bg}>{ADVICE_STYLE[item.kind].label}</Dot>
-                    <span className="text-neutral-300">{item.message}</span>
-                    <Gps value={item.position} />
+                    <Dot color={ADVICE_STYLE[advice.kind].bg}>
+                      {ADVICE_STYLE[advice.kind].label}
+                    </Dot>
+                    <span className="text-neutral-300">{advice.message}</span>
+                    <Gps value={advice.position} />
                   </li>
                 ))}
               </ul>

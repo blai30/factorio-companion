@@ -85,7 +85,7 @@ export function useServerEvents() {
     }
     refreshLatest()
     const events = new EventSource('/api/events')
-    events.onmessage = refreshLatest
+    events.addEventListener('message', refreshLatest)
     // The server sends the current source state first, so a page opened on a ready save doesn't count a reload.
     events.addEventListener('source', (event) => {
       const next = JSON.parse(event.data) as SourceInfo
@@ -99,51 +99,46 @@ export function useServerEvents() {
 }
 
 export function useOptions(reloads: number): Options | null {
-  const [options, setOptions] = useState<Options | null>(null)
-  useEffect(() => {
-    api<Options>('options')
-      .then(setOptions)
-      .catch(() => undefined)
-  }, [reloads])
-  return options
+  return useFetch<Options>('options', undefined, reloads).data
 }
 
 /** Loads the overview; `refresh` reloads it (eg. after a new save). */
 export function useOverview() {
-  const [overview, setOverview] = useState<Overview | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
-  const refresh = useCallback(() => {
-    setLoading(true)
-    setError(null)
-    api<Overview>('overview')
-      .then(setOverview)
-      .catch((err: Error) => setError(err.message))
-      .finally(() => setLoading(false))
-  }, [])
-  useEffect(refresh, [refresh])
-  return { overview, error, loading, refresh }
+  const [version, setVersion] = useState(0)
+  const { data, error, loading } = useFetch<Overview>('overview', undefined, version)
+  const refresh = useCallback(() => setVersion((count) => count + 1), [])
+  return { overview: data, error, loading, refresh }
 }
 
-/** Fetches `path` with `body` whenever the body changes. The previous result stays until the new one arrives. */
+type FetchResult<T> = { request: string | null; data: T | null; error: string | null }
+
+/**
+ * Fetches `path` with `body` (GET without one) whenever the body or `reloads` changes. The previous result stays
+ * until the new one arrives.
+ */
 function useFetch<T>(path: string, body: unknown, reloads: number) {
-  const [data, setData] = useState<T | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
-  const key = JSON.stringify(body)
+  const key = body === undefined ? '' : JSON.stringify(body)
+  const request = `${reloads} ${path} ${key}`
+  const [response, setResponse] = useState<FetchResult<T>>({
+    request: null,
+    data: null,
+    error: null,
+  })
   useEffect(() => {
     let current = true
-    setLoading(true)
-    setError(null)
-    api<T>(path, JSON.parse(key))
-      .then((result) => current && setData(result))
-      .catch((err: Error) => current && setError(err.message))
-      .finally(() => current && setLoading(false))
+    api<T>(path, key ? JSON.parse(key) : undefined)
+      .then((data) => current && setResponse({ request, data, error: null }))
+      .catch(
+        (err: Error) =>
+          current && setResponse((previous) => ({ ...previous, request, error: err.message }))
+      )
     return () => {
       current = false
     }
-  }, [path, key, reloads])
-  return { data, error, loading }
+  }, [path, key, request])
+  // Still loading while the last response answers an older request.
+  const loading = response.request !== request
+  return { data: response.data, error: loading ? null : response.error, loading }
 }
 
 export function useItemHistory(window: HistoryWindow, names: string[] | null, reloads: number) {

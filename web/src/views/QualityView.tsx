@@ -1,4 +1,4 @@
-import clsx from 'clsx/lite'
+import { clsx } from 'clsx/lite'
 import { Gem, Recycle, Search, Warehouse } from 'lucide-react'
 import { useState } from 'react'
 

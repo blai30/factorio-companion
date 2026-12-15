@@ -4,8 +4,8 @@ import { GridRows } from '@visx/grid'
 import { scaleLinear } from '@visx/scale'
 import { AreaStack, Line, LinePath } from '@visx/shape'
 import { TooltipWithBounds, useTooltip } from '@visx/tooltip'
-import clsx from 'clsx/lite'
-import { useMemo, useRef, type PointerEvent } from 'react'
+import { clsx } from 'clsx/lite'
+import { useCallback, useMemo, useState, type PointerEvent } from 'react'
 
 import { pretty } from './api.ts'
 import { Icon, Responsive } from './components.tsx'
@@ -32,26 +32,38 @@ const SURFACE_COLOR = '#0a0a0a'
 
 export type ChartSeries = { key: string; values: number[] }
 
+/** Drops the slots of keys no longer shown and gives each new key the first free slot. */
+function assignSlots(previous: Map<string, number>, keys: string[]) {
+  const slots = new Map([...previous].filter(([key]) => keys.includes(key)))
+  for (const key of keys) {
+    if (key === 'other' || slots.has(key)) continue
+    const used = new Set(slots.values())
+    const free = SERIES_COLORS.findIndex((_, slot) => !used.has(slot))
+    if (free >= 0) slots.set(key, free)
+  }
+  return slots
+}
+
 /**
  * Keeps each series' color while the set of series changes: a name keeps its slot as long as it stays on screen,
  * and new names take the first free slot.
  */
 export function useSeriesColors(keys: string[]): (key: string) => string {
-  const slots = useRef(new Map<string, number>())
-  return useMemo(() => {
-    const assigned = slots.current
-    for (const key of assigned.keys()) if (!keys.includes(key)) assigned.delete(key)
-    for (const key of keys) {
-      if (key === 'other' || assigned.has(key)) continue
-      const used = new Set(assigned.values())
-      const free = SERIES_COLORS.findIndex((_, slot) => !used.has(slot))
-      if (free >= 0) assigned.set(key, free)
-    }
-    return (key: string) => {
-      const slot = assigned.get(key)
+  const signature = keys.join('|')
+  const [assigned, setAssigned] = useState({ signature: '', slots: new Map<string, number>() })
+  let { slots } = assigned
+  // Reassigning during render (not in an effect) keeps the first paint of a new key set in the right colors.
+  if (assigned.signature !== signature) {
+    slots = assignSlots(slots, keys)
+    setAssigned({ signature, slots })
+  }
+  return useCallback(
+    (key: string) => {
+      const slot = slots.get(key)
       return slot === undefined ? OTHER_COLOR : (SERIES_COLORS[slot] ?? OTHER_COLOR)
-    }
-  }, [keys.join('|')])
+    },
+    [slots]
+  )
 }
 
 /** Seconds before the save as a short axis label: "now", "-45s", "-10m", "-5h". */

@@ -24,14 +24,14 @@ const FLAGGED = {
   no_schedule: 'no schedule',
 } as const
 
-const LISTED_STATES = [
+const LISTED_STATES = new Set([
   'no_path',
   'destination_full',
   'no_schedule',
   'wait_signal',
   'manual_control',
-]
-const QUEUED_STATES = ['wait_signal', 'destination_full']
+])
+const QUEUED_STATES = new Set(['wait_signal', 'destination_full'])
 
 /** What `trains.lua` returns per train. Detail fields are only set for the train asked for. */
 export type RawTrain = Omit<TrainSummary, 'speed_kmh'> & {
@@ -104,7 +104,7 @@ export function stationRollups(trains: RawTrain[], stops: RawTrainStop[]): Stati
       : undefined
     if (!station) continue
     station.heading++
-    if (QUEUED_STATES.includes(train.state)) station.queued++
+    if (QUEUED_STATES.has(train.state)) station.queued++
   }
   for (const station of stations.values())
     station.full = station.limit !== null && station.assigned >= station.limit
@@ -162,7 +162,7 @@ export function buildTrainsReport(raw: RawTrainsReport): TrainsReport {
   for (const train of trains) stateCounts[train.state] = (stateCounts[train.state] ?? 0) + 1
   const report: TrainsReport = {
     state_counts: stateCounts,
-    problem_trains: trains.filter((train) => LISTED_STATES.includes(train.state)).map(summaryOf),
+    problem_trains: trains.filter((train) => LISTED_STATES.has(train.state)).map(summaryOf),
     stations,
     problems: trainProblems(trains, stations),
   }

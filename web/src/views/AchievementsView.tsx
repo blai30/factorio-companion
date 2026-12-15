@@ -1,4 +1,4 @@
-import clsx from 'clsx/lite'
+import { clsx } from 'clsx/lite'
 import { Search, Trophy } from 'lucide-react'
 import { useState } from 'react'
 

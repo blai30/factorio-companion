@@ -663,13 +663,13 @@ describe('ammoVerdict', () => {
   })
 
   it('lists area ammo but never suggests it as an upgrade over faster single-target ammo', () => {
-    const spidertron = holder({
+    const spiderHolder = holder({
       name: 'spidertron',
       categories: ['rocket'],
       loaded: 'rocket',
       turret_attack: 0,
     })
-    assert.deepEqual(ammoVerdict(spidertron, RESEARCHED), {
+    assert.deepEqual(ammoVerdict(spiderHolder, RESEARCHED), {
       best: null,
       gain: 1,
       area: ['explosive-rocket (radius 6.5)'],
@@ -698,11 +698,11 @@ describe('ammoVerdict', () => {
       units: plain,
       ammo_damage: {},
     })
-    const turret = holder({ turret_attack: 0 })
+    const turretHolder = holder({ turret_attack: 0 })
     // 6.2 / 5 = 1.24, just under.
-    assert.equal(ammoVerdict(turret, withCandidate(6.2))?.best, null)
+    assert.equal(ammoVerdict(turretHolder, withCandidate(6.2))?.best, null)
     // 6.3 / 5 = 1.26, just over.
-    const over = ammoVerdict(turret, withCandidate(6.3))
+    const over = ammoVerdict(turretHolder, withCandidate(6.3))
     assert.equal(over?.best, 'piercing-rounds-magazine')
     assert.equal(over?.gain, 1.26)
   })

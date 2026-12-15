@@ -1,5 +1,5 @@
 import { Zoom } from '@visx/zoom'
-import clsx from 'clsx/lite'
+import { clsx } from 'clsx/lite'
 import { Cable, ListTree, Network, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 

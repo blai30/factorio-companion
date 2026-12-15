@@ -16,6 +16,7 @@ import {
   PageHeader,
   Panel,
   Select,
+  StackedBar,
   Stat,
   STATUS,
   Table,
@@ -55,29 +56,16 @@ function RobotBar({ network }: { network: LogisticNetwork }) {
     starved: Math.max(0, total - available - charging),
     power: charging,
   }
-  let x = 0
   return (
-    <svg
-      viewBox="0 0 100 1"
-      preserveAspectRatio="none"
-      className="h-2.5 w-full overflow-hidden rounded-xs bg-neutral-900"
-    >
-      <title>{ROBOT_PARTS.map((part) => `${part.label}: ${counts[part.status]}`).join('\n')}</title>
-      {ROBOT_PARTS.map((part) => {
-        const width = (counts[part.status] / total) * 100
-        const rect = (
-          <rect
-            key={part.label}
-            x={x}
-            width={width}
-            height={1}
-            className={STATUS[part.status].fill}
-          />
-        )
-        x += width
-        return rect
-      })}
-    </svg>
+    <StackedBar
+      className="w-full"
+      title={ROBOT_PARTS.map((part) => `${part.label}: ${counts[part.status]}`).join('\n')}
+      parts={ROBOT_PARTS.map((part) => ({
+        key: part.label,
+        value: counts[part.status],
+        className: STATUS[part.status].fill,
+      }))}
+    />
   )
 }
 

@@ -1,4 +1,4 @@
-import clsx from 'clsx/lite'
+import { clsx } from 'clsx/lite'
 import { ArrowDown, Crosshair, FlaskConical, Search, TriangleAlert } from 'lucide-react'
 import { Fragment, useState } from 'react'
 

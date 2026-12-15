@@ -21,8 +21,8 @@ const ORDER: BeltAdviceKind[] = [
   'single_lane',
   'unnecessary',
 ]
-const STARVED: LaneState[] = ['sparse', 'empty']
-const FULL: LaneState[] = ['backed_up', 'at_capacity']
+const STARVED = new Set<LaneState>(['sparse', 'empty'])
+const FULL = new Set<LaneState>(['backed_up', 'at_capacity'])
 
 /** A measured run with the unit numbers of its first and last belt. */
 export type AdviceRun = { run: BeltRun; first: number; last: number }
@@ -112,7 +112,7 @@ function groupVerdict({
   )
     return undefined
   const inputBacked = inputs.some((entry) => entry.run.state === 'backed_up')
-  const starved = outputs.find((entry) => STARVED.includes(entry.run.state))
+  const starved = outputs.find((entry) => STARVED.has(entry.run.state))
   if (inputBacked && starved) {
     return {
       kind: 'not_balancing',
@@ -122,7 +122,7 @@ function groupVerdict({
   const inputBackedBoth = inputs.some(
     (entry) => entry.run.left.state === 'backed_up' && entry.run.right.state === 'backed_up'
   )
-  if (inputBackedBoth && !outputs.some((entry) => FULL.includes(entry.run.state))) {
+  if (inputBackedBoth && !outputs.some((entry) => FULL.has(entry.run.state))) {
     return {
       kind: 'throughput_limited',
       message:
@@ -209,7 +209,7 @@ export function beltAdvice(input: AdviceInput): BeltAdvice[] {
   }
   for (const set of parallelRunSets(input.runs.map((entry) => entry.run))) {
     const backed = set.find((run) => run.state === 'backed_up')
-    const starved = set.find((run) => STARVED.includes(run.state))
+    const starved = set.find((run) => STARVED.has(run.state))
     if (!backed || !starved) continue
     if (outputSets.some((outputs) => set.every((run) => outputs.has(run)))) continue
     advice.push({
@@ -226,8 +226,7 @@ export function beltAdvice(input: AdviceInput): BeltAdvice[] {
     const [busy, quiet] =
       run.left.state === 'at_capacity' ? [run.left, run.right] : [run.right, run.left]
     // A lane balancer would mix the items of a multi-item run.
-    if (run.items.length > 1 || busy.state !== 'at_capacity' || !STARVED.includes(quiet.state))
-      continue
+    if (run.items.length > 1 || busy.state !== 'at_capacity' || !STARVED.has(quiet.state)) continue
     advice.push({
       kind: 'single_lane',
       message: `Run #${run.id} is at capacity on one lane while the other is ${label(quiet.state)}. A lane balancer or loading both lanes would add throughput.`,

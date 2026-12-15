@@ -461,7 +461,7 @@ The surface map is only drawn in the dashboard.`,
         // The map holds thousands of points. Only the dashboard draws it.
         return {
           ...report,
-          surfaces: report.surfaces.map((surface) => ({ ...surface, map: undefined })),
+          surfaces: report.surfaces.map((entry) => ({ ...entry, map: undefined })),
         }
       })
   )

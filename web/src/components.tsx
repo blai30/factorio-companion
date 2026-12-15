@@ -12,7 +12,7 @@ import {
 } from '@tanstack/react-table'
 import { useParentSize } from '@visx/responsive'
 import { Zoom } from '@visx/zoom'
-import clsx from 'clsx/lite'
+import { clsx } from 'clsx/lite'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import {
   Fragment,
@@ -274,47 +274,69 @@ export function Legend() {
   )
 }
 
-/** Share of machines in each status category, as a stacked bar. */
-export function StatusBar({ status }: { status: Record<string, number> }) {
-  const totals = new Map<Category, number>()
-  let sum = 0
-  for (const [name, count] of Object.entries(status)) {
-    const category = statusCategory(name)
-    totals.set(category, (totals.get(category) ?? 0) + count)
-    sum += count
-  }
-  let x = 0
+export type BarPart = { key: string; value: number; className: string }
+
+/** Parts laid end to end as shares of their total, with `title` as the hover text. */
+export function StackedBar({
+  parts,
+  title,
+  className,
+}: {
+  parts: BarPart[]
+  title: string
+  className?: string
+}) {
+  const total = parts.reduce((sum, part) => sum + part.value, 0)
+  const widths = parts.map((part) => (total > 0 ? (part.value / total) * 100 : 0))
   return (
     <svg
       viewBox="0 0 100 1"
       preserveAspectRatio="none"
-      className="h-2.5 w-32 overflow-hidden rounded-xs bg-neutral-900"
+      className={clsx('h-2.5 overflow-hidden rounded-xs bg-neutral-900', className)}
     >
-      <title>
-        {Object.entries(status)
-          .map(([name, count]) => `${name}: ${count}`)
-          .join('\n')}
-      </title>
-      {CATEGORIES.map((category) => {
-        const width = ((totals.get(category) ?? 0) / sum) * 100
-        const rect = (
-          <rect key={category} x={x} width={width} height={1} className={STATUS[category].fill} />
-        )
-        x += width
-        return rect
-      })}
+      <title>{title}</title>
+      {parts.map((part, i) => (
+        <rect
+          key={part.key}
+          x={widths.slice(0, i).reduce((sum, width) => sum + width, 0)}
+          width={widths[i]}
+          height={1}
+          className={part.className}
+        />
+      ))}
     </svg>
+  )
+}
+
+/** Share of machines in each status category, as a stacked bar. */
+export function StatusBar({ status }: { status: Record<string, number> }) {
+  const totals = new Map<Category, number>()
+  for (const [name, count] of Object.entries(status)) {
+    const category = statusCategory(name)
+    totals.set(category, (totals.get(category) ?? 0) + count)
+  }
+  return (
+    <StackedBar
+      className="w-32"
+      title={Object.entries(status)
+        .map(([name, count]) => `${name}: ${count}`)
+        .join('\n')}
+      parts={CATEGORIES.map((category) => ({
+        key: category,
+        value: totals.get(category) ?? 0,
+        className: STATUS[category].fill,
+      }))}
+    />
   )
 }
 
 /** A `[gps=...]` string; click to copy, then paste into Factorio chat to ping the spot. */
 export function Gps({ value }: { value: string }) {
   const [copied, setCopied] = useState(false)
-  const copy = () => {
-    navigator.clipboard.writeText(value).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1200)
-    })
+  const copy = async () => {
+    await navigator.clipboard.writeText(value)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1200)
   }
   return (
     <button
@@ -592,7 +614,7 @@ export function DataTable<TData extends RowData>({
   data,
   sorting,
 }: {
-  columns: ColumnDef<DataTableFeatures, TData, any>[]
+  columns: ColumnDef<DataTableFeatures, TData, unknown>[]
   data: TData[]
   sorting?: SortingState
 }) {

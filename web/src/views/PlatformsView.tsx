@@ -1,4 +1,4 @@
-import clsx from 'clsx/lite'
+import { clsx } from 'clsx/lite'
 import { ArrowLeft, CalendarClock, Fuel, Rocket, Search, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 

@@ -1,4 +1,4 @@
-import clsx from 'clsx/lite'
+import { clsx } from 'clsx/lite'
 import {
   Bot,
   Cable,
@@ -60,14 +60,15 @@ const ROUTES = [
 ] as const
 type Route = (typeof ROUTES)[number]['id']
 
+function readRoute(): Route {
+  const hash = window.location.hash.replace(/^#\/?/, '')
+  return (ROUTES.some((route) => route.id === hash) ? hash : 'overview') as Route
+}
+
 function useRoute(): Route {
-  const read = () => {
-    const hash = window.location.hash.replace(/^#\/?/, '')
-    return (ROUTES.some((route) => route.id === hash) ? hash : 'overview') as Route
-  }
-  const [route, setRoute] = useState<Route>(read)
+  const [route, setRoute] = useState<Route>(readRoute)
   useEffect(() => {
-    const onHash = () => setRoute(read())
+    const onHash = () => setRoute(readRoute())
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])

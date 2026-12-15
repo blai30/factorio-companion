@@ -1,4 +1,4 @@
-import clsx from 'clsx/lite'
+import { clsx } from 'clsx/lite'
 import { Map as MapIcon, Search } from 'lucide-react'
 import { useState } from 'react'
 

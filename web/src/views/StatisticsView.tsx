@@ -1,4 +1,4 @@
-import clsx from 'clsx/lite'
+import { clsx } from 'clsx/lite'
 import { Factory, Plus, X, Zap } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 
