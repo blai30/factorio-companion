@@ -1,7 +1,3 @@
-import { clsx } from 'clsx/lite'
-import { Gem, Recycle, Search, Warehouse } from 'lucide-react'
-import { useState } from 'react'
-
 import type {
   QualityLoop,
   QualityLoopTier,
@@ -9,8 +5,12 @@ import type {
   QualitySource,
   QualityStock,
   QualityUpgrade,
-} from '../../../src/shared/types.ts'
-import { fmt, pretty, prettyNames, withQuality, type Latest, type Options } from '../api.ts'
+} from '@shared/types.ts'
+import { clsx } from 'clsx/lite'
+import { Gem, Recycle, Search, Warehouse } from 'lucide-react'
+import { useState } from 'react'
+
+import { fmt, pretty, prettyNames, withQuality, type Latest, type Options } from '@/api.ts'
 import {
   Button,
   Chip,
@@ -28,7 +28,7 @@ import {
   Th,
   Updated,
   useQuery,
-} from '../components.tsx'
+} from '@/components.tsx'
 
 type Props = { latest: Latest['quality']; options: Options | null }
 

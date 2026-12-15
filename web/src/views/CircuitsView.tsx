@@ -1,10 +1,10 @@
+import { asArray, type CircuitEntity, type CircuitReport } from '@shared/types.ts'
 import { Zoom } from '@visx/zoom'
 import { clsx } from 'clsx/lite'
 import { Cable, ListTree, Network, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
-import { asArray, type CircuitEntity, type CircuitReport } from '../../../src/shared/types.ts'
-import { pretty, type Latest, type Options } from '../api.ts'
+import { pretty, type Latest, type Options } from '@/api.ts'
 import {
   Button,
   Chip,
@@ -26,7 +26,7 @@ import {
   Th,
   Updated,
   useQuery,
-} from '../components.tsx'
+} from '@/components.tsx'
 
 type Props = { latest: Latest['circuits']; options: Options | null }
 

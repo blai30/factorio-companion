@@ -1,4 +1,11 @@
 import {
+  statusCategory,
+  type ItemCount,
+  type PowerNetwork,
+  type PowerWarningKind,
+  type ScheduleStop,
+} from '@shared/types.ts'
+import {
   createColumnHelper,
   createSortedRowModel,
   metaHelper,
@@ -24,14 +31,7 @@ import {
   type SelectHTMLAttributes,
 } from 'react'
 
-import {
-  statusCategory,
-  type ItemCount,
-  type PowerNetwork,
-  type PowerWarningKind,
-  type ScheduleStop,
-} from '../../src/shared/types.ts'
-import { api, fmt, pretty, withQuality } from './api.ts'
+import { api, fmt, pretty, withQuality } from '@/api.ts'
 
 type Category = ReturnType<typeof statusCategory>
 

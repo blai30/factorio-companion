@@ -1,9 +1,9 @@
+import type { Flow, SolveResult } from '@shared/types.ts'
 import { Sankey, sankeyJustify } from '@visx/sankey'
 import { Pickaxe, Play, Table2, Workflow } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
-import type { Flow, SolveResult } from '../../../src/shared/types.ts'
-import { fmt, pretty, type Latest, type Options } from '../api.ts'
+import { fmt, pretty, type Latest, type Options } from '@/api.ts'
 import {
   Button,
   Chip,
@@ -24,7 +24,7 @@ import {
   Th,
   Updated,
   useQuery,
-} from '../components.tsx'
+} from '@/components.tsx'
 
 type Props = { latest: Latest['ratios']; options: Options | null }
 

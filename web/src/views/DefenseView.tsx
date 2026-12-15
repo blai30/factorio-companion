@@ -1,3 +1,10 @@
+import type {
+  DefenseMap,
+  DefenseSurface,
+  EvidenceKind,
+  HotSpot,
+  TurretState,
+} from '@shared/types.ts'
 import { clsx } from 'clsx/lite'
 import {
   Bug,
@@ -14,14 +21,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 
-import type {
-  DefenseMap,
-  DefenseSurface,
-  EvidenceKind,
-  HotSpot,
-  TurretState,
-} from '../../../src/shared/types.ts'
-import { fmt, pretty, prettyNames, withQuality, type Latest, type Options } from '../api.ts'
+import { fmt, pretty, prettyNames, withQuality, type Latest, type Options } from '@/api.ts'
 import {
   Button,
   Dot,
@@ -42,7 +42,7 @@ import {
   Th,
   Updated,
   useQuery,
-} from '../components.tsx'
+} from '@/components.tsx'
 
 type Props = { latest: Latest['defense']; options: Options | null }
 type Layer = 'pollution' | 'turrets' | 'evidence' | 'spawners'

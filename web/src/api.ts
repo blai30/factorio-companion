@@ -1,5 +1,3 @@
-import { useCallback, useEffect, useState } from 'react'
-
 import type {
   AchievementsReport,
   BeltReport,
@@ -20,7 +18,8 @@ import type {
   SolveResult,
   SourceInfo,
   TrainsReport,
-} from '../../src/shared/types.ts'
+} from '@shared/types.ts'
+import { useCallback, useEffect, useState } from 'react'
 
 export type Latest = {
   ratios?: { request: Record<string, unknown>; result: SolveResult; at: number }

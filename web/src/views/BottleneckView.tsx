@@ -1,13 +1,9 @@
+import type { BottleneckFinding, BottleneckStep, BottleneckVerdict } from '@shared/types.ts'
 import { clsx } from 'clsx/lite'
 import { ArrowDown, Crosshair, FlaskConical, Search, TriangleAlert } from 'lucide-react'
 import { Fragment, useState } from 'react'
 
-import type {
-  BottleneckFinding,
-  BottleneckStep,
-  BottleneckVerdict,
-} from '../../../src/shared/types.ts'
-import { fmt, pretty, prettyNames, type Latest, type Options } from '../api.ts'
+import { fmt, pretty, prettyNames, type Latest, type Options } from '@/api.ts'
 import {
   Button,
   Chip,
@@ -26,7 +22,7 @@ import {
   StatusBar,
   Updated,
   useQuery,
-} from '../components.tsx'
+} from '@/components.tsx'
 
 type Props = { latest: Latest['bottleneck']; options: Options | null }
 

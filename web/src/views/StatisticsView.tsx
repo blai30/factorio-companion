@@ -1,7 +1,3 @@
-import { clsx } from 'clsx/lite'
-import { Factory, Plus, X, Zap } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
-
 import {
   asArray,
   HISTORY_WINDOWS,
@@ -9,9 +5,13 @@ import {
   type ItemHistory,
   type PowerHistory,
   type PowerSeries,
-} from '../../../src/shared/types.ts'
-import { fmt, fmtWatts, pretty, useItemHistory, usePowerHistory, type Options } from '../api.ts'
-import { ChartLegend, TimeChart, useSeriesColors } from '../charts.tsx'
+} from '@shared/types.ts'
+import { clsx } from 'clsx/lite'
+import { Factory, Plus, X, Zap } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+
+import { fmt, fmtWatts, pretty, useItemHistory, usePowerHistory, type Options } from '@/api.ts'
+import { ChartLegend, TimeChart, useSeriesColors } from '@/charts.tsx'
 import {
   Button,
   Empty,
@@ -24,7 +24,7 @@ import {
   Table,
   Td,
   Th,
-} from '../components.tsx'
+} from '@/components.tsx'
 
 const MAX_SERIES = 8
 const average = (values: number[]) =>

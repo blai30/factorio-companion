@@ -7,8 +7,8 @@ import { TooltipWithBounds, useTooltip } from '@visx/tooltip'
 import { clsx } from 'clsx/lite'
 import { useCallback, useMemo, useState, type PointerEvent } from 'react'
 
-import { pretty } from './api.ts'
-import { Icon, Responsive } from './components.tsx'
+import { pretty } from '@/api.ts'
+import { Icon, Responsive } from '@/components.tsx'
 
 // Categorical palette, dark mode, in its validated order (dataviz reference palette; all six checks pass on the
 // neutral-950 chart surface). Slots are handed out by entity, never by rank. A ninth series folds into "other".

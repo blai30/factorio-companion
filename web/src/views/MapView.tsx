@@ -1,9 +1,9 @@
+import { asArray, statusCategory, type MapReport } from '@shared/types.ts'
 import { clsx } from 'clsx/lite'
 import { Map as MapIcon, Search } from 'lucide-react'
 import { useState } from 'react'
 
-import { asArray, statusCategory, type MapReport } from '../../../src/shared/types.ts'
-import { pretty, type Latest, type Options } from '../api.ts'
+import { pretty, type Latest, type Options } from '@/api.ts'
 import {
   Button,
   Empty,
@@ -21,7 +21,7 @@ import {
   SvgIcon,
   Updated,
   useQuery,
-} from '../components.tsx'
+} from '@/components.tsx'
 
 type Props = { latest: Latest['map']; options: Options | null }
 

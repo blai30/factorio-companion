@@ -1,8 +1,8 @@
+import { asArray, type MachineGroup } from '@shared/types.ts'
 import { Factory, Search } from 'lucide-react'
 import { useState } from 'react'
 
-import { asArray, type MachineGroup } from '../../../src/shared/types.ts'
-import { fmt, pretty, type Latest, type Options } from '../api.ts'
+import { fmt, pretty, type Latest, type Options } from '@/api.ts'
 import {
   Button,
   Chip,
@@ -24,7 +24,7 @@ import {
   StatusBar,
   Updated,
   useQuery,
-} from '../components.tsx'
+} from '@/components.tsx'
 
 type Props = { latest: Latest['machines']; options: Options | null }
 

@@ -1,14 +1,14 @@
-import { clsx } from 'clsx/lite'
-import { Search, Trophy } from 'lucide-react'
-import { useState } from 'react'
-
 import {
   type Achievement,
   type AchievementsReport,
   type AchievementStatus,
   formatPlayTime,
-} from '../../../src/shared/types.ts'
-import { fmt, type Latest } from '../api.ts'
+} from '@shared/types.ts'
+import { clsx } from 'clsx/lite'
+import { Search, Trophy } from 'lucide-react'
+import { useState } from 'react'
+
+import { fmt, type Latest } from '@/api.ts'
 import {
   Button,
   Empty,
@@ -23,7 +23,7 @@ import {
   Stat,
   Updated,
   useQuery,
-} from '../components.tsx'
+} from '@/components.tsx'
 
 type Props = { latest: Latest['achievements'] }
 

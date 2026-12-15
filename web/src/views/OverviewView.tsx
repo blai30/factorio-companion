@@ -1,4 +1,13 @@
 import {
+  asArray,
+  formatDuration,
+  type Overview,
+  type PowerNetwork,
+  type ProductionRow,
+  type ResearchReport,
+  type SurfaceSummary,
+} from '@shared/types.ts'
+import {
   Clock,
   FlaskConical,
   Globe,
@@ -11,16 +20,7 @@ import {
 } from 'lucide-react'
 import { useMemo } from 'react'
 
-import {
-  asArray,
-  formatDuration,
-  type Overview,
-  type PowerNetwork,
-  type ProductionRow,
-  type ResearchReport,
-  type SurfaceSummary,
-} from '../../../src/shared/types.ts'
-import { fmt, fmtWatts, pretty, technologyName, useOverview } from '../api.ts'
+import { fmt, fmtWatts, pretty, technologyName, useOverview } from '@/api.ts'
 import {
   Button,
   Chip,
@@ -40,9 +40,9 @@ import {
   Table,
   Td,
   Th,
-} from '../components.tsx'
-import { limitLabel } from './ResearchView.tsx'
-import { ItemTrendPanel, PowerTrendPanel } from './StatisticsView.tsx'
+} from '@/components.tsx'
+import { limitLabel } from '@/views/ResearchView.tsx'
+import { ItemTrendPanel, PowerTrendPanel } from '@/views/StatisticsView.tsx'
 
 // Factorio caps recipe productivity at +300%.
 const MAX_PRODUCTIVITY = 3

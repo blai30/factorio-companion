@@ -1,8 +1,8 @@
+import { formatDuration, type PowerEntry, type PowerNetwork } from '@shared/types.ts'
 import { ChevronDown, ChevronRight, Search, TriangleAlert, Zap } from 'lucide-react'
 import { Fragment, useState } from 'react'
 
-import { formatDuration, type PowerEntry, type PowerNetwork } from '../../../src/shared/types.ts'
-import { fmtWatts, pretty, type Latest, type Options } from '../api.ts'
+import { fmtWatts, pretty, type Latest, type Options } from '@/api.ts'
 import {
   Button,
   Empty,
@@ -22,8 +22,8 @@ import {
   Th,
   Updated,
   useQuery,
-} from '../components.tsx'
-import { PowerTrendPanel } from './StatisticsView.tsx'
+} from '@/components.tsx'
+import { PowerTrendPanel } from '@/views/StatisticsView.tsx'
 
 type Props = { latest: Latest['power']; options: Options | null; reloads: number }
 

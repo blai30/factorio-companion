@@ -1,6 +1,3 @@
-import { FlaskConical, Search, TriangleAlert } from 'lucide-react'
-import { useState } from 'react'
-
 import {
   formatDuration,
   PACK_TOLERANCE,
@@ -9,8 +6,11 @@ import {
   type ResearchPack,
   type ResearchReport,
   type ResearchTech,
-} from '../../../src/shared/types.ts'
-import { fmt, pretty, technologyName, withQuality, type Latest } from '../api.ts'
+} from '@shared/types.ts'
+import { FlaskConical, Search, TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
+
+import { fmt, pretty, technologyName, withQuality, type Latest } from '@/api.ts'
 import {
   Button,
   Empty,
@@ -29,7 +29,7 @@ import {
   Th,
   Updated,
   useQuery,
-} from '../components.tsx'
+} from '@/components.tsx'
 
 type Props = { latest: Latest['research'] }
 

@@ -1,8 +1,8 @@
+import { asArray, type LogisticNetwork, type ShortfallCause } from '@shared/types.ts'
 import { Bot, PackageX, Search } from 'lucide-react'
 import { useState } from 'react'
 
-import { asArray, type LogisticNetwork, type ShortfallCause } from '../../../src/shared/types.ts'
-import { fmt, pretty, withQuality, type Latest, type Options } from '../api.ts'
+import { fmt, pretty, withQuality, type Latest, type Options } from '@/api.ts'
 import {
   Button,
   Dot,
@@ -24,7 +24,7 @@ import {
   Th,
   Updated,
   useQuery,
-} from '../components.tsx'
+} from '@/components.tsx'
 
 type Props = { latest: Latest['logistics']; options: Options | null }
 

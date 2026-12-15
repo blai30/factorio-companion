@@ -1,3 +1,4 @@
+import type { Station, TrainDetail, TrainsReport, TrainSummary } from '@shared/types.ts'
 import { clsx } from 'clsx/lite'
 import {
   ArrowLeft,
@@ -10,8 +11,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 
-import type { Station, TrainDetail, TrainsReport, TrainSummary } from '../../../src/shared/types.ts'
-import { fmt, pretty, type Latest, type Options } from '../api.ts'
+import { fmt, pretty, type Latest, type Options } from '@/api.ts'
 import {
   Button,
   Chip,
@@ -33,7 +33,7 @@ import {
   Th,
   Updated,
   useQuery,
-} from '../components.tsx'
+} from '@/components.tsx'
 
 type Props = { latest: Latest['trains']; options: Options | null }
 

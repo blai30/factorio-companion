@@ -1,14 +1,14 @@
-import { ChevronsRight, Lightbulb, Search, Split } from 'lucide-react'
-import { useState } from 'react'
-
 import {
   asArray,
   type BeltAdviceKind,
   type BeltLane,
   type BeltReport,
   type LaneState,
-} from '../../../src/shared/types.ts'
-import { fmt, pretty, type Latest, type Options } from '../api.ts'
+} from '@shared/types.ts'
+import { ChevronsRight, Lightbulb, Search, Split } from 'lucide-react'
+import { useState } from 'react'
+
+import { fmt, pretty, type Latest, type Options } from '@/api.ts'
 import {
   Button,
   Dot,
@@ -31,7 +31,7 @@ import {
   Th,
   Updated,
   useQuery,
-} from '../components.tsx'
+} from '@/components.tsx'
 
 type Props = { latest: Latest['belts']; options: Options | null }
 

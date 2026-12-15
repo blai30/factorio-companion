@@ -1,14 +1,14 @@
-import { clsx } from 'clsx/lite'
-import { ArrowLeft, CalendarClock, Fuel, Rocket, Search, TriangleAlert } from 'lucide-react'
-import { useState } from 'react'
-
 import {
   HISTORY_WINDOWS,
   type HistoryWindow,
   type PlatformDetail,
   type SpacePlatform,
-} from '../../../src/shared/types.ts'
-import { fmt, pretty, withQuality, type Latest } from '../api.ts'
+} from '@shared/types.ts'
+import { clsx } from 'clsx/lite'
+import { ArrowLeft, CalendarClock, Fuel, Rocket, Search, TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
+
+import { fmt, pretty, withQuality, type Latest } from '@/api.ts'
 import {
   Button,
   Chip,
@@ -32,7 +32,7 @@ import {
   Th,
   Updated,
   useQuery,
-} from '../components.tsx'
+} from '@/components.tsx'
 
 type Props = { latest: Latest['platforms'] }
 
