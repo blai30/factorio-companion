@@ -14,6 +14,7 @@ import {
   type SolveOptions,
 } from './calc.ts'
 import { factorioDataDir, savesDir, type Settings } from './config.ts'
+import { buildDefenseReport, type RawDefenseReport } from './defense.ts'
 import { type AchievementText, gameLanguage, loadAchievementText } from './locale.ts'
 import { buildLogisticsReport, type RawLogisticsReport } from './logistics.ts'
 import { buildPlatformsReport, type RawPlatformsReport } from './platforms.ts'
@@ -26,6 +27,7 @@ import {
   type BeltReport,
   type BottleneckReport,
   type CircuitReport,
+  type DefenseReport,
   type GameStatus,
   type LogisticsReport,
   type MachineGroup,
@@ -71,6 +73,7 @@ export type Latest = {
   research?: { request: Record<string, unknown>; result: ResearchReport; at: number }
   bottleneck?: { request: Record<string, unknown>; result: BottleneckReport; at: number }
   quality?: { request: Record<string, unknown>; result: QualityReport; at: number }
+  defense?: { request: Record<string, unknown>; result: DefenseReport; at: number }
   achievements?: { request: Record<string, unknown>; result: AchievementsReport; at: number }
 }
 
@@ -305,6 +308,29 @@ export class GameService {
     }
     const report = buildQualityReport(raw, surface)
     this.remember('quality', { request: args, result: report, at: Date.now() })
+    return { ...report, _source: raw._source }
+  }
+
+  /** Enemies, pollution and where to cut it, turret readiness, losses, and attack hot spots per planet. */
+  async defense(args: Record<string, unknown>) {
+    const surface =
+      typeof args.surface === 'string' && args.surface !== '' ? args.surface : undefined
+    const raw = (await this.call(
+      'defense',
+      surface ? { surface } : {}
+    )) as unknown as RawDefenseReport & {
+      _source: unknown
+    }
+    if (raw.unknown) {
+      throw new UserError(
+        `Unknown planet '${surface}'. Planets: ${asArray(raw.names).join(', ')}. Platform turrets are in get_space_platforms.`
+      )
+    }
+    const report = buildDefenseReport(raw)
+    if (surface && report.surfaces.length === 0) {
+      throw new UserError(`${surface} has no enemies and no pollution.`)
+    }
+    this.remember('defense', { request: args, result: report, at: Date.now() })
     return { ...report, _source: raw._source }
   }
 

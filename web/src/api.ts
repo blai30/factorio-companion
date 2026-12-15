@@ -5,6 +5,7 @@ import type {
   BeltReport,
   BottleneckReport,
   CircuitReport,
+  DefenseReport,
   HistoryWindow,
   ItemHistory,
   LogisticsReport,
@@ -38,6 +39,7 @@ export type Latest = {
   research?: { request: Record<string, unknown>; result: ResearchReport; at: number }
   bottleneck?: { request: Record<string, unknown>; result: BottleneckReport; at: number }
   quality?: { request: Record<string, unknown>; result: QualityReport; at: number }
+  defense?: { request: Record<string, unknown>; result: DefenseReport; at: number }
   achievements?: { request: Record<string, unknown>; result: AchievementsReport; at: number }
 }
 

@@ -522,6 +522,188 @@ export type QualityReport = {
   note: string
 }
 
+/** Counts or rates over the last hour, 10 hours, and 50 hours. */
+export type Windowed = { one_hour: number; ten_hours: number; fifty_hours: number }
+
+export type EnemyCounts = { spawners: number; worms: number; units: number; demolishers: number }
+
+export type PollutionEmitter = { name: string; per_min: number; share: number }
+
+export type DefensePollution = {
+  /** `pollution` or `spores`. */
+  pollutant: string
+  /** Per minute, averaged over each window. */
+  emitted: Windowed
+  absorbed: Windowed
+  /** Emitted is more than 5% above absorbed over 10 hours. */
+  growing: boolean
+  /** By entity name, last hour, per minute. */
+  top_emitters: PollutionEmitter[]
+  /** Last hour, per minute. */
+  absorbers: { tiles: number; trees: number; spawners: number; other: number }
+  spawners: number
+  spawners_in_cloud: number
+  chunks: number
+  max_chunk: number
+}
+
+/** A ranked way to cut a machine group's emissions. */
+export type ReductionAdvice = {
+  kind: 'efficiency' | 'machine_tier'
+  entity: string
+  quality: string
+  recipe: string | null
+  machines: number
+  /** Estimated emissions of the group per minute (last hour). */
+  emissions_per_min: number
+  saving_per_min: number
+  message: string
+  positions: string[]
+}
+
+/** Emissions a group's speed and productivity effects add. A trade-off, so not ranked with the advice. */
+export type ModulePollution = {
+  entity: string
+  quality: string
+  recipe: string | null
+  machines: number
+  modules_text: string
+  emissions_per_min: number
+  added_per_min: number
+  positions: string[]
+}
+
+export type TurretState = 'ok' | 'empty' | 'weak_ammo' | 'no_power' | 'no_fluid' | 'other'
+
+export type TurretSummary = {
+  name: string
+  count: number
+  states: Partial<Record<TurretState, number>>
+  ammo: { name: string; quality: string; count: number }[]
+}
+
+/** Turrets or spidertrons of one name with the same loaded ammo, against the best researched ammo. */
+export type AmmoCheck = {
+  /** Turret or spidertron name. */
+  holder: string
+  count: number
+  loaded: string
+  /** Researched ammo that kills the planet's enemies at least 1.25x faster, or null. */
+  best: string | null
+  /** How many times faster `best` kills them (1 without a better ammo). */
+  gain: number
+  /** Area ammo at least half as fast per target, eg. "explosive-rocket (radius 6.5)". */
+  area: string[]
+  positions: string[]
+}
+
+export type SpidertronRow = {
+  gps: string
+  name: string
+  ammo: { name: string; quality: string; count: number }[]
+  /** Fires without a driver. */
+  auto_target: boolean
+  /** Active defense equipment (eg. personal laser defense). */
+  equipment: { name: string; count: number }[]
+}
+
+export type ArtilleryReport = {
+  turrets: number
+  wagons: number
+  empty: number
+  shells: { name: string; quality: string; count: number }[]
+  /** Tiles, with range research. */
+  range: number
+  spawners: number
+  /** Spawners within range of at least one artillery turret or wagon. */
+  spawners_in_range: number
+}
+
+export type LandMines = {
+  placed: number
+  /** Land mines destroyed by enemies, counted per window. */
+  lost: Windowed
+  /** Land mine ghosts waiting to be built (planned or destroyed). */
+  ghosts: number
+}
+
+export type DefenseWarning = {
+  kind:
+    | 'empty'
+    | 'no_power'
+    | 'no_fluid'
+    | 'weak_ammo'
+    | 'resisted'
+    | 'spider_no_ammo'
+    | 'spider_manual'
+  count: number
+  message: string
+  positions: string[]
+}
+
+/** Buildings destroyed by enemies, counted per window. */
+export type LossRow = { name: string } & Windowed
+
+export type EvidenceKind = 'remnant' | 'ghost' | 'damaged'
+
+/** A cluster of attack evidence and turret problems. */
+export type HotSpot = {
+  gps: string
+  x: number
+  y: number
+  /** Tiles from the center to the farthest point (at least 16). */
+  radius: number
+  remnants: number
+  damaged: number
+  /** Ghosts waiting to be built (planned or destroyed). Only counted next to remnants or damage. */
+  ghosts: number
+  empty_turrets: number
+  unpowered_turrets: number
+  /** Tiles to the nearest spawner, or null without spawners. */
+  nearest_spawner: number | null
+}
+
+export type DefenseMap = {
+  center: { x: number; y: number }
+  radius: number
+  /** Top-left tile of each polluted chunk (32x32 tiles). */
+  chunks: { x: number; y: number; value: number }[]
+  turrets: { x: number; y: number; name: string; state: TurretState }[]
+  evidence: { x: number; y: number; kind: EvidenceKind; name: string }[]
+  spawners: { x: number; y: number; in_cloud: boolean }[]
+}
+
+export type DefenseSurface = {
+  surface: string
+  evolution: number
+  enemies: EnemyCounts
+  /** Null on surfaces without a pollutant (eg. Vulcanus). */
+  pollution: DefensePollution | null
+  advice: ReductionAdvice[]
+  module_pollution: ModulePollution[]
+  turrets: TurretSummary[]
+  ammo: AmmoCheck[]
+  spidertrons: SpidertronRow[]
+  /** Null without artillery. */
+  artillery: ArtilleryReport | null
+  /** Null when none are placed or lost. */
+  land_mines: LandMines | null
+  warnings: DefenseWarning[]
+  losses: LossRow[]
+  /** Enemies killed (units, spawners, worms, demolishers), counted per window. */
+  kills: Windowed
+  hot_spots: HotSpot[]
+  /** Null when there's nothing to draw. */
+  map: DefenseMap | null
+}
+
+export type DefenseReport = {
+  surfaces: DefenseSurface[]
+  pollution_enabled: boolean
+  expansion_enabled: boolean
+  note: string
+}
+
 /** A read-only file the achievements report comes from. `modified` is epoch ms. */
 export type AchievementSource = { path: string | null; modified: number | null; error?: string }
 

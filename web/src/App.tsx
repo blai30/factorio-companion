@@ -13,6 +13,7 @@ import {
   LoaderCircle,
   Map as MapIcon,
   Rocket,
+  Shield,
   TrainFront,
   Trophy,
   Workflow,
@@ -26,6 +27,7 @@ import { AchievementsView } from './views/AchievementsView.tsx'
 import { BeltsView } from './views/BeltsView.tsx'
 import { BottleneckView } from './views/BottleneckView.tsx'
 import { CircuitsView } from './views/CircuitsView.tsx'
+import { DefenseView } from './views/DefenseView.tsx'
 import { LogisticsView } from './views/LogisticsView.tsx'
 import { MachinesView } from './views/MachinesView.tsx'
 import { MapView } from './views/MapView.tsx'
@@ -45,6 +47,7 @@ const ROUTES = [
   { id: 'research', label: 'Research', icon: FlaskConical },
   { id: 'bottleneck', label: 'Bottleneck', icon: Crosshair },
   { id: 'quality', label: 'Quality', icon: Gem },
+  { id: 'defense', label: 'Defense', icon: Shield },
   { id: 'achievements', label: 'Achievements', icon: Trophy },
   { id: 'ratios', label: 'Production chain', icon: Workflow },
   { id: 'machines', label: 'Machines', icon: Factory },
@@ -80,6 +83,7 @@ const RERUN: Partial<Record<Route, keyof Latest>> = {
   research: 'research',
   bottleneck: 'bottleneck',
   quality: 'quality',
+  defense: 'defense',
   achievements: 'achievements',
   logistics: 'logistics',
   platforms: 'platforms',
@@ -177,6 +181,7 @@ export function App() {
         {route === 'research' && <ResearchView latest={latest.research} />}
         {route === 'bottleneck' && <BottleneckView latest={latest.bottleneck} options={options} />}
         {route === 'quality' && <QualityView latest={latest.quality} options={options} />}
+        {route === 'defense' && <DefenseView latest={latest.defense} options={options} />}
         {route === 'achievements' && <AchievementsView latest={latest.achievements} />}
         {route === 'ratios' && <RatiosView latest={latest.ratios} options={options} />}
         {route === 'machines' && <MachinesView latest={latest.machines} options={options} />}

@@ -37,8 +37,11 @@ Typical workflow:
    between surfaces, stale science packs). Use it first for any "why is X slow" question, then the tools above for detail.
 12. Quality: get_quality covers quality modules and their odds per tier, upcycling loops (yield and where a loop
    stalls), and uncommon+ items lying around that could replace normal machines and modules.
+13. Defense and pollution: get_defense covers attacks and what drives them: evolution, pollution or spores reaching
+   spawners, where to cut emissions, turrets, spidertrons, artillery, and land mines (empty, unpowered, weak ammo by
+   real damage against the local enemies, resisted damage types), losses, and attack hot spots.
 
-Visual dashboard: results of calculate_ratios, find_bottleneck, get_quality, find_machines, inspect_circuit_network, get_logistics, get_space_platforms, get_trains, get_belt_flow and show_area_map are
+Visual dashboard: results of calculate_ratios, find_bottleneck, get_quality, get_defense, find_machines, inspect_circuit_network, get_logistics, get_space_platforms, get_trains, get_belt_flow and show_area_map are
 also drawn in a local web dashboard (production flow diagram, machine status heatmap, circuit graph). Call
 open_dashboard to get its URL and share it with the user when a picture would help.
 Positions are shown as [gps=x,y,surface] strings which the user can paste into Factorio chat to ping the spot.
@@ -422,6 +425,45 @@ quality modules doing nothing because the recipe blocks quality. Flows are surfa
       },
     },
     (args) => wrap(() => service.quality(args))
+  )
+
+  server.registerTool(
+    'get_defense',
+    {
+      description: `Defense and pollution per planet (every planet with enemies or a pollutant, or one). Platforms aren't
+included (get_space_platforms covers their turrets). Threat: evolution, enemy counts, expansion. pollution (spores on
+Gleba): emitted vs absorbed per minute over 1h/10h/50h, growing when emitted is more than 5% above absorbed over 10h,
+top emitters, absorbers (tiles, trees, spawners), spawners inside the cloud (they send the attacks), cloud size in
+chunks. advice: where to cut emissions, ranked by saving per minute: efficiency modules in free module slots, and
+researched machines with lower emissions per item made, with built-in productivity (eg. steel furnace to electric
+furnace; electric machines never get fuel-burning targets). Group emissions are estimates (each machine type's measured emissions split by modeled rate). module_pollution: how much a group's
+speed and productivity modules add (a trade-off, not ranked). ammo: turrets and spidertrons grouped by loaded ammo,
+with researched ammo that kills the planet's live enemies at least 1.25x faster (real damage, damage types, enemy
+resistances, and research bonuses), plus area ammo that hits groups. turrets, spidertrons (ammo, auto-targeting,
+defense equipment), artillery (shells, range with research, spawners in range), land mines (placed, lost, not
+rebuilt). warnings: empty turrets, weak ammo, turrets without power or fluid, turrets or spidertron equipment whose
+damage type the enemies resist 50%+ on average, spidertrons without ammo or that only fire with a driver, with gps.
+losses: buildings destroyed by enemies per window, plus kills. hot_spots: clusters of attack evidence (remnants, damaged buildings,
+ghosts waiting to be built next to them) and empty or unpowered turrets, with gps and distance to the nearest spawner.
+The surface map is only drawn in the dashboard.`,
+      inputSchema: {
+        surface: z
+          .string()
+          .optional()
+          .describe(
+            "Only this planet (eg. 'nauvis', 'gleba'). Default: every planet with enemies or a pollutant."
+          ),
+      },
+    },
+    (args) =>
+      wrap(async () => {
+        const report = await service.defense(args)
+        // The map holds thousands of points. Only the dashboard draws it.
+        return {
+          ...report,
+          surfaces: report.surfaces.map((surface) => ({ ...surface, map: undefined })),
+        }
+      })
   )
 
   server.registerTool(
@@ -816,7 +858,7 @@ machines needed for a target, and power. Handy for 'is it better to use prod mod
   server.registerTool(
     'open_dashboard',
     {
-      description: `Get the URL of the local visual dashboard (save overview, power networks, research planner, quality overview, achievements, production flow diagrams, machine status heatmaps,
+      description: `Get the URL of the local visual dashboard (save overview, power networks, research planner, quality overview, defense and pollution, achievements, production flow diagrams, machine status heatmaps,
 logistic networks, space platforms, trains, belt flow, circuit network graphs, ratio calculator). Share it with the user when a visual would help; it updates live as you call tools.`,
     },
     () =>
@@ -829,6 +871,7 @@ logistic networks, space platforms, trains, belt flow, circuit network graphs, r
           '#/research',
           '#/bottleneck',
           '#/quality',
+          '#/defense',
           '#/achievements',
           '#/ratios',
           '#/machines',
