@@ -21,7 +21,7 @@ export const LIGHTNING_HORIZON_SECONDS = 3600
 const NIGHT_STEPS = 1000
 
 const NOTE =
-  'Consumption and production are averages over the chosen window. Consumption leaves out accumulator charging. Generators throttle to demand, so production tracks consumption. Capacity is the peak output of every generator on the network (solar at full daylight). Networks joined by a closed power switch share statistics and are shown as one. Lightning is averaged over the last hour. Night estimates and runtimes assume consumption stays at the current average.'
+  'Consumption and production are averages over the chosen window. Consumption leaves out accumulator charging. Generators throttle to demand, so production tracks consumption. Capacity is the peak output of every generator on the network (solar at full daylight, or at the current location for space platforms). Networks joined by a closed power switch share statistics and are shown as one. Lightning is averaged over the last hour. Night estimates and runtimes assume consumption stays at the current average.'
 
 /** Fractions of a day (0 is noon) from the surface. Missing where night never comes. */
 export type Daylight = {
@@ -106,7 +106,9 @@ function loadOf(network: RawPowerNetwork) {
 
 function runtimeOf(network: RawPowerNetwork) {
   if (network.accumulator_charge === undefined) return undefined
-  const gap = network.consumption_watts - (network.capacity_watts - network.solar_capacity_watts)
+  // Solar only drops out where night comes.
+  const unsteadyWatts = network.daylight ? network.solar_capacity_watts : 0
+  const gap = network.consumption_watts - (network.capacity_watts - unsteadyWatts)
   if (gap <= 0) return undefined
   return Math.round((network.accumulator_charge * network.accumulator_buffer_joules) / gap)
 }

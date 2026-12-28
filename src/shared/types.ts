@@ -217,15 +217,16 @@ export type PowerWarning = { kind: PowerWarningKind; message: string }
 export type PowerNetwork = {
   surface: string
   network_id: number
+  /** 0 on space platforms, which need none. */
   poles: number
-  sample_pole: string
+  sample_pole?: string | undefined
   consumption: string
   production: string
   capacity: string
   /** Leaves out accumulator charging. */
   consumption_watts: number
   production_watts: number
-  /** Peak output of every generator on the network (solar at full daylight). */
+  /** Peak output of every generator on the network (solar at full daylight, or at the platform's location). */
   capacity_watts: number
   /** Solar share of `capacity_watts`. */
   solar_capacity_watts: number
@@ -235,7 +236,7 @@ export type PowerNetwork = {
   accumulator_buffer_joules: number
   /** Lightning rods and collectors, with their output averaged over the last hour. */
   lightning?: { attractors: number; average_watts: number }
-  /** How long stored energy lasts without solar or lightning, when other generators fall short. */
+  /** How long stored energy lasts without lightning or, where night comes, solar, when other generators fall short. */
   runtime_seconds?: number
   /** Consumption over capacity. Null without generators or on lightning networks. */
   load: number | null
@@ -1072,7 +1073,8 @@ export type PowerSeries = {
 }
 export type PowerHistory = HistoryBase & {
   surface: string
-  network_id: number
+  /** Missing on space platforms, where one network powers the whole surface. */
+  network_id?: number
   producers: PowerSeries[] | Record<string, never>
   consumers: PowerSeries[] | Record<string, never>
 }

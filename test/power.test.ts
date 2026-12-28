@@ -279,6 +279,7 @@ describe('buildPowerReport', () => {
         solar_capacity_watts: 20e6,
         accumulator_buffer_joules: 1.2e9,
         accumulator_charge: 0.5,
+        daylight: DAYLIGHT,
       }),
       60
     )
@@ -292,6 +293,36 @@ describe('buildPowerReport', () => {
     assert.deepEqual(
       buildPowerReport({ accumulator_unit_joules: ACCUMULATOR_JOULES, networks: {} }).networks,
       []
+    )
+  })
+})
+
+describe('space platform networks', () => {
+  const platform = (overrides: Partial<RawPowerNetwork> = {}) =>
+    rawNetwork({
+      surface: 'platform-1',
+      poles: 0,
+      sample_pole: undefined,
+      consumption_watts: 1e6,
+      capacity_watts: 2e6,
+      solar_capacity_watts: 2e6,
+      accumulator_charge: 1,
+      accumulator_buffer_joules: 50e6,
+      ...overrides,
+    })
+  const only = (network: RawPowerNetwork) => buildPowerReport({ networks: [network] }).networks[0]!
+
+  it('counts on solar all the time, since night never comes', () => {
+    const network = only(platform())
+    assert.equal(network.runtime_seconds, undefined)
+    assert.equal(network.load, 0.5)
+    assert.deepEqual(network.warnings, [])
+  })
+
+  it('estimates storage runtime when solar falls short', () => {
+    assert.equal(
+      only(platform({ capacity_watts: 0.5e6, solar_capacity_watts: 0.5e6 })).runtime_seconds,
+      100
     )
   })
 })

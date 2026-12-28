@@ -104,6 +104,27 @@ local function quality_list()
   return list
 end
 
+-- Flow statistics ids by name, from `*_quality_counts`. Reading a flow by name alone only counts normal quality.
+local function flow_ids(quality_counts)
+  local ids = {}
+  for quality, counts in pairs(quality_counts) do
+    for name in pairs(counts) do
+      ids[name] = ids[name] or {}
+      table.insert(ids[name], { name = name, quality = quality })
+    end
+  end
+  return ids
+end
+
+-- Sum of the flows of `ids`, averaged over the window or for one sample of it.
+local function sum_flow(stats, ids, category, precision, sample)
+  local sum = 0
+  for _, id in ipairs(ids) do
+    sum = sum + stats.get_flow_count { name = id, category = category, precision_index = precision, sample_index = sample }
+  end
+  return sum
+end
+
 local function sig(id)
   if not id then return nil end
   local s = { type = id.type or "item", name = id.name }

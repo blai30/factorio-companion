@@ -98,9 +98,9 @@ function NetworksTable({ networks }: { networks: PowerNetwork[] }) {
                 </Td>
                 <Td>
                   <div>{pretty(network.surface)}</div>
-                  <Gps value={network.sample_pole} />
+                  {network.sample_pole && <Gps value={network.sample_pole} />}
                 </Td>
-                <Td numeric>{network.poles}</Td>
+                <Td numeric>{network.poles || <Dash />}</Td>
                 <Td numeric>{fmtWatts(network.consumption_watts)}</Td>
                 <Td numeric>{fmtWatts(network.capacity_watts)}</Td>
                 <Td className="w-32">

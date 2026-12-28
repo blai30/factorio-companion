@@ -39,6 +39,22 @@ local function daylight(s)
   return { ticks_per_day = s.ticks_per_day, dusk = s.dusk, evening = s.evening, morning = s.morning, dawn = s.dawn }
 end
 
+-- Solar output relative to the panel's rating. In space it depends on the location, and blends along a route.
+local function solar_multiplier(s)
+  local platform = s.platform
+  if not platform then return s.solar_power_multiplier end
+  local route = platform.space_connection
+  local percent
+  if route then
+    local from, to = route.from.solar_power_in_space, route.to.solar_power_in_space
+    percent = from + (to - from) * platform.distance
+  else
+    local location = platform.space_location or platform.last_visited_space_location
+    percent = location and location.solar_power_in_space or 100
+  end
+  return s.solar_power_multiplier * percent / 100
+end
+
 local result = {}
 for _, s in ipairs(surfaces) do
   -- Closed power switches join networks that keep separate ids but share one set of statistics.
@@ -58,13 +74,14 @@ for _, s in ipairs(surfaces) do
   end
 
   local capacity_by_network, solar_by_network = {}, {}
+  local solar = solar_multiplier(s)
   for _, generator in pairs(s.find_entities_filtered { type = GENERATOR_TYPES, force = force }) do
     local id = generator.electric_network_id and root(generator.electric_network_id)
     if id then
       local output = max_output(generator)
       -- Solar output scales with the surface (Vulcanus 4x, Fulgora 0.2x, and so on).
       if generator.type == "solar-panel" then
-        output = output * s.solar_power_multiplier
+        output = output * solar
         solar_by_network[id] = (solar_by_network[id] or 0) + output
       end
       capacity_by_network[id] = (capacity_by_network[id] or 0) + output
@@ -93,31 +110,35 @@ for _, s in ipairs(surfaces) do
   for _, pole in pairs(s.find_entities_filtered { type = "electric-pole", force = force }) do
     local id = pole.electric_network_id and root(pole.electric_network_id)
     if id and not seen[id] then
-      seen[id] = { pole = pole, poles = 0 }
+      seen[id] = { stats = pole.electric_network_statistics, sample_pole = gps(pole.position, s), poles = 0 }
     end
     if id then seen[id].poles = seen[id].poles + 1 end
   end
+  -- Space platforms have no poles: one global network powers the whole surface.
+  local global_stats = s.global_electric_network_statistics
+  local global_id = next(capacity_by_network) or next(storage_by_network)
+  if global_stats and global_id then seen = { [global_id] = { stats = global_stats, poles = 0 } } end
   for id, info in pairs(seen) do
-    local stats = info.pole.electric_network_statistics
+    local stats = info.stats
     local consumption, production, accumulator_output, consumers, producers = 0, 0, 0, {}, {}
     local lightning_hour, demand_hour = 0, 0
-    for name in pairs(stats.input_counts) do
+    for name, ids in pairs(flow_ids(stats.input_quality_counts)) do
       -- Charging is stored, not used.
       if entity_type(name) ~= "accumulator" then
-        local v = watts(stats.get_flow_count { name = name, category = "input", precision_index = P })
+        local v = watts(sum_flow(stats, ids, "input", P))
         consumption = consumption + v
         if v > 0 then consumers[#consumers + 1] = { name = name, watts = v } end
-        demand_hour = demand_hour + watts(stats.get_flow_count { name = name, category = "input", precision_index = HOUR })
+        demand_hour = demand_hour + watts(sum_flow(stats, ids, "input", HOUR))
       end
     end
-    for name in pairs(stats.output_counts) do
-      local v = watts(stats.get_flow_count { name = name, category = "output", precision_index = P })
+    for name, ids in pairs(flow_ids(stats.output_quality_counts)) do
+      local v = watts(sum_flow(stats, ids, "output", P))
       production = production + v
       if v > 0 then producers[#producers + 1] = { name = name, watts = v } end
       local kind = entity_type(name)
       if kind == "accumulator" then accumulator_output = accumulator_output + v end
       if kind == "lightning-attractor" then
-        lightning_hour = lightning_hour + watts(stats.get_flow_count { name = name, category = "output", precision_index = HOUR })
+        lightning_hour = lightning_hour + watts(sum_flow(stats, ids, "output", HOUR))
       end
     end
     local storage = storage_by_network[id] or { stored = 0, buffer = 0 }
@@ -135,7 +156,7 @@ for _, s in ipairs(surfaces) do
         surface = s.name,
         network_id = id,
         poles = info.poles,
-        sample_pole = gps(info.pole.position, s),
+        sample_pole = info.sample_pole,
         consumption = fmt(consumption),
         production = fmt(production),
         consumption_watts = round(consumption, 0),
