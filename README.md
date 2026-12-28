@@ -18,7 +18,7 @@ Made for Factorio 2.x + Space Age (vanilla 2.x works too).
    +--MCP at http://127.0.0.1:7323/mcp--> AI agents
 ```
 
-Run `pnpm start` and leave it running next to the game. It loads your newest save into a hidden headless Factorio server using the `factorio.exe` you already have (Steam allows running it alongside the game). The copy is paused, and every answer reflects your factory exactly as saved. When you save (Ctrl+S or autosave), the app reloads the copy in the background and the dashboard updates.
+Start the app and leave it running next to the game. It loads your newest save (or the one you pick in Settings) into a hidden headless Factorio server using the `factorio.exe` you already have (Steam allows running it alongside the game). The copy is paused, and every answer reflects your factory exactly as saved. When you save (Ctrl+S or autosave), the app reloads the copy in the background and the dashboard updates.
 
 - Your saves, mods, settings, and blueprints are never written to. The app only reads `saves\*.zip` and `mods\mod-list.json` / `mod-settings.dat` / mod zips, and copies them to `%LOCALAPPDATA%\factorio-companion`
 - For the Achievements page, the app also reads (never writes) your `achievements.dat` from Steam's userdata folder and Steam's achievement cache in `appcache\stats`
@@ -30,13 +30,21 @@ Run `pnpm start` and leave it running next to the game. It loads your newest sav
 
 ## Install
 
-Requires Node.js 26 or newer, pnpm, and Factorio installed via Steam (or set `FACTORIO_EXE`).
+Requires Windows, [Node.js](https://nodejs.org) 26 or newer, and Factorio.
 
-1. Run `pnpm install`.
-2. Run `pnpm start` (the first run builds the dashboard).
-3. Open http://127.0.0.1:7323.
+1. Download the zip from the [latest release](https://github.com/blai30/factorio-companion/releases/latest) and extract it.
+2. Run `factorio-companion.cmd`. The dashboard opens at http://127.0.0.1:7323.
+3. Pick the save to watch on the Settings page. The default is the newest save.
 
-`pnpm check` loads your newest save and prints a summary.
+To update, close the app and replace the folder with the new version. Settings are kept in `%LOCALAPPDATA%\factorio-companion`.
+
+### Settings
+
+- Save to watch: the newest save, or a specific one. Pick a specific one if you have more than one playthrough
+- Include autosaves: also follows autosaves from the same playthrough as the chosen save. Autosaves from other games are ignored
+- Path to `factorio.exe` and the Factorio data folder: detected by default
+
+An agent can load another save with `load_save`. That lasts until the app restarts or you save the Settings page.
 
 ## Connecting agents
 
@@ -48,9 +56,22 @@ The app must be running first.
 claude mcp add --transport http factorio http://127.0.0.1:7323/mcp
 ```
 
+Run this in a folder just for your game (eg. `C:\Users\you\Factorio`) and start `claude` there. Claude Code keeps sessions and memory per folder, and the server is only added to the folder you run the command in.
+
 ### VS Code (Copilot agent mode)
 
-This repo includes [.vscode/mcp.json](.vscode/mcp.json), which points at the same URL. Open the folder and start the `factorio` server, or copy that entry into your user MCP config.
+Add this to your user MCP config:
+
+```json
+{
+  "servers": {
+    "factorio": {
+      "type": "http",
+      "url": "http://127.0.0.1:7323/mcp"
+    }
+  }
+}
+```
 
 ### Claude Desktop
 
@@ -61,7 +82,7 @@ Claude Desktop only supports stdio servers. It uses a bridge that forwards to th
   "mcpServers": {
     "factorio": {
       "command": "node",
-      "args": ["C:\\path\\to\\factorio-companion\\src\\index.ts", "--stdio"]
+      "args": ["C:\\path\\to\\factorio-companion\\server\\index.js", "--stdio"]
     }
   }
 }
@@ -160,6 +181,8 @@ Example prompts:
 
 ## Configuration
 
+Most people only need the Settings page. Environment variables win over it.
+
 | Variable                             | Default                             |                                          |
 | ------------------------------------ | ----------------------------------- | ---------------------------------------- |
 | `FACTORIO_EXE`                       | auto (Steam libraries)              | Path to `factorio.exe`                   |
@@ -170,12 +193,14 @@ Example prompts:
 | `FACTORIO_COMPANION_PORT`            | `7323`                              | Dashboard and MCP port                   |
 | `FACTORIO_COMPANION_STARTUP_TIMEOUT` | `300`                               | Seconds to wait for a save to load       |
 
-The app also reads these from a `.env` file in the repo root (see `.env.example`). Variables set in the environment win over the file, and empty values use the default.
+When running from the repo, the app also reads these from a `.env` file in the root (see `.env.example`). Variables set in the environment win over the file, and empty values use the default.
 
 ## Development
 
-Node runs the TypeScript sources directly (no compile step for the server).
+Requires pnpm. Node runs the TypeScript sources directly (no compile step for the server).
 
+- `pnpm start`: the app from source, on real saves unless `.env` says otherwise
+- `pnpm check`: loads the watched save and prints a summary
 - `pnpm test`: unit tests (Node test runner)
 - `pnpm typecheck`: type-checks the server (`tsconfig.node.json`) and the dashboard (`tsconfig.app.json`)
 - `pnpm lint` / `pnpm lint:fix`: oxlint
@@ -183,6 +208,20 @@ Node runs the TypeScript sources directly (no compile step for the server).
 - `pnpm dev`: the app with hot reload for the dashboard (Vite middleware) that restarts on server changes
 
 For repeatable testing, keep a save snapshot out of git in `.dev/factorio/saves/` (eg. `.dev/factorio/saves/Gigafactory.zip`) and copy `.env.example` to `.env`. Its `FACTORIO_USER_DATA_DIR=.dev/factorio` makes the app treat `.dev/factorio` as the Factorio folder, so it only sees that snapshot. Comment it out to go back to your real saves.
+
+### Playing and developing at the same time
+
+`.env.example` also gives the repo its own port (7324) and app folder. The installed app keeps port 7323 and your real saves, and both can run at once.
+
+1. Work on changes with `pnpm dev` at http://127.0.0.1:7324.
+2. Run `pnpm install:local` to build the current code into `%LOCALAPPDATA%\Programs\factorio-companion`.
+3. Restart the installed app.
+
+### Releasing
+
+1. Add a section for the new version to `CHANGELOG.md` and commit it.
+2. Run `pnpm version minor` (or `patch`/`major`). It updates `package.json`, commits, and tags.
+3. Run `git push --follow-tags`. GitHub Actions runs the checks and publishes the zip with the changelog section as release notes.
 
 Layout:
 
@@ -192,6 +231,7 @@ Layout:
 - `src/service.ts`: game operations shared by the MCP tools and the dashboard API
 - `src/server.ts`: HTTP server, MCP sessions
 - `src/watcher.ts`: save watcher
+- `src/playthrough.ts`: tells which playthrough a save belongs to
 - `src/stdio-bridge.ts`: stdio bridge for Claude Desktop
 - `src/mcp.ts`: MCP tool definitions
 - `src/dashboard.ts`: dashboard JSON API and live events
@@ -200,6 +240,7 @@ Layout:
 - `src/achievements.ts`: achievement statuses and eligibility rules
 - `src/account.ts`, `src/achievements-dat.ts`, `src/steam-stats.ts`: find and parse `achievements.dat` and Steam's achievement cache (read-only)
 - `src/shared/types.ts`: types shared with the frontend
+- `scripts/package.ts`: builds the release folder
 - `web/`: React dashboard (Vite, Tailwind CSS, visx, lucide)
 
 ## License
