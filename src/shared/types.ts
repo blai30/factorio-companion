@@ -135,6 +135,25 @@ export type MapReport = {
     | Record<string, never>
 }
 
+/** Choices from the Settings page. Null uses the default. */
+export type UserSettings = {
+  factorio_exe: string | null
+  user_data_dir: string | null
+  /** Save name without .zip. Null watches the newest save. */
+  watched_save: string | null
+  include_autosaves: boolean
+}
+
+export type SettingsReport = {
+  version: string
+  settings: UserSettings
+  in_use: { factorio_exe: string | null; user_data_dir: string }
+  /** Set by an environment variable, which wins over the Settings page. */
+  locked: { factorio_exe: boolean; user_data_dir: boolean }
+  /** Saves to choose from, newest first, without autosaves. */
+  saves: string[]
+}
+
 /** The paused copy of a save that every query reads from. */
 export type SourceInfo = {
   state: 'loading' | 'ready' | 'error'

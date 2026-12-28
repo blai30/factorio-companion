@@ -7,7 +7,7 @@ export async function runStdioBridge(appUrl: URL): Promise<void> {
     await fetch(new URL('api/source', appUrl))
   } catch {
     console.error(
-      `[factorio-companion] Nothing is running at ${appUrl}. Start factorio-companion first (pnpm start).`
+      `[factorio-companion] Nothing is running at ${appUrl}. Start factorio-companion first.`
     )
     process.exitCode = 1
     return

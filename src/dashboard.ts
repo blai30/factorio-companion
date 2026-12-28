@@ -8,14 +8,17 @@ import type { GameService, RatioRequest } from './service.ts'
 export type ApiRoute = (body: Record<string, unknown>) => Promise<unknown>
 
 export function apiRoutes(service: GameService): Record<string, ApiRoute> {
-  let names: Record<string, string> | null = null
+  let names: { exe: string; values: Record<string, string> } | null = null
   return {
     'GET /api/names': async () => {
       const exe = service.settings.factorioExe
       if (!exe) return {}
-      const dataDir = factorioDataDir(exe)
-      names ??= loadNames(dataDir, gameLanguage(dataDir, service.settings.userDataDir))
-      return names
+      if (names?.exe !== exe) {
+        const dataDir = factorioDataDir(exe)
+        const language = gameLanguage(dataDir, service.settings.userDataDir)
+        names = { exe, values: loadNames(dataDir, language) }
+      }
+      return names.values
     },
     'GET /api/latest': async () => service.latest,
     'GET /api/source': async () => service.backend.describe(),
@@ -29,6 +32,8 @@ export function apiRoutes(service: GameService): Record<string, ApiRoute> {
     'POST /api/quality': async (b) => service.quality(b),
     'POST /api/defense': async (b) => service.defense(b),
     'POST /api/achievements': async (b) => service.achievements(b),
+    'GET /api/settings': async () => service.settingsReport(),
+    'POST /api/settings': async (b) => service.updateSettings(b),
     'GET /api/saves': async () => ({ saves: service.saves(), current: service.backend.describe() }),
     'POST /api/load': async (b) => service.loadSave((b.save_name as string) || null),
     'POST /api/ratios': async (b) => service.ratios(b as unknown as RatioRequest),

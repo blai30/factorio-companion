@@ -13,7 +13,16 @@ import {
   type GameData,
   type SolveOptions,
 } from './calc.ts'
-import { factorioDataDir, savesDir, type Settings } from './config.ts'
+import {
+  APP_VERSION,
+  factorioDataDir,
+  readUserSettings,
+  resolveUserSettings,
+  savesDir,
+  type Settings,
+  userSettingsSchema,
+  writeUserSettings,
+} from './config.ts'
 import { buildDefenseReport, type RawDefenseReport } from './defense.ts'
 import { type AchievementText, gameLanguage, loadAchievementText } from './locale.ts'
 import { buildLogisticsReport, type RawLogisticsReport } from './logistics.ts'
@@ -39,6 +48,7 @@ import {
   type ProductionRow,
   type QualityReport,
   type ResearchReport,
+  type SettingsReport,
   type SolveResult,
   type SourceInfo,
   type TrainsReport,
@@ -88,9 +98,8 @@ export class GameService {
   private achievementText: AchievementText | null = null
   private listeners = new Set<() => void>()
   private sourceListeners = new Set<(source: SourceInfo) => void>()
-  private readonly abort = new AbortController()
   private started = false
-  private watching = false
+  private watcher: { dir: string; abort: AbortController } | null = null
 
   constructor(settings: Settings) {
     this.settings = settings
@@ -117,7 +126,7 @@ export class GameService {
     for (const l of this.listeners) l()
   }
 
-  /** Loads the newest save now and reloads the copy whenever the saves folder changes. */
+  /** Loads the save to watch now and reloads the copy whenever the saves folder changes. */
   start(): void {
     this.started = true
     this.watchSaves()
@@ -131,14 +140,16 @@ export class GameService {
 
   private watchSaves(): void {
     const dir = savesDir(this.settings)
-    if (!this.started || this.watching || !fs.existsSync(dir)) return
-    this.watching = true
-    watchSaves(dir, { signal: this.abort.signal, onChange: () => void this.refresh() })
+    if (!this.started || this.watcher?.dir === dir || !fs.existsSync(dir)) return
+    this.watcher?.abort.abort()
+    const watcher = { dir, abort: new AbortController() }
+    this.watcher = watcher
+    watchSaves(dir, { signal: watcher.abort.signal, onChange: () => void this.refresh() })
       .catch((err: Error) =>
         console.error(`[factorio-companion] Save watcher stopped: ${err.message}`)
       )
       .finally(() => {
-        this.watching = false
+        if (this.watcher === watcher) this.watcher = null
       })
   }
 
@@ -498,6 +509,53 @@ export class GameService {
     }
   }
 
+  settingsReport(): SettingsReport {
+    const { appHome, factorioExe, userDataDir } = this.settings
+    return {
+      version: APP_VERSION,
+      settings: readUserSettings(appHome),
+      in_use: { factorio_exe: factorioExe, user_data_dir: userDataDir },
+      locked: {
+        factorio_exe: Boolean(process.env.FACTORIO_EXE),
+        user_data_dir: Boolean(process.env.FACTORIO_USER_DATA_DIR),
+      },
+      saves: listSaves(savesDir(this.settings))
+        .map((save) => save.name)
+        .filter((name) => !name.startsWith('_autosave')),
+    }
+  }
+
+  /** Stores the Settings page's choices and applies them. The save loads in the background. */
+  updateSettings(input: unknown): SettingsReport {
+    const parsed = userSettingsSchema.safeParse(input)
+    if (!parsed.success) throw new UserError('Invalid settings.')
+    const { factorio_exe: exe, user_data_dir: dataDir } = parsed.data
+    if (exe && !fs.statSync(exe, { throwIfNoEntry: false })?.isFile())
+      throw new UserError(`File not found: ${exe}`)
+    if (dataDir && !fs.statSync(dataDir, { throwIfNoEntry: false })?.isDirectory())
+      throw new UserError(`Folder not found: ${dataDir}`)
+    const next = resolveUserSettings(parsed.data)
+    try {
+      this.backend.assertHomeOutside(next.userDataDir)
+    } catch (err) {
+      throw new UserError((err as Error).message)
+    }
+
+    const moved =
+      next.factorioExe !== this.settings.factorioExe ||
+      next.userDataDir !== this.settings.userDataDir
+    writeUserSettings(this.settings.appHome, parsed.data)
+    Object.assign(this.settings, next)
+    if (moved) {
+      this.invalidate()
+      this.achievementText = null
+    }
+    this.watchSaves()
+    // Failures already show up in the source state.
+    if (this.started) void this.backend.applySettings(moved).catch(() => undefined)
+    return this.settingsReport()
+  }
+
   saves(limit = 15) {
     return listSaves(savesDir(this.settings))
       .slice(0, limit)
@@ -509,7 +567,8 @@ export class GameService {
   }
 
   close(): void {
-    this.abort.abort()
+    this.started = false
+    this.watcher?.abort.abort()
     this.backend.close()
   }
 

@@ -1,9 +1,13 @@
-// Locates the Factorio install and user data directories and reads agent settings from the environment.
+// Locates the Factorio install and user data directories and reads settings from the environment and the Settings page.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { parseEnv } from 'node:util'
+
+import { z } from 'zod'
+
+import type { UserSettings } from './shared/types.ts'
 
 const EXE_RELATIVE = path.join('bin', 'x64', 'factorio.exe')
 
@@ -61,7 +65,6 @@ function steamLibraries(): string[] {
 }
 
 export function findFactorioExe(): string | null {
-  if (process.env.FACTORIO_EXE) return process.env.FACTORIO_EXE
   const candidates = [
     ...steamLibraries().map((lib) =>
       path.join(lib, 'steamapps', 'common', 'Factorio', EXE_RELATIVE)
@@ -102,13 +105,64 @@ export type Settings = {
   achievementsDat: string | null
   /** Override for the folder with Steam's stats cache and schema (read-only). */
   steamStatsDir: string | null
+  /** Save to load, by name. Null loads the newest save. */
+  watchedSave: string | null
+  /** Also follow the autosaves of the watched save's playthrough. */
+  includeAutosaves: boolean
 }
 
-export function settingsFromEnv(overrides: Partial<Settings> = {}): Settings {
+// Windows' "Copy as path" adds quotes.
+const pathSetting = z
+  .string()
+  .transform((value) => value.trim().replaceAll('"', '') || null)
+  .nullable()
+  .default(null)
+
+export const userSettingsSchema = z.object({
+  factorio_exe: pathSetting,
+  user_data_dir: pathSetting,
+  watched_save: z
+    .string()
+    .transform((value) => value || null)
+    .nullable()
+    .default(null),
+  include_autosaves: z.boolean().default(true),
+}) satisfies z.ZodType<UserSettings>
+
+const userSettingsFile = (appHome: string) => path.join(appHome, 'settings.json')
+
+/** The choices made on the Settings page, or the defaults when there are none. */
+export function readUserSettings(appHome: string): UserSettings {
+  const file = userSettingsFile(appHome)
+  if (!fs.existsSync(file)) return userSettingsSchema.parse({})
+  try {
+    return userSettingsSchema.parse(JSON.parse(fs.readFileSync(file, 'utf8')))
+  } catch (err) {
+    console.error(`[factorio-companion] Ignoring ${file}: ${(err as Error).message}`)
+    return userSettingsSchema.parse({})
+  }
+}
+
+export function writeUserSettings(appHome: string, settings: UserSettings): void {
+  fs.mkdirSync(appHome, { recursive: true })
+  fs.writeFileSync(userSettingsFile(appHome), `${JSON.stringify(settings, null, 2)}\n`)
+}
+
+/** What the Settings page controls. Environment variables win over it. */
+export function resolveUserSettings(saved: UserSettings) {
   return {
-    factorioExe: findFactorioExe(),
-    userDataDir: process.env.FACTORIO_USER_DATA_DIR ?? defaultUserDataDir(),
-    appHome: process.env.FACTORIO_COMPANION_HOME ?? defaultAppHome(),
+    factorioExe: process.env.FACTORIO_EXE || saved.factorio_exe || findFactorioExe(),
+    userDataDir: process.env.FACTORIO_USER_DATA_DIR || saved.user_data_dir || defaultUserDataDir(),
+    watchedSave: saved.watched_save,
+    includeAutosaves: saved.include_autosaves,
+  } satisfies Partial<Settings>
+}
+
+export function loadSettings(overrides: Partial<Settings> = {}): Settings {
+  const appHome = overrides.appHome ?? process.env.FACTORIO_COMPANION_HOME ?? defaultAppHome()
+  return {
+    ...resolveUserSettings(readUserSettings(appHome)),
+    appHome,
     startupTimeoutMs: Number(process.env.FACTORIO_COMPANION_STARTUP_TIMEOUT ?? 300) * 1000,
     port: Number(process.env.FACTORIO_COMPANION_PORT ?? 7323),
     achievementsDat: process.env.FACTORIO_ACHIEVEMENTS_DAT ?? null,
@@ -116,6 +170,11 @@ export function settingsFromEnv(overrides: Partial<Settings> = {}): Settings {
     ...overrides,
   }
 }
+
+/** Version from package.json, which sits one level up both in the repo and in a release. */
+export const APP_VERSION: string = JSON.parse(
+  fs.readFileSync(path.join(import.meta.dirname, '..', 'package.json'), 'utf8')
+).version
 
 export const savesDir = (s: Settings) => path.join(s.userDataDir, 'saves')
 export const modsDir = (s: Settings) => path.join(s.userDataDir, 'mods')

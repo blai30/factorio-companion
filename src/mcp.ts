@@ -3,12 +3,14 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 
 import { filterAchievements } from './achievements.ts'
+import { APP_VERSION } from './config.ts'
 import { type GameService, UserError } from './service.ts'
 import { ACHIEVEMENT_STATUSES, HISTORY_WINDOWS } from './shared/types.ts'
 
 const INSTRUCTIONS = `Tools for helping a player with their current Factorio 2.x / Space Age game. No mods are used.
 
-How the data is obtained (tell the user when relevant): the newest save file is copied and loaded in a private,
+How the data is obtained (tell the user when relevant): the newest save file (or the one chosen on the
+dashboard's Settings page, with its autosaves) is copied and loaded in a private,
 hidden headless Factorio server, paused at the moment it was saved. The user's saves are never modified. Data is
 only as fresh as the last save. Every save (Ctrl+S or autosave) reloads the copy automatically. Check
 save_age_minutes in get_game_status.
@@ -111,7 +113,7 @@ async function wrap(fn: () => Promise<unknown>): Promise<ToolResult> {
 
 export function buildMcpServer(service: GameService, dashboardUrl: string): McpServer {
   const server = new McpServer(
-    { name: 'factorio', version: '0.3.0' },
+    { name: 'factorio', version: APP_VERSION },
     { instructions: INSTRUCTIONS }
   )
   const backend = service.backend
@@ -130,8 +132,7 @@ inserter/belt stack sizes). Call this first.`,
   server.registerTool(
     'list_saves_available',
     {
-      description:
-        'List save files (newest first). The newest one is loaded unless load_save pins another.',
+      description: 'List save files (newest first). `current` is the loaded one.',
       inputSchema: { limit: z.number().int().default(15) },
     },
     ({ limit }) => wrap(async () => ({ saves: service.saves(limit), current: backend.describe() }))
@@ -140,12 +141,12 @@ inserter/belt stack sizes). Call this first.`,
   server.registerTool(
     'load_save',
     {
-      description: `(Re)load a save, or pin a specific save to analyze. The original file is only copied, never modified.`,
+      description: `(Re)load a save, or pin a specific save to analyze until the app restarts. The original file is only copied, never modified.`,
       inputSchema: {
         save_name: z
           .string()
           .optional()
-          .describe('Save name without .zip. Omit to go back to always using the newest save.'),
+          .describe('Save name without .zip. Omit to go back to the save the app watches.'),
       },
     },
     ({ save_name }) => wrap(() => service.loadSave(save_name ?? null))

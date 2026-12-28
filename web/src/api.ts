@@ -15,6 +15,7 @@ import type {
   PowerReport,
   QualityReport,
   ResearchReport,
+  SettingsReport,
   SolveResult,
   SourceInfo,
   TrainsReport,
@@ -99,6 +100,10 @@ export function useServerEvents() {
 
 export function useOptions(reloads: number): Options | null {
   return useFetch<Options>('options', undefined, reloads).data
+}
+
+export function useSettings() {
+  return useFetch<SettingsReport>('settings', undefined, 0)
 }
 
 /** Loads the overview; `refresh` reloads it (eg. after a new save). */

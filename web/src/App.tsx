@@ -14,6 +14,7 @@ import {
   LoaderCircle,
   Map as MapIcon,
   Rocket,
+  Settings,
   Shield,
   TrainFront,
   Trophy,
@@ -37,6 +38,7 @@ import { PowerView } from '@/views/PowerView.tsx'
 import { QualityView } from '@/views/QualityView.tsx'
 import { RatiosView } from '@/views/RatiosView.tsx'
 import { ResearchView } from '@/views/ResearchView.tsx'
+import { SettingsView } from '@/views/SettingsView.tsx'
 import { StatisticsView } from '@/views/StatisticsView.tsx'
 import { TrainsView } from '@/views/TrainsView.tsx'
 
@@ -57,6 +59,7 @@ const ROUTES = [
   { id: 'belts', label: 'Belts', icon: ChevronsRight },
   { id: 'map', label: 'Status map', icon: MapIcon },
   { id: 'circuits', label: 'Circuit networks', icon: Cable },
+  { id: 'settings', label: 'Settings', icon: Settings },
 ] as const
 type Route = (typeof ROUTES)[number]['id']
 
@@ -124,7 +127,7 @@ function SourceStatus({ source }: { source: SourceInfo | null }) {
       )}
       {source.state === 'loading' ? (
         <div className="flex items-center gap-1.5 text-amber-400">
-          <LoaderCircle className="size-3.5 animate-spin" /> Loading the newest save...
+          <LoaderCircle className="size-3.5 animate-spin" /> Loading the save...
         </div>
       ) : (
         source.saved_at !== undefined && <div>{savedAgo(now - source.saved_at)}</div>
@@ -191,6 +194,7 @@ export function App() {
         {route === 'trains' && <TrainsView latest={latest.trains} options={options} />}
         {route === 'belts' && <BeltsView latest={latest.belts} options={options} />}
         {route === 'map' && <MapView latest={latest.map} options={options} />}
+        {route === 'settings' && <SettingsView />}
         {route === 'circuits' && <CircuitsView latest={latest.circuits} options={options} />}
       </main>
     </div>

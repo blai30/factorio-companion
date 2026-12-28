@@ -174,9 +174,13 @@ export async function startServer(
   const routes = apiRoutes(service)
   const events = eventStream(service)
   const mcp = mcpEndpoint(service, () => url)
-  const icons = service.settings.factorioExe
-    ? new IconIndex(factorioDataDir(service.settings.factorioExe))
-    : null
+  let iconCache: { exe: string; index: IconIndex } | null = null
+  const iconIndex = () => {
+    const exe = service.settings.factorioExe
+    if (!exe) return null
+    if (iconCache?.exe !== exe) iconCache = { exe, index: new IconIndex(factorioDataDir(exe)) }
+    return iconCache.index
+  }
 
   const handle = async (req: http.IncomingMessage, res: http.ServerResponse) => {
     if (!isLocalRequest(req, origins)) {
@@ -204,6 +208,7 @@ export async function startServer(
     )
     if (iconMatch?.[2]) {
       const [, folder, name] = iconMatch
+      const icons = iconIndex()
       const file =
         folder === 'technology'
           ? icons?.findTechnology(name)

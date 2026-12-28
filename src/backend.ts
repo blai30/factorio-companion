@@ -1,7 +1,7 @@
 /*
 Game backend.
 
-SnapshotBackend copies your newest save into a private working folder and loads that *copy* in a hidden,
+SnapshotBackend copies your newest (or chosen) save into a private working folder and loads that *copy* in a hidden,
 headless Factorio server that only listens on localhost. Nothing in your Factorio user-data folder (saves,
 mods, settings, blueprints) is ever written to.
 */
@@ -16,6 +16,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { factorioDataDir, modsDir, savesDir, type Settings } from './config.ts'
+import { playthroughId } from './playthrough.ts'
 import { RconClient, RconError } from './rcon.ts'
 import type { SourceInfo } from './shared/types.ts'
 
@@ -138,6 +139,24 @@ export async function copyIfChanged(src: string, dst: string): Promise<boolean> 
   return true
 }
 
+/** The newest of the chosen save and, with autosaves included, the autosaves from the same playthrough. */
+export function newestOfPlaythrough(
+  saves: SaveInfo[],
+  chosen: SaveInfo,
+  includeAutosaves: boolean
+): SaveInfo {
+  const id = includeAutosaves ? playthroughId(chosen.path) : null
+  if (id === null) return chosen
+  return (
+    saves.find(
+      (save) =>
+        save.mtimeMs > chosen.mtimeMs &&
+        save.name.startsWith('_autosave') &&
+        playthroughId(save.path) === id
+    ) ?? chosen
+  )
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 function isInside(child: string, parent: string): boolean {
@@ -151,6 +170,7 @@ export class SnapshotBackend {
   private proc: ChildProcess | null = null
   private client: RconClient | null = null
   loaded: SaveInfo | null = null
+  /** Save picked with load_save. Overrides the watched save until it's cleared or the app restarts. */
   pinnedSave: string | null = null
   /** Whether the loaded save had console commands used before this app ran any. Null until a save loads. */
   commandsUsedBefore: boolean | null = null
@@ -170,8 +190,12 @@ export class SnapshotBackend {
     this.settings = settings
     this.onState = onState
     this.home = path.resolve(settings.appHome)
-    // Safety: the working folder must never be (or be inside) the real Factorio user-data folder.
-    if (isInside(this.home, path.resolve(settings.userDataDir))) {
+    this.assertHomeOutside(settings.userDataDir)
+  }
+
+  /** Safety: the working folder must never be (or be inside) the real Factorio user-data folder. */
+  assertHomeOutside(userDataDir: string): void {
+    if (isInside(this.home, path.resolve(userDataDir))) {
       throw new GameError(
         `Refusing to use ${this.home} as the app folder because it is inside your Factorio data folder.`
       )
@@ -220,16 +244,18 @@ export class SnapshotBackend {
   private pickSave(): SaveInfo {
     const saves = listSaves(savesDir(this.settings))
     if (saves.length === 0) throw new GameError(`No saves found in ${savesDir(this.settings)}.`)
-    if (this.pinnedSave) {
-      const match = saves.find((s) => s.name === this.pinnedSave)
+    const { watchedSave, includeAutosaves } = this.settings
+    const name = this.pinnedSave ?? watchedSave
+    if (name) {
+      const match = saves.find((s) => s.name === name)
       if (!match)
         throw new GameError(
-          `Save '${this.pinnedSave}' not found. Available: ${saves
+          `Save '${name}' not found. Available: ${saves
             .slice(0, 15)
             .map((s) => s.name)
             .join(', ')}`
         )
-      return match
+      return this.pinnedSave ? match : newestOfPlaythrough(saves, match, includeAutosaves)
     }
     return saves[0]!
   }
@@ -237,7 +263,7 @@ export class SnapshotBackend {
   private async prepareRuntime(save: SaveInfo): Promise<string> {
     const exe = this.settings.factorioExe
     if (!exe || !fs.existsSync(exe))
-      throw new GameError('Could not find factorio.exe. Set FACTORIO_EXE to its full path.')
+      throw new GameError('Could not find factorio.exe. Set its full path in Settings.')
     fs.mkdirSync(path.join(this.home, 'saves'), { recursive: true })
     const mods = path.join(this.home, 'mods')
     fs.mkdirSync(mods, { recursive: true })
@@ -432,6 +458,14 @@ export class SnapshotBackend {
 
   ensureReady(forceReload = false): Promise<void> {
     return this.locked(() => this.ensureReadyUnlocked(forceReload))
+  }
+
+  /** Loads what the settings point to now, dropping a save picked with load_save. */
+  applySettings(forceReload: boolean): Promise<void> {
+    return this.locked(() => {
+      this.pinnedSave = null
+      return this.ensureReadyUnlocked(forceReload)
+    })
   }
 
   load(saveName: string | null): Promise<SourceInfo> {

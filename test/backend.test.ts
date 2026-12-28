@@ -12,7 +12,7 @@ import {
   primeLua,
   SnapshotBackend,
 } from '../src/backend.ts'
-import { settingsFromEnv } from '../src/config.ts'
+import { loadSettings } from '../src/config.ts'
 
 function tempDir() {
   return fs.mkdtempDisposableSync(path.join(os.tmpdir(), 'fc-backend-'))
@@ -41,9 +41,7 @@ describe('backend', () => {
     const user = path.join(os.tmpdir(), 'Factorio')
     assert.throws(
       () =>
-        new SnapshotBackend(
-          settingsFromEnv({ userDataDir: user, appHome: path.join(user, 'app') })
-        ),
+        new SnapshotBackend(loadSettings({ userDataDir: user, appHome: path.join(user, 'app') })),
       GameError
     )
   })
@@ -66,7 +64,7 @@ describe('copyIfChanged', () => {
 
 describe('source state', () => {
   function backendFor(root: string, onState?: () => void) {
-    const settings = settingsFromEnv({
+    const settings = loadSettings({
       factorioExe: null,
       userDataDir: path.join(root, 'user'),
       appHome: path.join(root, 'app'),
