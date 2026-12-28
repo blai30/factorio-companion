@@ -1,8 +1,8 @@
 {
   "servers": {
-    "factorio": {
+    "factorio-dev": {
       "type": "http",
-      "url": "http://127.0.0.1:7323/mcp"
+      "url": "http://127.0.0.1:7324/mcp"
     }
   }
 }
