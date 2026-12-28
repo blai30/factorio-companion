@@ -22,5 +22,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "test", "vite.config.ts"]
+  "include": ["src", "scripts", "test", "vite.config.ts"]
 }

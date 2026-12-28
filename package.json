@@ -3,7 +3,17 @@
   "version": "0.3.0",
   "private": true,
   "description": "Companion app with a dashboard and MCP server for analyzing your Factorio game (production, ratios, circuits) without mods",
+  "keywords": [
+    "factorio",
+    "space-age",
+    "mcp",
+    "model-context-protocol",
+    "dashboard"
+  ],
+  "homepage": "https://github.com/blai30/factorio-companion#readme",
+  "bugs": "https://github.com/blai30/factorio-companion/issues",
   "license": "MIT",
+  "author": "Brian Lai",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/blai30/factorio-companion.git"
@@ -50,6 +60,8 @@
     "dev": "node --watch-path=src src/index.ts --dev",
     "build": "vite build",
     "start": "node src/index.ts",
+    "package": "node scripts/package.ts",
+    "install:local": "node scripts/package.ts --install",
     "check": "node src/index.ts --check",
     "test": "node --test \"test/*.test.ts\"",
     "typecheck": "tsc -b",
