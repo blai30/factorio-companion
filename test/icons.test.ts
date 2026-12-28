@@ -17,6 +17,10 @@ function fakeDataDir() {
     'space-age/graphics/icons/foundry.png',
     'base/graphics/icons/signal/signal_A.png',
     'base/graphics/technology/mining-productivity.png',
+    'base/graphics/technology/inserter-capacity.png',
+    'base/graphics/technology/weapon-shooting-speed-2.png',
+    'base/graphics/technology/weapon-shooting-speed-3.png',
+    'space-age/graphics/technology/plastics-productivity.png',
     'space-age/graphics/achievement/express-delivery.png',
   ]
   for (const file of files) {
@@ -55,6 +59,25 @@ describe('IconIndex', () => {
       icons.findTechnology('mining-productivity-3'),
       path.join(root, 'base/graphics/technology/mining-productivity.png')
     )
+  })
+
+  it('resolves renamed technology icons', () => {
+    const technology = (file: string) => path.join(root, file)
+    assert.equal(
+      icons.findTechnology('plastic-bar-productivity'),
+      technology('space-age/graphics/technology/plastics-productivity.png')
+    )
+    assert.equal(
+      icons.findTechnology('inserter-capacity-bonus-4'),
+      technology('base/graphics/technology/inserter-capacity.png')
+    )
+  })
+
+  it('uses the icon tier the game gives a technology level', () => {
+    const tier = (level: number) =>
+      path.join(root, `base/graphics/technology/weapon-shooting-speed-${level}.png`)
+    assert.equal(icons.findTechnology('weapon-shooting-speed-3'), tier(2))
+    assert.equal(icons.findTechnology('weapon-shooting-speed-6'), tier(3))
   })
 
   it('finds achievement icons', () => {

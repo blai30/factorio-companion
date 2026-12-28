@@ -17,6 +17,40 @@ const ALIASES: Record<string, string> = {
   'scrap-recycling': 'scrap',
 }
 
+// Technologies whose icon file has a different name. A name without a level covers every level not listed.
+const TECHNOLOGY_ALIASES: Record<string, string> = {
+  'artillery-shell-damage': 'artillery-damage',
+  'artillery-shell-range': 'artillery-range',
+  'artillery-shell-speed': 'artillery-speed',
+  automation: 'automation-1',
+  'efficiency-module': 'efficiency-module-1',
+  'electric-energy-accumulators': 'electric-energy-acumulators',
+  'follower-robot-count': 'follower-robots',
+  'inserter-capacity-bonus': 'inserter-capacity',
+  'landing-pad-unloading-bay': 'cargo-unloading-bay',
+  logistics: 'logistics-1',
+  'modular-armor': 'armor-making',
+  modules: 'module',
+  'physical-projectile-damage': 'physical-projectile-damage-2',
+  'physical-projectile-damage-2': 'physical-projectile-damage-1',
+  'physical-projectile-damage-3': 'physical-projectile-damage-1',
+  'physical-projectile-damage-4': 'physical-projectile-damage-1',
+  'planet-discovery-aquilo': 'aquilo',
+  'planet-discovery-fulgora': 'fulgora',
+  'planet-discovery-gleba': 'gleba',
+  'planet-discovery-vulcanus': 'vulcanus',
+  'plastic-bar-productivity': 'plastics-productivity',
+  'productivity-module': 'productivity-module-1',
+  'quality-module': 'quality-module-1',
+  'speed-module': 'speed-module-1',
+  'stellar-discovery-solar-system-edge': 'solar-system-edge',
+  'stronger-explosives': 'stronger-explosives-3',
+  'weapon-shooting-speed': 'weapon-shooting-speed-3',
+  'weapon-shooting-speed-2': 'weapon-shooting-speed-1',
+  'weapon-shooting-speed-3': 'weapon-shooting-speed-2',
+  'weapon-shooting-speed-4': 'weapon-shooting-speed-2',
+}
+
 function walk(dir: string, found: Map<string, string>) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name)
@@ -58,7 +92,8 @@ export class IconIndex {
   /** Path of a technology's icon. Leveled technologies share one icon: "mining-productivity-3" -> "mining-productivity". */
   findTechnology(name: string): string | null {
     const files = this.index('technology')
-    return files.get(name) ?? files.get(name.replace(/-\d+$/, '')) ?? null
+    const lookup = (key: string) => files.get(TECHNOLOGY_ALIASES[key] ?? key)
+    return lookup(name) ?? lookup(name.replace(/-\d+$/, '')) ?? null
   }
 
   /** Path of an achievement's icon, or null. */
