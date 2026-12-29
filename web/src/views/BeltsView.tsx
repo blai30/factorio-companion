@@ -210,7 +210,7 @@ export function BeltsView({ latest, options }: Props) {
               <Stat label="Snapshot advanced" value={`${report.ticks_advanced} ticks`} />
             )}
           </div>
-          {report.note && <p className="mb-3 text-xs text-neutral-400">{report.note}</p>}
+          {report.note && <p className="mb-3 text-sm text-neutral-400">{report.note}</p>}
           {report.advice.length > 0 && (
             <Panel title="Balancer advice" icon={<Lightbulb className="size-4 text-amber-500" />}>
               <ul className="flex flex-col gap-2">

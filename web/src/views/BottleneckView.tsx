@@ -291,7 +291,7 @@ export function BottleneckView({ latest, options }: Props) {
               </ul>
             </Panel>
           )}
-          <p className="text-xs text-neutral-500">{report.note}</p>
+          <p className="text-sm text-neutral-400">{report.note}</p>
         </>
       )}
     </>

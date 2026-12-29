@@ -52,7 +52,7 @@ function Where({ platform }: { platform: SpacePlatform }) {
     return platform.location ? (
       <Named name={platform.location} />
     ) : (
-      <span className="text-xs text-neutral-500">In space</span>
+      <span className="text-xs text-neutral-400">In space</span>
     )
   }
   const { from, to, progress } = platform.route
@@ -72,7 +72,7 @@ function Where({ platform }: { platform: SpacePlatform }) {
 }
 
 function Problems({ platform }: { platform: SpacePlatform }) {
-  if (!platform.problems.length) return <span className="text-xs text-neutral-500">None</span>
+  if (!platform.problems.length) return <span className="text-xs text-neutral-400">None</span>
   return (
     <span className="flex flex-col items-start gap-0.5 text-xs text-rose-300">
       {platform.problems.map((problem) => (

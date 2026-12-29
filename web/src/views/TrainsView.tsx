@@ -52,7 +52,7 @@ function StateBadge({ state }: { state: string }) {
 }
 
 function StationName({ name }: { name?: string }) {
-  return name ? <RichText text={name} /> : <span className="text-xs text-neutral-500">None</span>
+  return name ? <RichText text={name} /> : <span className="text-xs text-neutral-400">None</span>
 }
 
 function TrainsTable({ trains, onOpen }: { trains: TrainSummary[]; onOpen: (id: number) => void }) {
@@ -81,7 +81,7 @@ function TrainsTable({ trains, onOpen }: { trains: TrainSummary[]; onOpen: (id: 
               <span className="flex flex-col items-start">
                 <Gps value={train.position} />
                 {train.signal && (
-                  <span className="text-xs text-neutral-500">
+                  <span className="text-xs text-neutral-400">
                     signal <Gps value={train.signal} />
                   </span>
                 )}
@@ -186,7 +186,7 @@ function StationDetail({
           </tbody>
         </Table>
         {detail.serving.length > 0 && (
-          <p className="mt-3 text-xs text-neutral-400">
+          <p className="mt-3 text-sm text-neutral-400">
             Trains with this station in their schedule:{' '}
             {detail.serving.map((id) => `#${id}`).join(', ')}
           </p>

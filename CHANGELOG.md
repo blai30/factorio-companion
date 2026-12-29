@@ -5,6 +5,7 @@
 ### Changed
 
 - `advance_ticks` runs as fast as the machine allows instead of at normal game speed
+- Brighter secondary text and larger notes in the dashboard
 
 ### Fixed
 

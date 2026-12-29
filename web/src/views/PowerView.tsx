@@ -41,7 +41,7 @@ function EntryList({ title, entries }: { title: string; entries: PowerEntry[] })
     <div>
       <h4 className="mb-1 text-xs text-neutral-400">{title}</h4>
       {entries.length === 0 ? (
-        <p className="text-neutral-500">None</p>
+        <p className="text-neutral-400">None</p>
       ) : (
         <ul className="flex flex-col gap-1">
           {entries.map((entry) => (
@@ -112,7 +112,7 @@ function NetworksTable({ networks }: { networks: PowerNetwork[] }) {
                       <div className="tabular-nums">
                         {fmtWatts(network.lightning.average_watts)} lightning
                       </div>
-                      <div className="text-neutral-500">
+                      <div className="text-neutral-400">
                         {network.lightning.attractors} rods, 1 h average
                       </div>
                     </div>
@@ -139,7 +139,7 @@ function NetworksTable({ networks }: { networks: PowerNetwork[] }) {
                         </span>
                       </div>
                       {network.runtime_seconds !== undefined && (
-                        <div className="mt-0.5 text-xs text-neutral-500">
+                        <div className="mt-0.5 text-xs text-neutral-400">
                           {network.runtime_seconds === 0
                             ? 'Storage empty'
                             : `${formatDuration(network.runtime_seconds)} on storage`}
@@ -153,7 +153,7 @@ function NetworksTable({ networks }: { networks: PowerNetwork[] }) {
                     {network.warnings.map((warning) => (
                       <span
                         key={warning.kind}
-                        className="inline-flex items-center gap-1.5 text-xs text-rose-300"
+                        className="inline-flex items-center gap-1.5 text-sm text-rose-300"
                       >
                         <TriangleAlert className="size-3.5 shrink-0" /> {warning.message}
                       </span>

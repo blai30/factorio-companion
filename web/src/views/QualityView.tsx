@@ -113,7 +113,7 @@ function TierCell({ tier }: { tier: QualityLoopTier }) {
         ))}
       </ul>
       {tier.stall && (
-        <p className="mt-2 text-xs text-rose-300">{prettyNames(tier.stall.message)}</p>
+        <p className="mt-2 text-sm text-rose-300">{prettyNames(tier.stall.message)}</p>
       )}
     </div>
   )
@@ -151,7 +151,7 @@ function LoopCard({ loop }: { loop: QualityLoop }) {
       {loop.recycler_stall && (
         <p className="mt-1 text-sm text-rose-300">{prettyNames(loop.recycler_stall.message)}</p>
       )}
-      <p className="mt-2 text-xs text-neutral-500">Per tier: made / used per minute.</p>
+      <p className="mt-2 text-sm text-neutral-400">Per tier: made / used per minute.</p>
       <div className="overflow-x-auto">
         <div
           className="mt-2 grid gap-2"
@@ -209,7 +209,7 @@ function SourcesTable({ sources }: { sources: QualitySource[] }) {
                   </Chip>
                 ))
               ) : (
-                <span className="text-neutral-500">none</span>
+                <span className="text-neutral-400">none</span>
               )}
             </Td>
             <Td>
@@ -381,7 +381,7 @@ export function QualityView({ latest, options }: Props) {
             )}
           </Panel>
           <StockPanel stock={report.stock} />
-          <p className="text-xs text-neutral-500">
+          <p className="text-sm text-neutral-400">
             {report.note} Best unlocked quality: {pretty(report.top)}.
           </p>
         </>

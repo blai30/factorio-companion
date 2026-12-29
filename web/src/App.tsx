@@ -171,7 +171,7 @@ export function App() {
             <Icon className="size-4" /> {label}
           </a>
         ))}
-        <div className="mt-auto hidden pt-6 text-xs leading-relaxed text-neutral-500 md:block">
+        <div className="mt-auto hidden pt-6 text-sm leading-relaxed text-neutral-400 md:block">
           <SourceStatus source={source} />
           <div className="mt-2">Reloads when you save. Updates when an agent runs a tool.</div>
         </div>

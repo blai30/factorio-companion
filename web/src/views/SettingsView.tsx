@@ -98,7 +98,7 @@ function SettingsForm({ report }: { report: SettingsReport }) {
               onChange={(event) => update({ user_data_dir: event.target.value || null })}
             />
           </Field>
-          <p className="text-xs text-neutral-500">Leave a path empty to detect it.</p>
+          <p className="text-sm text-neutral-400">Leave a path empty to detect it.</p>
         </div>
       </Panel>
       <ErrorText error={result?.error ?? null} />
@@ -109,7 +109,7 @@ function SettingsForm({ report }: { report: SettingsReport }) {
         <span role="status" className="text-neutral-400">
           {result?.error === null && 'Saved'}
         </span>
-        <span className="ml-auto text-xs text-neutral-500">Version {current.version}</span>
+        <span className="ml-auto text-xs text-neutral-400">Version {current.version}</span>
       </div>
     </form>
   )

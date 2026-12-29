@@ -43,7 +43,7 @@ function outputRates(group: MachineGroup) {
 /** The recipe a crafting group runs, or the resource a drill group mines. */
 function GroupTarget({ group }: { group: MachineGroup }) {
   const name = group.recipe ?? group.resource
-  return name ? <Named name={name} /> : <span className="text-neutral-500">No recipe</span>
+  return name ? <Named name={name} /> : <span className="text-neutral-400">No recipe</span>
 }
 
 const helper = columnHelper<MachineGroup>()

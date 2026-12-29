@@ -475,7 +475,7 @@ function PollutionPanel({ surface }: { surface: DefenseSurface }) {
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-neutral-400">
+          <p className="mt-3 text-sm text-neutral-400">
             {fmt(pollution.spawners_in_cloud)} of {fmt(pollution.spawners)} spawners are inside the
             cloud. {fmt(pollution.chunks)} polluted chunks, up to {fmt(pollution.max_chunk)} in one
             chunk.
@@ -575,7 +575,7 @@ function AmmoPanel({ surface }: { surface: DefenseSurface }) {
           ))}
         </tbody>
       </Table>
-      <p className="mt-2 text-xs text-neutral-500">
+      <p className="mt-2 text-sm text-neutral-400">
         Compared by damage per hit against the enemies alive on this planet (their health and
         resistances), with your damage research.
       </p>
@@ -665,7 +665,7 @@ function LossesPanel({ surface }: { surface: DefenseSurface }) {
   const { kills } = surface
   return (
     <Panel title="Losses" icon={<Skull className="size-4 text-rose-400" />}>
-      <p className="mb-3 text-xs text-neutral-400">
+      <p className="mb-3 text-sm text-neutral-400">
         Enemies killed: {fmt(kills.one_hour)} in the last hour, {fmt(kills.ten_hours)} in 10 hours,{' '}
         {fmt(kills.fifty_hours)} in 50 hours.
       </p>
@@ -844,7 +844,7 @@ export function DefenseView({ latest, options }: Props) {
             onFocus={showSpot}
             onReset={() => setFocus(null)}
           />
-          <p className="text-xs text-neutral-500">
+          <p className="text-sm text-neutral-400">
             {report.note}
             {!report.pollution_enabled && ' Pollution is turned off in the map settings.'}
             {!report.expansion_enabled && ' Enemy expansion is turned off.'}

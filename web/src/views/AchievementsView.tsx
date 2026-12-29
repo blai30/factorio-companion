@@ -91,7 +91,7 @@ function Row({ achievement }: { achievement: Achievement }) {
       <Icon name={achievement.name} achievement className="size-10" />
       <div className="min-w-0 flex-1">
         <div className="font-semibold">{achievement.title}</div>
-        <div className="text-xs text-neutral-400">
+        <div className="text-sm text-neutral-400">
           {achievement.description}
           {achievement.note && ` (${achievement.note})`}
         </div>

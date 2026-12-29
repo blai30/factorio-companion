@@ -84,7 +84,7 @@ function SurfaceRow({ surface }: { surface: SurfaceSummary }) {
               <SurfaceName name={surface.name} platform={surface.platform} />
             </span>
             {surface.space_location && (
-              <span className="text-xs text-neutral-500">
+              <span className="text-xs text-neutral-400">
                 Orbiting {pretty(surface.space_location)}
               </span>
             )}
@@ -134,7 +134,7 @@ function Research({
             {Math.round(research.current.progress * 100)}% complete
           </div>
           <Meter value={research.current.progress} className="fill-sky-400" />
-          <div className="mt-1.5 text-xs text-neutral-400">
+          <div className="mt-1.5 text-sm text-neutral-400">
             {queueText}
             {queueText && limitText && ', '}
             {limitText && (
@@ -207,7 +207,7 @@ function Power({ networks }: { networks: PowerNetwork[] }) {
               {network.lightning ? (
                 <>
                   {fmtWatts(network.lightning.average_watts)}{' '}
-                  <span className="text-xs text-neutral-500">lightning</span>
+                  <span className="text-xs text-neutral-400">lightning</span>
                 </>
               ) : (
                 fmtWatts(network.capacity_watts)
@@ -404,7 +404,7 @@ export function OverviewView() {
               </div>
               {Object.entries(status.mods).map(([mod, version]) => (
                 <Chip key={mod}>
-                  {mod} <span className="text-neutral-500">{version}</span>
+                  {mod} <span className="text-neutral-400">{version}</span>
                 </Chip>
               ))}
             </Panel>

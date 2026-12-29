@@ -188,7 +188,7 @@ function EntityRow({
           <Slot name={nameOf(entity.ref)} />
           <span>
             <span className="block">{pretty(nameOf(entity.ref))}</span>
-            <span className="text-xs text-neutral-500">
+            <span className="text-xs text-neutral-400">
               #{entity.ref.slice(entity.ref.indexOf('#') + 1)}
             </span>
           </span>

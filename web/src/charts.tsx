@@ -255,7 +255,7 @@ function Plot({
             stroke={AXIS_COLOR}
             hideTicks
             hideAxisLine
-            tickLabelProps={{ fill: TICK_COLOR, fontSize: 11, className: 'tabular-nums' }}
+            tickLabelProps={{ fill: TICK_COLOR, fontSize: 12, className: 'tabular-nums' }}
           />
           <AxisBottom
             top={innerHeight}
@@ -264,7 +264,7 @@ function Plot({
             tickFormat={(value) => agoLabel(secondsAgo(Number(value)))}
             stroke={AXIS_COLOR}
             tickStroke={AXIS_COLOR}
-            tickLabelProps={{ fill: TICK_COLOR, fontSize: 11 }}
+            tickLabelProps={{ fill: TICK_COLOR, fontSize: 12 }}
           />
           {hovered && tooltipData !== undefined && (
             <g className="pointer-events-none">

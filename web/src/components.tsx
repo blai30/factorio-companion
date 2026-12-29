@@ -348,7 +348,7 @@ export function Gps({ value }: { value: string }) {
       type="button"
       onClick={copy}
       title="Copy, then paste into Factorio chat"
-      className="cursor-copy font-mono text-xs text-neutral-500 transition hover:text-amber-400 hover:transition-none"
+      className="cursor-copy font-mono text-xs text-neutral-400 transition hover:text-amber-400 hover:transition-none"
     >
       {copied ? 'copied' : value}
     </button>
@@ -520,12 +520,12 @@ export function ErrorText({ error }: { error: string | null }) {
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="py-10 text-neutral-500">{children}</p>
+  return <p className="py-10 text-neutral-400">{children}</p>
 }
 
 export function Updated({ at }: { at: number }) {
   return (
-    <p className="mb-3 text-xs text-neutral-500">Updated {new Date(at).toLocaleTimeString()}</p>
+    <p className="mb-3 text-xs text-neutral-400">Updated {new Date(at).toLocaleTimeString()}</p>
   )
 }
 
