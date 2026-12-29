@@ -132,7 +132,7 @@ export class GameService {
     for (const l of this.listeners) l()
   }
 
-  /** Loads the save to watch now and reloads the copy whenever the saves folder changes. */
+  /** Loads the save to watch now and checks for a newer one whenever the saves folder changes. */
   start(): void {
     this.started = true
     this.watchSaves()
@@ -553,6 +553,10 @@ export class GameService {
     const moved =
       next.factorioExe !== this.settings.factorioExe ||
       next.userDataDir !== this.settings.userDataDir
+    const watchChanged =
+      moved ||
+      next.watchedSave !== this.settings.watchedSave ||
+      next.includeAutosaves !== this.settings.includeAutosaves
     writeUserSettings(this.settings.appHome, parsed.data)
     Object.assign(this.settings, next)
     if (moved) {
@@ -560,8 +564,10 @@ export class GameService {
       this.achievementText = null
     }
     this.watchSaves()
+    // The source includes reload_on_save, which can change without a reload.
+    this.emitSource()
     // Failures already show up in the source state.
-    if (this.started) void this.backend.applySettings(moved).catch(() => undefined)
+    if (this.started) void this.backend.applySettings(moved, watchChanged).catch(() => undefined)
     return this.settingsReport()
   }
 

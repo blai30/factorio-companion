@@ -172,6 +172,8 @@ export class SnapshotBackend {
   private proc: ChildProcess | null = null
   private client: RconClient | null = null
   loaded: SaveInfo | null = null
+  /** With reloading on save turned off, the save that load_save without a name would load, when it's newer than the loaded one. */
+  private newerSave: SaveInfo | null = null
   /** Goes up every time a fresh copy starts, including restarts of the same save after a crash. */
   loadCount = 0
   /** Save picked with load_save. Overrides the watched save until it's cleared or the app restarts. */
@@ -245,11 +247,15 @@ export class SnapshotBackend {
     fs.rmSync(this.pidFile, { force: true })
   }
 
-  private pickSave(): SaveInfo {
+  private get snapshotFile() {
+    return path.join(this.home, 'saves', 'snapshot.zip')
+  }
+
+  private pickSave(pinned = this.pinnedSave): SaveInfo {
     const saves = listSaves(savesDir(this.settings))
     if (saves.length === 0) throw new GameError(`No saves found in ${savesDir(this.settings)}.`)
     const { watchedSave, includeAutosaves } = this.settings
-    const name = this.pinnedSave ?? watchedSave
+    const name = pinned ?? watchedSave
     if (name) {
       const match = saves.find((s) => s.name === name)
       if (!match)
@@ -259,9 +265,22 @@ export class SnapshotBackend {
             .map((s) => s.name)
             .join(', ')}`
         )
-      return this.pinnedSave ? match : newestOfPlaythrough(saves, match, includeAutosaves)
+      return pinned ? match : newestOfPlaythrough(saves, match, includeAutosaves)
     }
     return saves[0]!
+  }
+
+  private updateNewerSave(loaded: SaveInfo): void {
+    let newer: SaveInfo | null = null
+    try {
+      const latest = this.pickSave(null)
+      if (latest.mtimeMs > loaded.mtimeMs) newer = latest
+    } catch {
+      // The watched save is gone. The loaded copy still works.
+    }
+    if (newer?.path === this.newerSave?.path && newer?.mtimeMs === this.newerSave?.mtimeMs) return
+    this.newerSave = newer
+    this.onState()
   }
 
   private async prepareRuntime(save: SaveInfo): Promise<string> {
@@ -323,27 +342,28 @@ export class SnapshotBackend {
       )
         break
     }
-    const snapshot = path.join(this.home, 'saves', 'snapshot.zip')
+    const snapshot = this.snapshotFile
     const tmp = snapshot + '.tmp'
     await fsp.copyFile(save.path, tmp)
     await fsp.rename(tmp, snapshot)
     return snapshot
   }
 
-  private async start(save: SaveInfo): Promise<void> {
+  private async start(save: SaveInfo, reuseSnapshot: boolean): Promise<void> {
     this.setState('loading')
     const started = performance.now()
-    await this.launch(save)
+    await this.launch(save, reuseSnapshot)
     this.loadMs = Math.round(performance.now() - started)
+    this.newerSave = null
     this.setState('ready')
   }
 
-  private async launch(save: SaveInfo): Promise<void> {
+  private async launch(save: SaveInfo, reuseSnapshot: boolean): Promise<void> {
     this.stop()
     this.commandsUsedBefore = null
     this.ticksPlayedOffset = null
     this.killStale()
-    const snapshot = await this.prepareRuntime(save)
+    const snapshot = reuseSnapshot ? this.snapshotFile : await this.prepareRuntime(save)
     const gamePort = await freePort('udp')
     const rconPort = await freePort('tcp')
     // Last await before spawning: the app may have closed while preparing.
@@ -434,10 +454,15 @@ export class SnapshotBackend {
     fs.rmSync(this.pidFile, { force: true })
   }
 
-  private async ensureReadyUnlocked(forceReload = false): Promise<void> {
+  /** With `hold`, a loaded copy stays on its save, and a restart reuses its snapshot instead of picking up a newer save. */
+  private async ensureReadyUnlocked(
+    forceReload = false,
+    hold = !this.settings.reloadOnSave
+  ): Promise<void> {
     let key: string | null = null
     try {
-      const target = this.pickSave()
+      const held = hold ? this.loaded : null
+      const target = held ?? this.pickSave()
       key = `${target.path}:${target.mtimeMs}`
       if (!forceReload && this.failed?.key === key) throw this.failed.error
       const running = this.proc !== null && this.proc.exitCode === null
@@ -446,9 +471,10 @@ export class SnapshotBackend {
         target.path !== this.loaded.path ||
         target.mtimeMs > this.loaded.mtimeMs
       if (forceReload || !running || stale) {
-        await this.start(target)
+        await this.start(target, held !== null)
         this.failed = null
       }
+      if (!this.settings.reloadOnSave && this.loaded) this.updateNewerSave(this.loaded)
     } catch (err) {
       // A remembered failure is already reported.
       if (err === this.failed?.error) throw err
@@ -465,18 +491,19 @@ export class SnapshotBackend {
     return this.locked(() => this.ensureReadyUnlocked(forceReload))
   }
 
-  /** Loads what the settings point to now, dropping a save picked with load_save. */
-  applySettings(forceReload: boolean): Promise<void> {
+  /** Loads what the settings point to now, dropping a save picked with load_save. A held copy stays unless the save to watch changed. */
+  applySettings(forceReload: boolean, watchChanged: boolean): Promise<void> {
     return this.locked(() => {
+      const hold = !this.settings.reloadOnSave && !watchChanged && this.pinnedSave === null
       this.pinnedSave = null
-      return this.ensureReadyUnlocked(forceReload)
+      return this.ensureReadyUnlocked(forceReload, hold)
     })
   }
 
   load(saveName: string | null): Promise<SourceInfo> {
     return this.locked(async () => {
       this.pinnedSave = saveName || null
-      await this.ensureReadyUnlocked(true)
+      await this.ensureReadyUnlocked(true, false)
       return this.describe()
     })
   }
@@ -500,7 +527,14 @@ export class SnapshotBackend {
   }
 
   describe(): SourceInfo {
-    const info: SourceInfo = { state: this.state, app_folder: this.home }
+    const { reloadOnSave } = this.settings
+    const info: SourceInfo = {
+      state: this.state,
+      app_folder: this.home,
+      reload_on_save: reloadOnSave,
+    }
+    if (!reloadOnSave && this.newerSave)
+      info.newer_save = { name: this.newerSave.name, saved_at: this.newerSave.mtimeMs }
     if (this.error) info.error = this.error
     if (this.loaded) {
       info.save = this.loaded.name

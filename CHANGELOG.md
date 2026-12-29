@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- "Reload when I save" setting to keep an agent on the same copy while you play
+- "Load latest" button in the sidebar when that setting is off
+
 ## 0.4.1
 
 ### Changed

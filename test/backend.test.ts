@@ -11,6 +11,7 @@ import {
   listSaves,
   parseResponse,
   primeLua,
+  type SaveInfo,
   SnapshotBackend,
 } from '../src/backend.ts'
 import { loadSettings } from '../src/config.ts'
@@ -141,6 +142,112 @@ describe('source state', () => {
       (err: unknown) => err instanceof GameError && err.message === 'The app is shutting down.'
     )
     assert.ok(!states.includes('loading'))
+  })
+})
+
+describe('reload on save', () => {
+  type Launch = { save: string; reuseSnapshot: boolean }
+
+  // Replaces only the step that starts Factorio.
+  function backendFor(root: string, reloadOnSave: boolean) {
+    const saves = path.join(root, 'user', 'saves')
+    fs.mkdirSync(saves, { recursive: true })
+    const write = (name: string, seconds: number) => {
+      const file = path.join(saves, `${name}.zip`)
+      fs.writeFileSync(file, 'zip')
+      fs.utimesSync(file, seconds, seconds)
+    }
+    write('Base', 100)
+    const settings = loadSettings({
+      userDataDir: path.join(root, 'user'),
+      appHome: path.join(root, 'app'),
+      watchedSave: null,
+      reloadOnSave,
+    })
+    const backend = new SnapshotBackend(settings)
+    const launches: Launch[] = []
+    const internals = backend as unknown as {
+      proc: { exitCode: number | null; kill(): void } | null
+      launch(save: SaveInfo, reuseSnapshot: boolean): Promise<void>
+    }
+    internals.launch = async (save, reuseSnapshot) => {
+      launches.push({ save: save.name, reuseSnapshot })
+      internals.proc = { exitCode: null, kill() {} }
+      backend.loaded = save
+    }
+    const crash = () => {
+      internals.proc = { exitCode: 1, kill() {} }
+    }
+    return { backend, settings, launches, write, crash }
+  }
+
+  it('reloads a changed save when on', async () => {
+    using dir = tempDir()
+    const { backend, launches, write } = backendFor(dir.path, true)
+    await backend.ensureReady()
+    write('Base', 200)
+    await backend.ensureReady()
+    assert.equal(launches.length, 2)
+    assert.equal(backend.describe().newer_save, undefined)
+  })
+
+  it('keeps the copy and reports the newer save when off', async () => {
+    using dir = tempDir()
+    const { backend, launches, write } = backendFor(dir.path, false)
+    await backend.ensureReady()
+    assert.equal(backend.describe().newer_save, undefined)
+    write('Base', 200)
+    write('_autosave1', 300)
+    await backend.ensureReady()
+    assert.equal(launches.length, 1)
+    assert.equal(backend.describe().saved_at, 100_000)
+    assert.deepEqual(backend.describe().newer_save, { name: '_autosave1', saved_at: 300_000 })
+  })
+
+  it('loads the latest save when asked', async () => {
+    using dir = tempDir()
+    const { backend, launches, write } = backendFor(dir.path, false)
+    await backend.ensureReady()
+    write('Base', 200)
+    const source = await backend.load(null)
+    assert.deepEqual(launches.at(-1), { save: 'Base', reuseSnapshot: false })
+    assert.equal(source.saved_at, 200_000)
+    assert.equal(source.newer_save, undefined)
+  })
+
+  it('restarts a crashed copy from its snapshot when off', async () => {
+    using dir = tempDir()
+    const { backend, launches, write, crash } = backendFor(dir.path, false)
+    await backend.ensureReady()
+    write('Base', 200)
+    crash()
+    await backend.ensureReady()
+    assert.deepEqual(launches.at(-1), { save: 'Base', reuseSnapshot: true })
+    assert.equal(backend.describe().saved_at, 100_000)
+  })
+
+  it('keeps the copy through a settings change unless the save to watch changed', async () => {
+    using dir = tempDir()
+    const { backend, settings, launches, write } = backendFor(dir.path, true)
+    await backend.ensureReady()
+    settings.reloadOnSave = false
+    write('Other', 200)
+    await backend.applySettings(false, false)
+    assert.equal(launches.length, 1)
+    settings.watchedSave = 'Other'
+    await backend.applySettings(false, true)
+    assert.deepEqual(launches.at(-1), { save: 'Other', reuseSnapshot: false })
+  })
+
+  it('catches up when turned back on', async () => {
+    using dir = tempDir()
+    const { backend, settings, launches, write } = backendFor(dir.path, false)
+    await backend.ensureReady()
+    write('Base', 200)
+    settings.reloadOnSave = true
+    await backend.applySettings(false, false)
+    assert.equal(launches.length, 2)
+    assert.equal(backend.describe().saved_at, 200_000)
   })
 })
 

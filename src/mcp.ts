@@ -12,8 +12,11 @@ const INSTRUCTIONS = `Tools for helping a player with their current Factorio 2.x
 How the data is obtained (tell the user when relevant): the newest save file (or the one chosen on the
 dashboard's Settings page, with its autosaves) is copied and loaded in a private,
 hidden headless Factorio server, paused at the moment it was saved. The user's saves are never modified. Data is
-only as fresh as the last save. Every save (Ctrl+S or autosave) reloads the copy automatically. Check
-save_age_minutes in get_game_status.
+only as fresh as the loaded save. Check save_age_minutes and reload_on_save under _source in get_game_status:
+- reload_on_save true: every save (Ctrl+S or autosave) reloads the copy automatically.
+- reload_on_save false: the copy stays the same while the user keeps saving, and newer_save appears when there is a
+  later save. When starting a new task, call load_save without a name if newer_save is present. Don't do it partway
+  through a task unless the user asks: it discards changes made to the copy, and earlier results no longer match.
 
 Typical workflow:
 1. get_game_status - what save, which surfaces/planets, research, productivity bonuses, player position.
@@ -146,7 +149,9 @@ inserter/belt stack sizes). Call this first.`,
         save_name: z
           .string()
           .optional()
-          .describe('Save name without .zip. Omit to go back to the save the app watches.'),
+          .describe(
+            'Save name without .zip. Omit to load the latest version of the save the app watches.'
+          ),
       },
     },
     ({ save_name }) => wrap(() => service.loadSave(save_name ?? null))
@@ -305,7 +310,7 @@ dashboard URL from open_dashboard with the user to view it.`,
     {
       description: `Run the paused copy of the game forward N ticks and pause it again, so you can re-read circuit signals/machine
 states and watch behavior over time. Only affects the private copy, which the dashboard and other agents share. The
-next save (or load_save) resets it.`,
+next reload (a new save when reload_on_save is on, or load_save) resets it.`,
       inputSchema: {
         ticks: z
           .number()
@@ -582,7 +587,7 @@ belt itself is the limit), flowing, sparse (under 25% full), empty. States judge
 items moving at speed is at_capacity even though items/s is below the stacked capacity. imbalance flags lanes whose flow or fill differ by more than 50%.
 Also splitter input/output flow per belt. Capacity uses the belt stack size from research. Sampling advances the
 private copy about 11 ticks per sample (56 at the default 6). Other tools and agents see it that much later until the
-next save reloads.
+next reload.
 Balancer advice: throughput_limited (splitters may be choking the flow), not_balancing (an output starves while an input is backed up), uneven_parallel_belts and single_lane (where a balancer would help), unnecessary (one belt in and one out, so the splitter does nothing). Advice only sees belts inside the measured area. Splitters with a priority or filter set, and splitters at the edge of the area, are not judged. Also shown in the dashboard.`,
       inputSchema: {
         surface,
@@ -890,7 +895,7 @@ logistic networks, space platforms, trains, belt flow, circuit network graphs, r
     'run_lua',
     {
       description: `Escape hatch for questions the other tools can't answer. Runs against the private copy, which the dashboard
-and other agents share. Changes are discarded on the next save or load_save.`,
+and other agents share. Changes are discarded on the next reload (a new save when reload_on_save is on, or load_save).`,
       inputSchema: {
         code: z
           .string()

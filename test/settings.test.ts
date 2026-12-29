@@ -37,11 +37,13 @@ describe('settings', () => {
     user_data_dir: at('user'),
     watched_save: 'Base',
     include_autosaves: false,
+    reload_on_save: false,
   })
 
   it('watches the newest save by default', () => {
     assert.equal(service.settings.watchedSave, null)
     assert.equal(service.settings.includeAutosaves, true)
+    assert.equal(service.settings.reloadOnSave, true)
   })
 
   it('applies changes right away and keeps them for the next start', () => {

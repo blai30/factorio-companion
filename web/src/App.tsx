@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   LoaderCircle,
   Map as MapIcon,
+  RefreshCw,
   Rocket,
   Settings,
   Shield,
@@ -105,13 +106,44 @@ function useNow(intervalMs: number): number {
   return now
 }
 
-function savedAgo(ms: number): string {
+function timeAgo(ms: number): string {
   const minutes = Math.floor(Math.max(0, ms) / 60_000)
-  if (minutes < 1) return 'Saved just now'
-  if (minutes < 60) return `Saved ${minutes} min ago`
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes} min ago`
   const hours = Math.floor(minutes / 60)
-  if (hours < 48) return `Saved ${hours} h ago`
-  return `Saved ${Math.floor(hours / 24)} days ago`
+  if (hours < 48) return `${hours} h ago`
+  return `${Math.floor(hours / 24)} days ago`
+}
+
+function LoadLatest({ newer, now }: { newer: SourceInfo['newer_save']; now: number }) {
+  const [busy, setBusy] = useState(false)
+  const load = async () => {
+    setBusy(true)
+    // Failures already show up in the source state.
+    await api('load', {}).catch(() => undefined)
+    setBusy(false)
+  }
+  return (
+    <div className="mt-2">
+      {newer && (
+        <div className="text-amber-400">Newer save available ({timeAgo(now - newer.saved_at)})</div>
+      )}
+      <button
+        type="button"
+        onClick={load}
+        disabled={busy}
+        title="Replaces the copy agents are working on, including any changes they made to it."
+        className={clsx(
+          'mt-1 inline-flex cursor-pointer items-center gap-1.5 rounded-sm px-3 py-1 font-semibold transition hover:transition-none disabled:cursor-default disabled:opacity-50',
+          newer
+            ? 'bg-amber-500 text-neutral-950 hover:bg-amber-400'
+            : 'bg-neutral-800 text-neutral-200 hover:bg-neutral-700'
+        )}
+      >
+        <RefreshCw className="size-3.5" /> Load latest
+      </button>
+    </div>
+  )
 }
 
 function SourceStatus({ source }: { source: SourceInfo | null }) {
@@ -130,7 +162,10 @@ function SourceStatus({ source }: { source: SourceInfo | null }) {
           <LoaderCircle className="size-3.5 animate-spin" /> Loading the save...
         </div>
       ) : (
-        source.saved_at !== undefined && <div>{savedAgo(now - source.saved_at)}</div>
+        <>
+          {source.saved_at !== undefined && <div>Saved {timeAgo(now - source.saved_at)}</div>}
+          {!source.reload_on_save && <LoadLatest newer={source.newer_save} now={now} />}
+        </>
       )}
     </>
   )
@@ -173,7 +208,10 @@ export function App() {
         ))}
         <div className="mt-auto hidden pt-6 text-sm leading-relaxed text-neutral-400 md:block">
           <SourceStatus source={source} />
-          <div className="mt-2">Reloads when you save. Updates when an agent runs a tool.</div>
+          <div className="mt-2">
+            {source?.reload_on_save !== false && 'Reloads when you save. '}
+            Updates when an agent runs a tool.
+          </div>
         </div>
       </nav>
       <main className="min-w-0 flex-1 p-6">

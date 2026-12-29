@@ -18,7 +18,7 @@ Made for Factorio 2.x + Space Age (vanilla 2.x works too).
    +--MCP at http://127.0.0.1:7323/mcp--> AI agents
 ```
 
-Start the app and leave it running next to the game. It loads your newest save (or the one you pick in Settings) into a hidden headless Factorio server using the `factorio.exe` you already have (Steam allows running it alongside the game). The copy is paused, and every answer reflects your factory exactly as saved. When you save (Ctrl+S or autosave), the app reloads the copy in the background and the dashboard updates.
+Start the app and leave it running next to the game. It loads your newest save (or the one you pick in Settings) into a hidden headless Factorio server using the `factorio.exe` you already have (Steam allows running it alongside the game). The copy is paused, and every answer reflects your factory exactly as saved. When you save (Ctrl+S or autosave), the app reloads the copy in the background and the dashboard updates. Turn off "Reload when I save" in Settings to keep the copy as it is while an agent works on it.
 
 - Your saves, mods, settings, and blueprints are never written to. The app only reads `saves\*.zip` and `mods\mod-list.json` / `mod-settings.dat` / mod zips, and copies them to `%LOCALAPPDATA%\factorio-companion`
 - For the Achievements page, the app also reads (never writes) your `achievements.dat` from Steam's userdata folder and Steam's achievement cache in `appcache\stats`
@@ -42,6 +42,7 @@ To update, close the app and replace the folder with the new version. Settings a
 
 - Save to watch: the newest save, or a specific one. Pick a specific one if you have more than one playthrough
 - Include autosaves: also follows autosaves from the same playthrough as the chosen save. Autosaves from other games are ignored
+- Reload when I save: on by default. When off, the copy stays the same while you keep playing and saving. Click "Load latest" in the sidebar or ask the agent to load your latest save. The dashboard and all agents share the copy
 - Path to `factorio.exe` and the Factorio data folder: detected by default
 
 An agent can load another save with `load_save`. That lasts until the app restarts or you save the Settings page.
@@ -90,7 +91,7 @@ Claude Desktop only supports stdio servers. It uses a bridge that forwards to th
 
 ## Dashboard
 
-The app serves a dashboard at http://127.0.0.1:7323. The sidebar shows the loaded save and how old it is, and the open page reloads after each save. Pages with agent results update as the agent calls tools. Each page also has its own form for running queries without an agent.
+The app serves a dashboard at http://127.0.0.1:7323. The sidebar shows the loaded save and how old it is, and the open page reloads after each save (unless "Reload when I save" is off). Pages with agent results update as the agent calls tools. Each page also has its own form for running queries without an agent.
 
 - Overview: play time, planets and platforms, research, power by source, production and power graphs, top production, shortfalls, productivity research, and mods
 - Statistics: production, consumption, and electricity graphs from 5 seconds to 1000 hours (the same history as the in-game statistics windows)
@@ -131,7 +132,7 @@ Ask the agent to "open the dashboard" to get the link from `open_dashboard`.
 | `inspect_entities`                   | Entities near a position or map tag, or under the cursor: inventories, fluids, inserter targets, wires, control behavior                                                                                                                                                        |
 | `inspect_circuit_network`            | Circuit networks with live signal values, readable combinator logic (`IF a >= 5 AND ... THEN ...`), and exact wiring                                                                                                                                                            |
 | `show_area_map`                      | Machine statuses in an area, drawn on the dashboard's status map                                                                                                                                                                                                                |
-| `advance_ticks`                      | Steps the paused copy forward N ticks to watch circuits/machines change (the dashboard and every agent see it until the next save)                                                                                                                                              |
+| `advance_ticks`                      | Steps the paused copy forward N ticks to watch circuits/machines change (the dashboard and every agent see it until the next reload)                                                                                                                                            |
 | `get_power_stats`                    | Electric networks: consumption, capacity, load, accumulators, top consumers and generators, and warnings (overloaded, near capacity, lightning short of demand, solar short at night, accumulators draining)                                                                    |
 | `get_research`                       | Research queue ETA, research rate vs lab capacity, science pack supply vs need, and what limits research (a short pack, lab count, or power)                                                                                                                                    |
 | `find_bottleneck`                    | Why research or an item is slow: a chain from the target down to the root cause (no power, starved, backed up, under-built with machines to add, shipping between surfaces, stale science packs), plus other problems found on the way                                          |
@@ -147,7 +148,7 @@ Ask the agent to "open the dashboard" to get the link from `open_dashboard`.
 | `lookup_recipe`                      | Recipe data from the game: producers, consumers, machines, allowed effects                                                                                                                                                                                                      |
 | `calculate_ratios`                   | Full production chain from the game's real data: machines, raw inputs, drills, byproducts, power. Handles modules and quality, beacons with diminishing returns, research productivity and caps, and built-in productivity (foundry/EM plant)                                   |
 | `compare_module_setups`              | Compares several machine/module/beacon setups for one recipe                                                                                                                                                                                                                    |
-| `load_save` / `list_saves_available` | Force a reload, or analyze a specific save                                                                                                                                                                                                                                      |
+| `load_save` / `list_saves_available` | Load the latest save, or analyze a specific one                                                                                                                                                                                                                                 |
 | `open_dashboard`                     | Dashboard URL and views                                                                                                                                                                                                                                                         |
 | `run_lua`                            | Escape hatch for anything else (runs on the private copy)                                                                                                                                                                                                                       |
 

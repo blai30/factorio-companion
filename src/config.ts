@@ -109,6 +109,8 @@ export type Settings = {
   watchedSave: string | null
   /** Also follow the autosaves of the watched save's playthrough. */
   includeAutosaves: boolean
+  /** Reload the copy whenever the watched save changes. When off, it stays until something asks for the latest save. */
+  reloadOnSave: boolean
 }
 
 // Windows' "Copy as path" adds quotes.
@@ -127,6 +129,7 @@ export const userSettingsSchema = z.object({
     .nullable()
     .default(null),
   include_autosaves: z.boolean().default(true),
+  reload_on_save: z.boolean().default(true),
 }) satisfies z.ZodType<UserSettings>
 
 const userSettingsFile = (appHome: string) => path.join(appHome, 'settings.json')
@@ -155,6 +158,7 @@ export function resolveUserSettings(saved: UserSettings) {
     userDataDir: process.env.FACTORIO_USER_DATA_DIR || saved.user_data_dir || defaultUserDataDir(),
     watchedSave: saved.watched_save,
     includeAutosaves: saved.include_autosaves,
+    reloadOnSave: saved.reload_on_save,
   } satisfies Partial<Settings>
 }
 

@@ -142,6 +142,7 @@ export type UserSettings = {
   /** Save name without .zip. Null watches the newest save. */
   watched_save: string | null
   include_autosaves: boolean
+  reload_on_save: boolean
 }
 
 export type SettingsReport = {
@@ -158,6 +159,9 @@ export type SettingsReport = {
 export type SourceInfo = {
   state: 'loading' | 'ready' | 'error'
   app_folder: string
+  reload_on_save: boolean
+  /** The latest save, when reload_on_save is off and it's newer than the loaded one. */
+  newer_save?: { name: string; saved_at: number }
   save?: string
   save_written?: string
   /** When the save was written, in ms since the epoch. */

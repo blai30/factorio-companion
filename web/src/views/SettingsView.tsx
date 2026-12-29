@@ -64,6 +64,22 @@ function SettingsForm({ report }: { report: SettingsReport }) {
               Include autosaves from the same playthrough
             </label>
           )}
+          <div>
+            <label className="flex items-center gap-2 text-neutral-300">
+              <input
+                type="checkbox"
+                checked={settings.reload_on_save}
+                onChange={(event) => update({ reload_on_save: event.target.checked })}
+                aria-describedby="reload-on-save-note"
+                className="accent-amber-500"
+              />
+              Reload when I save
+            </label>
+            <p id="reload-on-save-note" className="mt-1 text-sm text-neutral-400">
+              Turn off to keep an agent on the same copy while you play. Load your latest save from
+              the sidebar, or ask the agent to.
+            </p>
+          </div>
         </div>
       </Panel>
       <Panel title="Factorio">
