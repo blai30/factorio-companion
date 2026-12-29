@@ -153,7 +153,7 @@ export function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-neutral-900 font-sans text-sm text-neutral-100 md:flex-row">
-      <nav className="flex shrink-0 flex-col gap-1 border-b border-neutral-800 bg-neutral-950 p-4 md:sticky md:top-0 md:h-screen md:w-60 md:border-r md:border-b-0">
+      <nav className="flex shrink-0 flex-col gap-1 border-b border-neutral-800 bg-neutral-950 p-4 md:sticky md:top-0 md:h-screen md:w-60 md:overflow-y-auto md:border-r md:border-b-0 md:scheme-dark">
         <h1 className="font-display mb-5 flex items-center gap-2 text-xl font-bold text-amber-500">
           <Gauge className="size-5" /> Factorio Companion
         </h1>
