@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.1
+
+### Changed
+
+- `advance_ticks` runs as fast as the machine allows instead of at normal game speed
+
+### Fixed
+
+- `advance_ticks` timing out on long runs
+- `advance_ticks` waiting two minutes to fail after a crash or a newer save
+- Error when Factorio rotates autosaves while the saves folder is being read
+- Space platforms shown as "Platform 1" instead of their own name in the power tables
+
 ## 0.4.0
 
 ### Added

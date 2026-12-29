@@ -216,6 +216,8 @@ export type PowerWarning = { kind: PowerWarningKind; message: string }
 
 export type PowerNetwork = {
   surface: string
+  /** Display name of the space platform, which can contain rich text tags. */
+  platform?: string | undefined
   network_id: number
   /** 0 on space platforms, which need none. */
   poles: number

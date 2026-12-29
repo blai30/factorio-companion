@@ -198,6 +198,11 @@ export function RichText({ text }: { text: string }) {
   )
 }
 
+/** A surface as players know it: a platform by its own name, anything else by its planet or surface name. */
+export function SurfaceName({ name, platform }: { name: string; platform?: string | undefined }) {
+  return platform ? <RichText text={platform} /> : pretty(name)
+}
+
 /** Schedule stops with their wait conditions, current stop highlighted. `planetIcons` shows stations as planets with icons. */
 export function ScheduleList({
   stops,

@@ -95,12 +95,14 @@ export function listSaves(dir: string): SaveInfo[] {
   return fs
     .readdirSync(dir)
     .filter((f) => f.endsWith('.zip'))
-    .map((f) => {
+    .flatMap((f) => {
       const full = path.join(dir, f)
-      const st = fs.statSync(full)
-      return { path: full, name: f.slice(0, -4), mtimeMs: st.mtimeMs, size: st.size }
+      // Factorio renames and deletes autosaves while rotating them, so a listed file can already be gone.
+      const st = fs.statSync(full, { throwIfNoEntry: false })
+      return st?.isFile()
+        ? [{ path: full, name: f.slice(0, -4), mtimeMs: st.mtimeMs, size: st.size }]
+        : []
     })
-    .filter((s) => fs.statSync(s.path).isFile())
     .sort((a, b) => b.mtimeMs - a.mtimeMs)
 }
 
@@ -170,6 +172,8 @@ export class SnapshotBackend {
   private proc: ChildProcess | null = null
   private client: RconClient | null = null
   loaded: SaveInfo | null = null
+  /** Goes up every time a fresh copy starts, including restarts of the same save after a crash. */
+  loadCount = 0
   /** Save picked with load_save. Overrides the watched save until it's cleared or the app restarts. */
   pinnedSave: string | null = null
   /** Whether the loaded save had console commands used before this app ran any. Null until a save loads. */
@@ -419,6 +423,7 @@ export class SnapshotBackend {
       throw new GameError('Could not pause the snapshot server.')
     }
     this.loaded = save
+    this.loadCount++
   }
 
   private stop(): void {

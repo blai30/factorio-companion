@@ -34,9 +34,9 @@ import {
   Named,
   PageHeader,
   Panel,
-  RichText,
   Slot,
   Stat,
+  SurfaceName,
   Table,
   Td,
   Th,
@@ -81,7 +81,7 @@ function SurfaceRow({ surface }: { surface: SurfaceSummary }) {
           <Slot name={surface.planet ?? 'space-platform-hub'} />
           <span>
             <span className="block font-medium">
-              {surface.platform ? <RichText text={surface.platform} /> : pretty(surface.name)}
+              <SurfaceName name={surface.name} platform={surface.platform} />
             </span>
             {surface.space_location && (
               <span className="text-xs text-neutral-500">
@@ -192,7 +192,7 @@ function Power({ networks }: { networks: PowerNetwork[] }) {
           <tr key={network.network_id}>
             <Td>
               <span className="inline-flex items-center gap-1.5">
-                {pretty(network.surface)}
+                <SurfaceName name={network.surface} platform={network.platform} />
                 {warned.has(network.surface) && (
                   <TriangleAlert
                     className="size-3.5 text-rose-400"

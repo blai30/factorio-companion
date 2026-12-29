@@ -2,7 +2,7 @@ import { formatDuration, type PowerEntry, type PowerNetwork } from '@shared/type
 import { ChevronDown, ChevronRight, Search, TriangleAlert, Zap } from 'lucide-react'
 import { Fragment, useState } from 'react'
 
-import { fmtWatts, pretty, type Latest, type Options } from '@/api.ts'
+import { fmtWatts, type Latest, type Options } from '@/api.ts'
 import {
   Button,
   Empty,
@@ -17,6 +17,7 @@ import {
   Panel,
   Select,
   Stat,
+  SurfaceName,
   Table,
   Td,
   Th,
@@ -97,7 +98,9 @@ function NetworksTable({ networks }: { networks: PowerNetwork[] }) {
                   </button>
                 </Td>
                 <Td>
-                  <div>{pretty(network.surface)}</div>
+                  <div>
+                    <SurfaceName name={network.surface} platform={network.platform} />
+                  </div>
                   {network.sample_pole && <Gps value={network.sample_pole} />}
                 </Td>
                 <Td numeric>{network.poles || <Dash />}</Td>

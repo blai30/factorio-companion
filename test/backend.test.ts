@@ -8,6 +8,7 @@ import {
   buildCommand,
   copyIfChanged,
   GameError,
+  listSaves,
   parseResponse,
   primeLua,
   SnapshotBackend,
@@ -43,6 +44,18 @@ describe('backend', () => {
       () =>
         new SnapshotBackend(loadSettings({ userDataDir: user, appHome: path.join(user, 'app') })),
       GameError
+    )
+  })
+})
+
+describe('listSaves', () => {
+  it('skips a save that disappears while listing', (context) => {
+    using dir = tempDir()
+    fs.writeFileSync(path.join(dir.path, 'MyGame.zip'), 'zip')
+    context.mock.method(fs, 'readdirSync', () => ['MyGame.zip', '_autosave1.bak.zip'])
+    assert.deepEqual(
+      listSaves(dir.path).map((save) => save.name),
+      ['MyGame']
     )
   })
 })

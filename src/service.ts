@@ -58,6 +58,12 @@ import { watchSaves } from './watcher.ts'
 
 export class UserError extends Error {}
 
+/** How long an advance may go without a new tick before it counts as stuck. */
+const ADVANCE_STALL_MS = 30_000
+// Drops back to normal speed once the requested ticks have run.
+const ADVANCE_POLL = `if game.ticks_to_run == 0 then game.speed = 1 end
+out { tick = game.tick, remaining = game.ticks_to_run }`
+
 export type RatioRequest = {
   targets: Record<string, number>
   machine_defaults?: MachineSetup | undefined
@@ -170,20 +176,31 @@ export class GameService {
     }
   }
 
-  /** Runs the paused copy forward and waits until it has advanced. */
-  async advanceTicks(ticks: number, speed?: number) {
-    const start = (await this.call('advance', { ticks, speed })) as unknown as {
-      started_at_tick: number
-      ticks: number
-    }
-    const deadline = Date.now() + 120_000
-    while (Date.now() < deadline) {
-      const now = (await this.backend.runBody('out(game.tick)')) as { value: number }
-      if (now.value >= start.started_at_tick + start.ticks)
-        return { tick: now.value, advanced: now.value - start.started_at_tick }
+  /** Runs the paused copy forward as fast as it can and waits until it has advanced. */
+  async advanceTicks(ticks: number) {
+    const start = (await this.call('advance', { ticks })) as unknown as { started_at_tick: number }
+    const loadCount = this.backend.loadCount
+    const save = this.backend.stateKey()
+    let lastTick = start.started_at_tick
+    let lastProgress = Date.now()
+    while (Date.now() - lastProgress < ADVANCE_STALL_MS) {
+      const now = (await this.backend.runBody(ADVANCE_POLL)) as { tick: number; remaining: number }
+      // A replaced copy is back at its save's tick and paused, so the requested ticks will never run.
+      if (this.backend.loadCount !== loadCount)
+        throw new UserError(
+          this.backend.stateKey() === save
+            ? 'The game copy crashed while advancing and was reloaded from the save, so earlier changes to it are gone. An error in a script handler registered with run_lua can cause this.'
+            : 'A different save was loaded while advancing, so the copy was reset to it. Advance again if you still need to.'
+        )
+      if (now.remaining === 0) return { tick: now.tick, advanced: now.tick - start.started_at_tick }
+      if (now.tick > lastTick) {
+        lastTick = now.tick
+        lastProgress = Date.now()
+      }
       await new Promise((resolve) => setTimeout(resolve, 20))
     }
-    throw new UserError('Simulation did not advance in time.')
+    await this.backend.runBody('game.ticks_to_run = 0 game.speed = 1')
+    throw new UserError('The simulation stopped advancing.')
   }
 
   async getGameData(): Promise<GameData> {
@@ -398,20 +415,12 @@ export class GameService {
     const pairs: SamplePair[] = []
     let ticksAdvanced = 0
     if (hasLanes) {
-      try {
-        for (let i = 0; i < samples; i++) {
-          const before = await sample()
-          ticksAdvanced += (await this.advanceTicks(1, 10)).advanced
-          const after = await sample()
-          if (after.tick !== before.tick) pairs.push([before, after])
-          if (i < samples - 1) ticksAdvanced += (await this.advanceTicks(10, 10)).advanced
-        }
-      } finally {
-        try {
-          await this.backend.runBody('game.speed = 1 out(game.speed)')
-        } catch {
-          // A failing reset must not replace the original error.
-        }
+      for (let i = 0; i < samples; i++) {
+        const before = await sample()
+        ticksAdvanced += (await this.advanceTicks(1)).advanced
+        const after = await sample()
+        if (after.tick !== before.tick) pairs.push([before, after])
+        if (i < samples - 1) ticksAdvanced += (await this.advanceTicks(10)).advanced
       }
     }
     const report = buildBeltReport(layout, pairs, {

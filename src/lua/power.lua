@@ -154,6 +154,7 @@ for _, s in ipairs(surfaces) do
       end
       result[#result + 1] = {
         surface = s.name,
+        platform = s.platform and s.platform.name or nil,
         network_id = id,
         poles = info.poles,
         sample_pole = info.sample_pole,
