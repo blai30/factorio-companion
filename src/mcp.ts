@@ -345,7 +345,8 @@ joined by a closed power switch are one row. Also shown in the dashboard.`,
     'get_research',
     {
       description: `Research planner: the research queue with units remaining and an ETA per tech (and cumulative), the
-research rate (measured from science pack consumption) against lab capacity, labs by type and quality with statuses,
+research rate (measured from science pack consumption) against lab capacity, eSPM (research output counted by the
+game, with lab productivity) and SPM (packs used per minute), labs by type and quality with statuses,
 each science pack of the current tech with what labs need at full capacity vs production and consumption, and what
 limits research: a science pack (delivery when production covers need but labs don't get the packs, with the research
 rate fixing it would allow; production when production is the cap, with the shortfall per minute, the other packs

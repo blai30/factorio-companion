@@ -87,6 +87,8 @@ function researchReport(overrides: Partial<ResearchReport> = {}): ResearchReport
       kind: 'labs',
       message: 'Science packs keep up. More labs or lab speed would research faster',
     },
+    espm: 100,
+    spm: 100,
     rate_per_min: 100,
     capacity_per_min: 100,
     labs_working: 10,

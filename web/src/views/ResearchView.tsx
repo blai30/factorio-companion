@@ -265,7 +265,12 @@ export function ResearchView({ latest }: Props) {
         <>
           <Updated at={latest.at} />
           <div className="mb-5 flex flex-wrap gap-3">
-            <Stat label="Research rate" value={`${fmt(report.rate_per_min)}/min`} icon="lab" />
+            <Stat
+              label="eSPM"
+              value={fmt(report.espm)}
+              detail={report.spm === null ? undefined : `${fmt(report.spm)} SPM`}
+              icon="lab"
+            />
             <Stat label="Lab capacity" value={`${fmt(report.capacity_per_min)}/min`} />
             <Stat label="Labs working" value={`${report.labs_working} / ${report.labs_total}`} />
             <Stat

@@ -342,7 +342,11 @@ export type ResearchBlock = {
 export type ResearchReport = {
   queue: ResearchTech[]
   limit: ResearchLimit
-  /** Progress units per minute on the current tech. */
+  /** Research output per minute, counted by the game with lab productivity (effective science per minute). */
+  espm: number
+  /** Packs used per minute, per pack of a unit, for the least used pack of the current tech. Null when idle. */
+  spm: number | null
+  /** Progress units per minute on the current tech, estimated from pack consumption. */
   rate_per_min: number
   capacity_per_min: number
   labs_working: number

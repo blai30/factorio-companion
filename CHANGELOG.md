@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- eSPM and SPM on the Overview page and in `get_research`
+
+### Changed
+
+- Research page shows eSPM and SPM instead of "Research rate"
+
 ## 0.5.0
 
 ### Added

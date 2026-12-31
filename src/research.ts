@@ -59,6 +59,8 @@ export type RawResearchReport = {
   queue: LuaList<RawTech>
   labs: LuaList<RawLabGroup>
   packs: LuaList<RawPackFlow>
+  /** Research output counted by the game, with lab productivity. */
+  science_per_min: number
   speed_bonus: number
   productivity_bonus: number
   window: string
@@ -367,6 +369,11 @@ export function buildResearchReport(raw: RawResearchReport): ResearchReport {
       labsTotal,
       unpowered: labCount('no_power') + labCount('low_power'),
     }),
+    espm: round(raw.science_per_min),
+    spm:
+      packLoads.length > 0
+        ? round(Math.min(...packLoads.map((pack) => pack.consumed / pack.amount)))
+        : null,
     rate_per_min: techs[0]?.current ? techs[0].rate_per_min : 0,
     capacity_per_min: round(currentLoad.capacity),
     labs_working: labCount('working'),

@@ -383,13 +383,24 @@ export function loadFill(network: PowerNetwork) {
   return 'fill-emerald-500'
 }
 
-export function Stat({ label, value, icon }: { label: string; value: ReactNode; icon?: string }) {
+export function Stat({
+  label,
+  value,
+  detail,
+  icon,
+}: {
+  label: ReactNode
+  value: ReactNode
+  detail?: string
+  icon?: string
+}) {
   return (
     <div className="flex min-w-40 items-center gap-3 rounded-md border border-neutral-700 border-t-neutral-600 bg-neutral-800 px-4 py-3 shadow-md shadow-black/40">
       {icon && <Slot name={icon} />}
       <div>
         <div className="text-xs text-neutral-400">{label}</div>
         <div className="font-display text-2xl leading-tight font-bold">{value}</div>
+        {detail && <div className="text-xs text-neutral-400">{detail}</div>}
       </div>
     </div>
   )

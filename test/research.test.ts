@@ -65,6 +65,7 @@ function rawReport(overrides: Partial<RawResearchReport> = {}): RawResearchRepor
     queue: [rawTech({ progress: 0.5 })],
     labs: [rawLab()],
     packs: [flow(AUTOMATION.name, 60, 60), flow(LOGISTIC.name, 60, 60), flow(CHEMICAL.name, 0, 0)],
+    science_per_min: 60,
     speed_bonus: 0,
     productivity_bonus: 0,
     window: '10m',
@@ -101,6 +102,24 @@ describe('labLoad', () => {
 })
 
 describe('buildResearchReport', () => {
+  it('reports eSPM from the game and SPM from the least used pack per unit', () => {
+    const report = buildResearchReport(
+      rawReport({
+        queue: [rawTech({ progress: 0.5, ingredients: [AUTOMATION, { ...LOGISTIC, amount: 2 }] })],
+        packs: [flow(AUTOMATION.name, 60, 50), flow(LOGISTIC.name, 60, 80)],
+        science_per_min: 123.45,
+      })
+    )
+    assert.equal(report.espm, 123.5)
+    assert.equal(report.spm, 40)
+  })
+
+  it('has no SPM when nothing is being researched', () => {
+    const report = buildResearchReport(rawReport({ queue: [], packs: [], science_per_min: 12 }))
+    assert.equal(report.espm, 12)
+    assert.equal(report.spm, null)
+  })
+
   it('gives a tech with no unit time no capacity and no ETA', () => {
     const report = buildResearchReport(
       rawReport({ queue: [rawTech({ unit_ticks: 0, progress: 0 })] })

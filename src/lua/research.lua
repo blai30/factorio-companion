@@ -105,9 +105,12 @@ for _, tech in ipairs(queue) do
     flows[ingredient.name] = flows[ingredient.name] or { name = ingredient.name, produced_per_min = 0, consumed_per_min = 0 }
   end
 end
+-- The game counts research output, with lab productivity, as production of a hidden "science" item.
+local science_per_min = 0
 for _, surface in pairs(game.surfaces) do
   local ok, stats = pcall(force.get_item_production_statistics, surface)
   if ok and stats then
+    science_per_min = science_per_min + stats.get_flow_count { name = "science", category = "input", precision_index = precision }
     for name, pack in pairs(flows) do
       pack.produced_per_min = pack.produced_per_min + stats.get_flow_count { name = name, category = "input", precision_index = precision }
       pack.consumed_per_min = pack.consumed_per_min + stats.get_flow_count { name = name, category = "output", precision_index = precision }
@@ -155,6 +158,7 @@ out {
   queue = queue,
   labs = labs,
   packs = packs,
+  science_per_min = round(science_per_min, 2),
   speed_bonus = round(force.laboratory_speed_modifier, 4),
   productivity_bonus = round(force.laboratory_productivity_bonus, 4),
   window = args.window or "10m",

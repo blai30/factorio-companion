@@ -304,6 +304,21 @@ export function OverviewView() {
             <Stat label="Space platforms" value={platforms.length} icon="space-platform-hub" />
             <Stat label="Machines" value={machines.toLocaleString()} icon="assembling-machine-3" />
             <Stat label="Power usage" value={fmtWatts(totalPower)} icon="steam-turbine" />
+            <Stat
+              label={
+                <a
+                  href="#/research"
+                  className="transition hover:text-amber-400 hover:transition-none"
+                >
+                  Science
+                </a>
+              }
+              value={`${fmt(overview.research.espm)} eSPM`}
+              detail={
+                overview.research.spm === null ? undefined : `${fmt(overview.research.spm)} SPM`
+              }
+              icon="lab"
+            />
           </div>
           <div className="grid gap-x-4 xl:grid-cols-2">
             <ItemTrendPanel window="1h" names={null} compact />
