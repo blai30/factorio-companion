@@ -109,7 +109,7 @@ function WireGraph({
           height={HEIGHT}
           ref={zoom.containerRef}
           className={clsx(
-            'touch-none rounded-sm bg-neutral-950 shadow-inner shadow-black',
+            'touch-none rounded-md bg-neutral-950',
             zoom.isDragging ? 'cursor-grabbing' : 'cursor-grab'
           )}
           onPointerDown={zoom.dragStart}
@@ -179,8 +179,8 @@ function EntityRow({
     <tr
       onClick={() => onSelect(entity.ref)}
       className={clsx(
-        'cursor-pointer transition hover:bg-neutral-700/30 hover:transition-none',
-        selected && 'bg-neutral-700/40'
+        'cursor-pointer transition hover:bg-neutral-800/40 hover:transition-none',
+        selected && 'bg-neutral-800'
       )}
     >
       <Td>
@@ -271,13 +271,13 @@ export function CircuitsView({ latest, options }: Props) {
       ) : (
         <>
           <Updated at={latest.at} />
-          <div className="mb-5 flex flex-wrap gap-3">
-            <Stat label="Networks" value={report.network_count} icon="decider-combinator" />
-            <Stat label="Wired entities" value={report.entity_count} icon="green-wire" />
+          <div className="mb-8 flex flex-wrap gap-x-10 gap-y-4">
+            <Stat label="Networks" value={report.network_count} />
+            <Stat label="Wired entities" value={report.entity_count} />
             <Stat label="Game tick" value={report.tick.toLocaleString()} />
           </div>
           {entities.length > 0 && (
-            <Panel title="Wiring" icon={<Cable className="size-4 text-amber-500" />}>
+            <Panel title="Wiring" icon={<Cable className="size-4 text-neutral-400" />}>
               <Responsive>
                 {(width) => (
                   <WireGraph
@@ -290,7 +290,7 @@ export function CircuitsView({ latest, options }: Props) {
               </Responsive>
             </Panel>
           )}
-          <Panel title="Networks" icon={<Network className="size-4 text-amber-500" />}>
+          <Panel title="Networks" icon={<Network className="size-4 text-neutral-400" />}>
             <Table>
               <thead>
                 <tr>
@@ -321,7 +321,7 @@ export function CircuitsView({ latest, options }: Props) {
               </tbody>
             </Table>
           </Panel>
-          <Panel title="Entities" icon={<ListTree className="size-4 text-amber-500" />}>
+          <Panel title="Entities" icon={<ListTree className="size-4 text-neutral-400" />}>
             <Table>
               <thead>
                 <tr>

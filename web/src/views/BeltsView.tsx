@@ -202,8 +202,8 @@ export function BeltsView({ latest, options }: Props) {
       ) : (
         <>
           <Updated at={latest.at} />
-          <div className="mb-5 flex flex-wrap gap-3">
-            <Stat label="Runs" value={report.runs.length} icon="express-transport-belt" />
+          <div className="mb-8 flex flex-wrap gap-x-10 gap-y-4">
+            <Stat label="Runs" value={report.runs.length} />
             <Stat label="Belt stack size" value={report.stack_size} />
             <Stat label="Samples" value={report.samples} />
             {report.ticks_advanced > 0 && (
@@ -212,7 +212,7 @@ export function BeltsView({ latest, options }: Props) {
           </div>
           {report.note && <p className="mb-3 text-sm text-neutral-400">{report.note}</p>}
           {report.advice.length > 0 && (
-            <Panel title="Balancer advice" icon={<Lightbulb className="size-4 text-amber-500" />}>
+            <Panel title="Balancer advice" icon={<Lightbulb className="size-4 text-neutral-400" />}>
               <ul className="flex flex-col gap-2">
                 {report.advice.map((advice) => (
                   <li
@@ -231,7 +231,7 @@ export function BeltsView({ latest, options }: Props) {
           )}
           <Panel
             title={`${pretty(report.surface)} around ${report.center.x}, ${report.center.y}`}
-            icon={<ChevronsRight className="size-4 text-amber-500" />}
+            icon={<ChevronsRight className="size-4 text-neutral-400" />}
             actions={
               <div className="flex flex-wrap gap-4 text-xs text-neutral-400">
                 {LANE_STATES.map((state) => (
@@ -246,7 +246,7 @@ export function BeltsView({ latest, options }: Props) {
           >
             <Responsive>{(width) => <BeltMap report={report} width={width} />}</Responsive>
           </Panel>
-          <Panel title="Runs" icon={<ChevronsRight className="size-4 text-amber-500" />}>
+          <Panel title="Runs" icon={<ChevronsRight className="size-4 text-neutral-400" />}>
             <Table>
               <thead>
                 <tr>
@@ -293,7 +293,7 @@ export function BeltsView({ latest, options }: Props) {
             </Table>
           </Panel>
           {report.splitters.length > 0 && (
-            <Panel title="Splitters" icon={<Split className="size-4 text-amber-500" />}>
+            <Panel title="Splitters" icon={<Split className="size-4 text-neutral-400" />}>
               <Table>
                 <thead>
                   <tr>

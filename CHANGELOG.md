@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Flat, minimal dashboard design
+- Sidebar pages are grouped by topic
+- Sidebar is a single scrolling row on small screens
+
+### Fixed
+
+- Empty gaps between panels on the Overview page
+- Power values wrapping onto two lines
+- Charts overflowing on small screens
+
 ## 0.7.1
 
 ### Added

@@ -264,12 +264,11 @@ export function ResearchView({ latest }: Props) {
       ) : (
         <>
           <Updated at={latest.at} />
-          <div className="mb-5 flex flex-wrap gap-3">
+          <div className="mb-8 flex flex-wrap gap-x-10 gap-y-4">
             <Stat
               label="eSPM"
               value={fmt(report.espm)}
               detail={report.spm === null ? undefined : `${fmt(report.spm)} SPM`}
-              icon="lab"
             />
             <Stat label="Lab capacity" value={`${fmt(report.capacity_per_min)}/min`} />
             <Stat label="Labs working" value={`${report.labs_working} / ${report.labs_total}`} />
@@ -293,13 +292,13 @@ export function ResearchView({ latest }: Props) {
               blocked ? (
                 <TriangleAlert className="size-4 text-rose-400" />
               ) : (
-                <FlaskConical className="size-4 text-amber-500" />
+                <FlaskConical className="size-4 text-neutral-400" />
               )
             }
           >
             <p className={blocked ? 'text-rose-300' : 'text-neutral-300'}>{limitText(report)}</p>
           </Panel>
-          <Panel title="Queue" icon={<FlaskConical className="size-4 text-amber-500" />}>
+          <Panel title="Queue" icon={<FlaskConical className="size-4 text-neutral-400" />}>
             <QueueTable queue={report.queue} />
           </Panel>
           {report.packs.length > 0 && (

@@ -68,7 +68,7 @@ function Positions({ positions }: { positions: string[] }) {
 function Distribution({ shares }: { shares: QualityShare[] }) {
   return (
     <div
-      className="flex h-2.5 w-32 overflow-hidden rounded-xs bg-neutral-900"
+      className="flex h-1.5 w-32 overflow-hidden rounded-full bg-neutral-800"
       title={shares.map((share) => `${pretty(share.quality)}: ${percent(share.share)}`).join('\n')}
     >
       {shares.map((share) => (
@@ -85,10 +85,7 @@ function Distribution({ shares }: { shares: QualityShare[] }) {
 function TierCell({ tier }: { tier: QualityLoopTier }) {
   return (
     <div
-      className={clsx(
-        'min-w-0 rounded-sm bg-neutral-900 p-2 ring-1',
-        tier.stall ? 'ring-rose-500/60' : 'ring-neutral-800'
-      )}
+      className={clsx('min-w-0 rounded-md p-3', tier.stall ? 'bg-rose-500/10' : 'bg-neutral-900')}
     >
       <div className="font-medium">
         <QualityName quality={tier.quality} />
@@ -122,7 +119,7 @@ function TierCell({ tier }: { tier: QualityLoopTier }) {
 function LoopCard({ loop }: { loop: QualityLoop }) {
   const top = pretty(loop.top)
   return (
-    <li className="rounded-sm bg-neutral-950 p-3 ring-1 ring-neutral-800">
+    <li className="rounded-md bg-neutral-950 p-4">
       <div className="flex flex-wrap items-center gap-2">
         <Named name={loop.item} />
         <span className="text-xs text-neutral-400">on {pretty(loop.surface)}</span>
@@ -247,7 +244,7 @@ function UpgradeItem({ upgrade }: { upgrade: QualityUpgrade }) {
 
 function StockPanel({ stock }: { stock: QualityStock }) {
   return (
-    <Panel title="Stock" icon={<Warehouse className="size-4 text-amber-500" />}>
+    <Panel title="Stock" icon={<Warehouse className="size-4 text-neutral-400" />}>
       <h4 className="mb-1 text-sm font-semibold">Upgrades you already own</h4>
       {stock.upgrades.length === 0 ? (
         <p className="text-sm text-neutral-400">
@@ -356,7 +353,7 @@ export function QualityView({ latest, options }: Props) {
       ) : (
         <>
           <Updated at={latest.at} />
-          <Panel title="Upcycling loops" icon={<Recycle className="size-4 text-amber-500" />}>
+          <Panel title="Upcycling loops" icon={<Recycle className="size-4 text-neutral-400" />}>
             {report.loops.length === 0 ? (
               <p className="text-sm text-neutral-400">
                 No upcycling loops found. A loop is a recycler with quality modules on an item's
@@ -371,7 +368,7 @@ export function QualityView({ latest, options }: Props) {
               </ul>
             )}
           </Panel>
-          <Panel title="Quality sources" icon={<Gem className="size-4 text-amber-500" />}>
+          <Panel title="Quality sources" icon={<Gem className="size-4 text-neutral-400" />}>
             {report.sources.length === 0 ? (
               <p className="text-sm text-neutral-400">
                 No machines with a quality chance outside loops.

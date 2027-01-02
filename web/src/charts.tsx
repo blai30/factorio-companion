@@ -11,7 +11,7 @@ import { pretty } from '@/api.ts'
 import { Icon, Responsive } from '@/components.tsx'
 
 // Categorical palette, dark mode, in its validated order (dataviz reference palette; all six checks pass on the
-// neutral-950 chart surface). Slots are handed out by entity, never by rank. A ninth series folds into "other".
+// neutral-900 panel surface). Slots are handed out by entity, never by rank. A ninth series folds into "other".
 const SERIES_COLORS = [
   '#338ced',
   '#e76624',
@@ -24,11 +24,11 @@ const SERIES_COLORS = [
 ]
 // Folded "other" series: neutral, so it never reads as a ninth category.
 const OTHER_COLOR = '#6b6b6b'
-// Chart chrome: hairline grid and axis inks from the reference palette (dark).
-const GRID_COLOR = '#303030'
-const AXIS_COLOR = '#474747'
+// Chart chrome: hairline grid and axis inks. The surface matches the panel behind the chart.
+const GRID_COLOR = '#262626'
+const AXIS_COLOR = '#404040'
 const TICK_COLOR = '#9c9c9c'
-const SURFACE_COLOR = '#0a0a0a'
+const SURFACE_COLOR = '#171717'
 
 export type ChartSeries = { key: string; values: number[] }
 
@@ -197,13 +197,7 @@ function Plot({
 
   return (
     <div className="relative">
-      <svg
-        width={width}
-        height={height}
-        role="img"
-        aria-label={label}
-        className="rounded-sm bg-neutral-950 shadow-inner shadow-black"
-      >
+      <svg width={width} height={height} role="img" aria-label={label}>
         <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
           <GridRows
             scale={yScale}
@@ -263,7 +257,7 @@ function Plot({
             tickValues={timeTicks(points, sampleSeconds, Math.max(2, Math.floor(innerWidth / 90)))}
             tickFormat={(value) => agoLabel(secondsAgo(Number(value)))}
             stroke={AXIS_COLOR}
-            tickStroke={AXIS_COLOR}
+            hideTicks
             tickLabelProps={{ fill: TICK_COLOR, fontSize: 12 }}
           />
           {hovered && tooltipData !== undefined && (
@@ -303,7 +297,7 @@ function Plot({
           left={tooltipLeft}
           top={tooltipTop}
           unstyled
-          className="pointer-events-none absolute z-10 rounded-sm border border-neutral-700 bg-neutral-900/95 px-3 py-2 text-xs shadow-lg shadow-black"
+          className="pointer-events-none absolute z-10 rounded-md bg-neutral-800 px-3 py-2 text-xs"
         >
           <div className="mb-1.5 text-neutral-400">{agoText(secondsAgo(tooltipData))}</div>
           <ul className="flex flex-col gap-1">

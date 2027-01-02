@@ -123,11 +123,9 @@ function Research({
   return (
     <>
       <div className="mb-4 flex items-center gap-4">
-        <span className="inline-flex size-20 shrink-0 items-center justify-center rounded-sm bg-neutral-950 shadow-inner ring-1 shadow-black ring-neutral-700">
-          <Icon name={research.current.name} technology className="size-16" />
-        </span>
+        <Icon name={research.current.name} technology className="size-16" />
         <div className="flex-1">
-          <div className="font-display text-lg font-semibold">
+          <div className="text-base font-medium">
             {technologyName(research.current.name, research.current.level)}
           </div>
           <div className="mb-1.5 text-xs text-neutral-400">
@@ -299,11 +297,11 @@ export function OverviewView() {
         </Empty>
       ) : (
         <>
-          <div className="mb-5 flex flex-wrap gap-3">
+          <div className="mb-8 flex flex-wrap gap-x-10 gap-y-4">
             <Stat label="Play time" value={status.play_time} />
-            <Stat label="Space platforms" value={platforms.length} icon="space-platform-hub" />
-            <Stat label="Machines" value={machines.toLocaleString()} icon="assembling-machine-3" />
-            <Stat label="Power usage" value={fmtWatts(totalPower)} icon="steam-turbine" />
+            <Stat label="Space platforms" value={platforms.length} />
+            <Stat label="Machines" value={machines.toLocaleString()} />
+            <Stat label="Power usage" value={fmtWatts(totalPower)} />
             <Stat
               label={
                 <a
@@ -317,31 +315,56 @@ export function OverviewView() {
               detail={
                 overview.research.spm === null ? undefined : `${fmt(overview.research.spm)} SPM`
               }
-              icon="lab"
             />
           </div>
-          <div className="grid gap-x-4 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-4 xl:grid-cols-2">
             <ItemTrendPanel window="1h" names={null} compact />
             <PowerTrendPanel window="1h" surface={null} compact />
           </div>
-          <div className="grid gap-x-4 xl:grid-cols-2">
-            <Panel title="Planets and platforms" icon={<Globe className="size-4 text-amber-500" />}>
-              <Table>
-                <thead>
-                  <tr>
-                    <Th>Surface</Th>
-                    <Th numeric>Machines</Th>
-                    <Th numeric>Drills</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {surfaces.map((surface) => (
-                    <SurfaceRow key={surface.name} surface={surface} />
-                  ))}
-                </tbody>
-              </Table>
-            </Panel>
-            <div>
+          {/* Two separate columns, so a short panel doesn't leave a gap next to a tall one. */}
+          <div className="grid grid-cols-1 gap-x-4 xl:grid-cols-2">
+            <div className="min-w-0">
+              <Panel
+                title="Planets and platforms"
+                icon={<Globe className="size-4 text-neutral-400" />}
+              >
+                <Table>
+                  <thead>
+                    <tr>
+                      <Th>Surface</Th>
+                      <Th numeric>Machines</Th>
+                      <Th numeric>Drills</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {surfaces.map((surface) => (
+                      <SurfaceRow key={surface.name} surface={surface} />
+                    ))}
+                  </tbody>
+                </Table>
+              </Panel>
+              <Panel
+                title="Top production (last hour)"
+                icon={<Package className="size-4 text-neutral-400" />}
+              >
+                <FlowList rows={overview.top_produced} value={(row) => row.produced_per_min} />
+              </Panel>
+              <Panel
+                title="Productivity research"
+                icon={<FlaskConical className="size-4 text-neutral-400" />}
+              >
+                {productivity.length ? (
+                  <DataTable
+                    columns={productivityColumns}
+                    data={productivity}
+                    sorting={[{ id: 'bonus', desc: true }]}
+                  />
+                ) : (
+                  <Empty>No productivity research yet.</Empty>
+                )}
+              </Panel>
+            </div>
+            <div className="min-w-0">
               <Panel
                 title={
                   <a
@@ -351,7 +374,7 @@ export function OverviewView() {
                     Research
                   </a>
                 }
-                icon={<FlaskConical className="size-4 text-amber-500" />}
+                icon={<FlaskConical className="size-4 text-neutral-400" />}
               >
                 <Research research={status.research} report={overview.research} />
               </Panel>
@@ -364,65 +387,45 @@ export function OverviewView() {
                     Power
                   </a>
                 }
-                icon={<Zap className="size-4 text-amber-500" />}
+                icon={<Zap className="size-4 text-neutral-400" />}
               >
                 <Power networks={overview.power} />
               </Panel>
+              <Panel
+                title="Biggest shortfalls (last hour)"
+                icon={<TrendingDown className="size-4 text-neutral-400" />}
+              >
+                {overview.deficits.length ? (
+                  <FlowList rows={overview.deficits} value={(row) => row.net_per_min} />
+                ) : (
+                  <Empty>Nothing is being consumed faster than it's made.</Empty>
+                )}
+              </Panel>
+              <Panel title="Save" icon={<Clock className="size-4 text-neutral-400" />}>
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5">
+                  <dt className="text-neutral-400">Game tick</dt>
+                  <dd className="tabular-nums">{status.factorio_tick.toLocaleString()}</dd>
+                  <dt className="text-neutral-400">Saved</dt>
+                  <dd>
+                    {overview.source.save_written} ({overview.source.save_age_minutes} min ago)
+                  </dd>
+                  <dt className="text-neutral-400">Player</dt>
+                  <dd>
+                    {status.focus_player} on {pretty(asArray(status.players)[0]?.surface ?? '?')}
+                  </dd>
+                  <dt className="text-neutral-400">Data source</dt>
+                  <dd>Paused copy of your save</dd>
+                </dl>
+                <div className="mt-4 mb-2 flex items-center gap-2 text-xs text-neutral-400">
+                  <Puzzle className="size-3.5" /> Mods
+                </div>
+                {Object.entries(status.mods).map(([mod, version]) => (
+                  <Chip key={mod}>
+                    {mod} <span className="text-neutral-400">{version}</span>
+                  </Chip>
+                ))}
+              </Panel>
             </div>
-            <Panel
-              title="Top production (last hour)"
-              icon={<Package className="size-4 text-amber-500" />}
-            >
-              <FlowList rows={overview.top_produced} value={(row) => row.produced_per_min} />
-            </Panel>
-            <Panel
-              title="Biggest shortfalls (last hour)"
-              icon={<TrendingDown className="size-4 text-amber-500" />}
-            >
-              {overview.deficits.length ? (
-                <FlowList rows={overview.deficits} value={(row) => row.net_per_min} />
-              ) : (
-                <Empty>Nothing is being consumed faster than it's made.</Empty>
-              )}
-            </Panel>
-            <Panel
-              title="Productivity research"
-              icon={<FlaskConical className="size-4 text-amber-500" />}
-            >
-              {productivity.length ? (
-                <DataTable
-                  columns={productivityColumns}
-                  data={productivity}
-                  sorting={[{ id: 'bonus', desc: true }]}
-                />
-              ) : (
-                <Empty>No productivity research yet.</Empty>
-              )}
-            </Panel>
-            <Panel title="Save" icon={<Clock className="size-4 text-amber-500" />}>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5">
-                <dt className="text-neutral-400">Game tick</dt>
-                <dd className="tabular-nums">{status.factorio_tick.toLocaleString()}</dd>
-                <dt className="text-neutral-400">Saved</dt>
-                <dd>
-                  {overview.source.save_written} ({overview.source.save_age_minutes} min ago)
-                </dd>
-                <dt className="text-neutral-400">Player</dt>
-                <dd>
-                  {status.focus_player} on {pretty(asArray(status.players)[0]?.surface ?? '?')}
-                </dd>
-                <dt className="text-neutral-400">Data source</dt>
-                <dd>Paused copy of your save</dd>
-              </dl>
-              <div className="mt-4 mb-2 flex items-center gap-2 text-xs text-neutral-400">
-                <Puzzle className="size-3.5" /> Mods
-              </div>
-              {Object.entries(status.mods).map(([mod, version]) => (
-                <Chip key={mod}>
-                  {mod} <span className="text-neutral-400">{version}</span>
-                </Chip>
-              ))}
-            </Panel>
           </div>
         </>
       )}

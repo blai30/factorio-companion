@@ -116,12 +116,7 @@ function StepCard({ step, root }: { step: BottleneckStep; root: boolean }) {
       ? 'Made vs need'
       : 'Made vs capacity'
   return (
-    <li
-      className={clsx(
-        'rounded-sm bg-neutral-900 p-3 ring-1',
-        root ? 'ring-rose-500/60' : 'ring-neutral-700'
-      )}
-    >
+    <li className={clsx('rounded-md p-4', root ? 'bg-rose-500/10' : 'bg-neutral-950')}>
       <Title {...step} root={root} />
       <p className="mt-2">{prettyNames(step.message)}</p>
       {step.fix && <p className="mt-1 text-amber-300">{prettyNames(step.fix)}</p>}
@@ -266,7 +261,7 @@ export function BottleneckView({ latest, options }: Props) {
           </Panel>
           <Panel
             title="Chain"
-            icon={<Crosshair className="size-4 text-amber-500" />}
+            icon={<Crosshair className="size-4 text-neutral-400" />}
             actions={<Legend />}
           >
             <ol className="flex flex-col gap-1">

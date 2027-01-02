@@ -88,7 +88,7 @@ function TrainsTable({ trains, onOpen }: { trains: TrainSummary[]; onOpen: (id: 
               </span>
             </Td>
             <Td>
-              <Button type="button" onClick={() => onOpen(train.id)}>
+              <Button quiet type="button" onClick={() => onOpen(train.id)}>
                 Details
               </Button>
             </Td>
@@ -135,7 +135,7 @@ function StationsTable({
             <Td numeric>{station.queued}</Td>
             <Td>{station.full && <Dot color={STATUS.blocked.bg}>Full</Dot>}</Td>
             <Td>
-              <Button type="button" onClick={() => onOpen(station.name, station.surface)}>
+              <Button quiet type="button" onClick={() => onOpen(station.name, station.surface)}>
                 Details
               </Button>
             </Td>
@@ -157,7 +157,7 @@ function StationDetail({
     <>
       <Panel
         title={<RichText text={detail.name} />}
-        icon={<Warehouse className="size-4 text-amber-500" />}
+        icon={<Warehouse className="size-4 text-neutral-400" />}
       >
         <Table>
           <thead>
@@ -192,7 +192,7 @@ function StationDetail({
           </p>
         )}
       </Panel>
-      <Panel title="Trains heading here" icon={<TrainFront className="size-4 text-amber-500" />}>
+      <Panel title="Trains heading here" icon={<TrainFront className="size-4 text-neutral-400" />}>
         {detail.heading.length === 0 ? (
           <p className="text-neutral-400">No trains heading here.</p>
         ) : (
@@ -208,16 +208,15 @@ function TrainDetailView({ train }: { train: TrainDetail }) {
     <>
       <Panel
         title={`Train #${train.id}`}
-        icon={<TrainFront className="size-4 text-amber-500" />}
+        icon={<TrainFront className="size-4 text-neutral-400" />}
         actions={<Gps value={train.position} />}
       >
-        <div className="mb-3 flex flex-wrap gap-3">
+        <div className="mb-6 flex flex-wrap gap-x-10 gap-y-4">
           <Stat label="State" value={stateLabel(train.state)} />
-          <Stat label="Speed" value={`${train.speed_kmh} km/h`} icon="locomotive" />
+          <Stat label="Speed" value={`${train.speed_kmh} km/h`} />
           <Stat
             label="Locomotives / wagons"
             value={`${train.locomotives} / ${train.cargo_wagons + train.fluid_wagons}`}
-            icon="cargo-wagon"
           />
           <Stat label="Weight" value={fmt(train.weight)} />
         </div>
@@ -240,7 +239,7 @@ function TrainDetailView({ train }: { train: TrainDetail }) {
             <div className="mb-1 text-xs text-neutral-400">
               Path {fmt(train.path.traveled)} of {fmt(train.path.total)} tiles
             </div>
-            <div className="h-1.5 overflow-hidden rounded-xs bg-neutral-900">
+            <div className="h-1.5 overflow-hidden rounded-full bg-neutral-800">
               <div
                 className={clsx('h-full', STATUS.working.bg)}
                 style={{ width: `${(train.path.traveled / train.path.total) * 100}%` }}
@@ -249,10 +248,10 @@ function TrainDetailView({ train }: { train: TrainDetail }) {
           </div>
         )}
       </Panel>
-      <Panel title="Schedule" icon={<CalendarClock className="size-4 text-amber-500" />}>
+      <Panel title="Schedule" icon={<CalendarClock className="size-4 text-neutral-400" />}>
         <ScheduleList stops={train.stops} interrupts={train.interrupts} />
       </Panel>
-      <Panel title="Cargo" icon={<Package className="size-4 text-amber-500" />}>
+      <Panel title="Cargo" icon={<Package className="size-4 text-neutral-400" />}>
         {train.cargo.length === 0 ? (
           <p className="text-neutral-400">Empty.</p>
         ) : (
@@ -337,12 +336,12 @@ export function TrainsView({ latest, options }: Props) {
               {report.problem_trains.length > 0 && (
                 <Panel
                   title="Trains needing attention"
-                  icon={<TrainFront className="size-4 text-amber-500" />}
+                  icon={<TrainFront className="size-4 text-neutral-400" />}
                 >
                   <TrainsTable trains={report.problem_trains} onOpen={openTrain} />
                 </Panel>
               )}
-              <Panel title="Stations" icon={<Warehouse className="size-4 text-amber-500" />}>
+              <Panel title="Stations" icon={<Warehouse className="size-4 text-neutral-400" />}>
                 <StationsTable stations={report.stations} onOpen={openStation} />
               </Panel>
             </>

@@ -61,7 +61,7 @@ function Where({ platform }: { platform: SpacePlatform }) {
       <div className="mb-1 text-xs text-neutral-300">
         {pretty(from)} to {pretty(to)} ({Math.round(progress * 100)}%)
       </div>
-      <div className="h-1.5 overflow-hidden rounded-xs bg-neutral-900">
+      <div className="h-1.5 overflow-hidden rounded-full bg-neutral-800">
         <div
           className={clsx('h-full', STATUS.working.bg)}
           style={{ width: `${progress * 100}%` }}
@@ -90,7 +90,7 @@ function Summary({
   onOpen: (platform: SpacePlatform) => void
 }) {
   return (
-    <Panel title="Platforms" icon={<Rocket className="size-4 text-amber-500" />}>
+    <Panel title="Platforms" icon={<Rocket className="size-4 text-neutral-400" />}>
       <Table>
         <thead>
           <tr>
@@ -120,7 +120,7 @@ function Summary({
               </Td>
               <Td>
                 {platform.surface && (
-                  <Button type="button" onClick={() => onOpen(platform)}>
+                  <Button quiet type="button" onClick={() => onOpen(platform)}>
                     Details
                   </Button>
                 )}
@@ -135,7 +135,7 @@ function Summary({
 
 function Schedule({ detail }: { detail: PlatformDetail }) {
   return (
-    <Panel title="Schedule" icon={<CalendarClock className="size-4 text-amber-500" />}>
+    <Panel title="Schedule" icon={<CalendarClock className="size-4 text-neutral-400" />}>
       <ScheduleList stops={detail.stops} interrupts={detail.interrupts} planetIcons />
     </Panel>
   )
@@ -143,7 +143,7 @@ function Schedule({ detail }: { detail: PlatformDetail }) {
 
 function Supply({ detail }: { detail: PlatformDetail }) {
   return (
-    <Panel title="Supply" icon={<Fuel className="size-4 text-amber-500" />}>
+    <Panel title="Supply" icon={<Fuel className="size-4 text-neutral-400" />}>
       <div className="mb-3 flex flex-wrap gap-2 text-xs">
         {Object.entries(detail.thrusters.statuses).map(([status, count]) => (
           <Chip key={status}>
@@ -268,21 +268,16 @@ function PlatformDetails({
     <>
       <Panel
         title={<RichText text={platform.name} />}
-        icon={<Rocket className="size-4 text-amber-500" />}
+        icon={<Rocket className="size-4 text-neutral-400" />}
         actions={platform.hub_position && <Gps value={platform.hub_position} />}
       >
-        <div className="mb-3 flex flex-wrap gap-3">
-          <Stat label="Speed" value={`${fmt(platform.speed_kms)} km/s`} icon="thruster" />
+        <div className="mb-6 flex flex-wrap gap-x-10 gap-y-4">
+          <Stat label="Speed" value={`${fmt(platform.speed_kms)} km/s`} />
           <Stat label="Weight" value={fmt(platform.weight)} />
-          <Stat
-            label="Thrusters working"
-            value={`${working} / ${detail.thrusters.total}`}
-            icon="thruster"
-          />
+          <Stat label="Thrusters working" value={`${working} / ${detail.thrusters.total}`} />
           <Stat
             label="Turrets with ammo"
             value={`${detail.turrets.ammo_turrets - detail.turrets.empty} / ${detail.turrets.ammo_turrets}`}
-            icon="gun-turret"
           />
         </div>
         <div className="flex flex-wrap items-center gap-4">

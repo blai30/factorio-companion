@@ -59,10 +59,10 @@ function Detail({ achievement }: { achievement: Achievement }) {
     return (
       <span
         className={clsx(
-          'max-w-72 rounded-sm px-1.5 py-0.5 text-xs ring-1',
+          'max-w-72 rounded-md px-2 py-0.5 text-xs',
           status === 'ineligible'
-            ? 'bg-rose-950 text-rose-300 ring-rose-800'
-            : 'bg-neutral-900 text-neutral-400 ring-neutral-700'
+            ? 'bg-rose-500/15 text-rose-300'
+            : 'bg-neutral-800 text-neutral-400'
         )}
       >
         {reason}
@@ -90,7 +90,7 @@ function Row({ achievement }: { achievement: Achievement }) {
     <li className="flex items-center gap-3 py-2">
       <Icon name={achievement.name} achievement className="size-10" />
       <div className="min-w-0 flex-1">
-        <div className="font-semibold">{achievement.title}</div>
+        <div className="font-medium">{achievement.title}</div>
         <div className="text-sm text-neutral-400">
           {achievement.description}
           {achievement.note && ` (${achievement.note})`}
@@ -158,7 +158,7 @@ export function AchievementsView({ latest }: Props) {
       ) : (
         <>
           <Updated at={latest.at} />
-          <div className="mb-5 flex flex-wrap gap-3">
+          <div className="mb-8 flex flex-wrap gap-x-10 gap-y-4">
             <Stat label="Unlocked" value={`${report.unlocked} / ${report.total}`} />
             <Stat label="Play time" value={formatPlayTime(report.ticks_played)} />
             <Stat label="Still possible" value={count('in_progress') + count('eligible')} />
@@ -194,7 +194,7 @@ export function AchievementsView({ latest }: Props) {
                 <Panel
                   key={status}
                   title={`${title} (${items.length})`}
-                  icon={<Trophy className="size-4 text-amber-500" />}
+                  icon={<Trophy className="size-4 text-neutral-400" />}
                 >
                   <ul className="divide-y divide-neutral-700">
                     {items.map((achievement) => (

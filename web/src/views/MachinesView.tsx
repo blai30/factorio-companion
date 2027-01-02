@@ -180,14 +180,14 @@ export function MachinesView({ latest, options }: Props) {
       ) : (
         <>
           <Updated at={latest.at} />
-          <div className="mb-5 flex flex-wrap gap-3">
-            <Stat label="Machines" value={total.toLocaleString()} icon="assembling-machine-3" />
+          <div className="mb-8 flex flex-wrap gap-x-10 gap-y-4">
+            <Stat label="Machines" value={total.toLocaleString()} />
             <Stat label="Groups" value={groups.length} />
             <Stat label="Working" value={total ? `${Math.round((working / total) * 100)}%` : '-'} />
           </div>
           <Panel
             title="Groups"
-            icon={<Factory className="size-4 text-amber-500" />}
+            icon={<Factory className="size-4 text-neutral-400" />}
             actions={<Legend />}
           >
             <DataTable columns={columns} data={groups} />

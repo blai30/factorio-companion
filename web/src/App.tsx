@@ -23,7 +23,7 @@ import {
   Workflow,
   Zap,
 } from 'lucide-react'
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import { api, type Latest, useOptions, useServerEvents } from '@/api.ts'
 import { AchievementsView } from '@/views/AchievementsView.tsx'
@@ -45,25 +45,26 @@ import { SettingsView } from '@/views/SettingsView.tsx'
 import { StatisticsView } from '@/views/StatisticsView.tsx'
 import { TrainsView } from '@/views/TrainsView.tsx'
 
+const GROUPS = ['Factory', 'Production', 'Infrastructure', 'World', 'App'] as const
 const ROUTES = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'statistics', label: 'Statistics', icon: ChartLine },
-  { id: 'lifetime', label: 'Lifetime stats', icon: History },
-  { id: 'power', label: 'Power', icon: Zap },
-  { id: 'research', label: 'Research', icon: FlaskConical },
-  { id: 'bottleneck', label: 'Bottleneck', icon: Crosshair },
-  { id: 'quality', label: 'Quality', icon: Gem },
-  { id: 'defense', label: 'Defense', icon: Shield },
-  { id: 'achievements', label: 'Achievements', icon: Trophy },
-  { id: 'ratios', label: 'Production chain', icon: Workflow },
-  { id: 'machines', label: 'Machines', icon: Factory },
-  { id: 'logistics', label: 'Logistics', icon: Bot },
-  { id: 'platforms', label: 'Space platforms', icon: Rocket },
-  { id: 'trains', label: 'Trains', icon: TrainFront },
-  { id: 'belts', label: 'Belts', icon: ChevronsRight },
-  { id: 'map', label: 'Status map', icon: MapIcon },
-  { id: 'circuits', label: 'Circuit networks', icon: Cable },
-  { id: 'settings', label: 'Settings', icon: Settings },
+  { id: 'overview', group: 'Factory', label: 'Overview', icon: LayoutDashboard },
+  { id: 'statistics', group: 'Factory', label: 'Statistics', icon: ChartLine },
+  { id: 'lifetime', group: 'Factory', label: 'Lifetime stats', icon: History },
+  { id: 'achievements', group: 'Factory', label: 'Achievements', icon: Trophy },
+  { id: 'bottleneck', group: 'Production', label: 'Bottleneck', icon: Crosshair },
+  { id: 'ratios', group: 'Production', label: 'Production chain', icon: Workflow },
+  { id: 'machines', group: 'Production', label: 'Machines', icon: Factory },
+  { id: 'quality', group: 'Production', label: 'Quality', icon: Gem },
+  { id: 'research', group: 'Production', label: 'Research', icon: FlaskConical },
+  { id: 'power', group: 'Infrastructure', label: 'Power', icon: Zap },
+  { id: 'logistics', group: 'Infrastructure', label: 'Logistics', icon: Bot },
+  { id: 'belts', group: 'Infrastructure', label: 'Belts', icon: ChevronsRight },
+  { id: 'trains', group: 'Infrastructure', label: 'Trains', icon: TrainFront },
+  { id: 'circuits', group: 'Infrastructure', label: 'Circuit networks', icon: Cable },
+  { id: 'map', group: 'World', label: 'Status map', icon: MapIcon },
+  { id: 'defense', group: 'World', label: 'Defense', icon: Shield },
+  { id: 'platforms', group: 'World', label: 'Space platforms', icon: Rocket },
+  { id: 'settings', group: 'App', label: 'Settings', icon: Settings },
 ] as const
 type Route = (typeof ROUTES)[number]['id']
 
@@ -138,7 +139,7 @@ function LoadLatest({ newer, now }: { newer: SourceInfo['newer_save']; now: numb
         disabled={busy}
         title="Replaces the copy agents are working on, including any changes they made to it."
         className={clsx(
-          'mt-1 inline-flex cursor-pointer items-center gap-1.5 rounded-sm px-3 py-1 font-semibold transition hover:transition-none disabled:cursor-default disabled:opacity-50',
+          'mt-1 inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1 font-medium transition hover:transition-none disabled:cursor-default disabled:opacity-50',
           newer
             ? 'bg-amber-500 text-neutral-950 hover:bg-amber-400'
             : 'bg-neutral-800 text-neutral-200 hover:bg-neutral-700'
@@ -177,6 +178,11 @@ function SourceStatus({ source }: { source: SourceInfo | null }) {
 
 export function App() {
   const route = useRoute()
+  const activeLink = useRef<HTMLAnchorElement>(null)
+  // The nav scrolls sideways on small screens, so bring the current page into view.
+  useEffect(() => {
+    activeLink.current?.scrollIntoView({ block: 'nearest', inline: 'center' })
+  }, [route])
   const { latest, source, reloads } = useServerEvents()
   const options = useOptions(reloads)
 
@@ -191,34 +197,44 @@ export function App() {
   }, [reloads])
 
   return (
-    <div className="flex min-h-screen flex-col bg-neutral-900 font-sans text-sm text-neutral-100 md:flex-row">
-      <nav className="flex shrink-0 flex-col gap-1 border-b border-neutral-800 bg-neutral-950 p-4 md:sticky md:top-0 md:h-screen md:w-60 md:overflow-y-auto md:border-r md:border-b-0 md:scheme-dark">
-        <h1 className="font-display mb-5 flex items-center gap-2 text-xl font-bold text-amber-500">
-          <Gauge className="size-5" /> Factorio Companion
+    <div className="flex min-h-screen flex-col bg-neutral-950 font-sans text-sm text-neutral-100 md:flex-row">
+      <nav className="flex shrink-0 flex-col p-3 md:sticky md:top-0 md:h-screen md:w-56 md:overflow-y-auto">
+        <h1 className="flex items-center gap-2 px-2.5 py-2 font-semibold md:mb-2">
+          <Gauge className="size-4.5 text-amber-500" /> Factorio Companion
         </h1>
-        {ROUTES.map(({ id, label, icon: Icon }) => (
-          <a
-            key={id}
-            href={`#/${id}`}
-            className={clsx(
-              'flex items-center gap-3 rounded-sm border-l-2 px-3 py-2 transition hover:transition-none',
-              route === id
-                ? 'border-amber-500 bg-neutral-800 text-amber-400'
-                : 'border-transparent text-neutral-300 hover:bg-neutral-900 hover:text-neutral-100'
-            )}
-          >
-            <Icon className="size-4" /> {label}
-          </a>
-        ))}
-        <div className="mt-auto hidden pt-6 text-sm leading-relaxed text-neutral-400 md:block">
+        {/* One scrolling row on small screens, a grouped list on larger ones. */}
+        <div className="flex [scrollbar-width:none] gap-1 overflow-x-auto md:flex-col md:gap-3 md:overflow-visible">
+          {GROUPS.map((group) => (
+            <div key={group} className="flex gap-1 md:flex-col md:gap-0">
+              <div className="hidden px-2.5 pb-1 text-xs text-neutral-400 md:block">{group}</div>
+              {ROUTES.filter((item) => item.group === group).map(({ id, label, icon: Icon }) => (
+                <a
+                  key={id}
+                  ref={route === id ? activeLink : undefined}
+                  href={`#/${id}`}
+                  aria-current={route === id ? 'page' : undefined}
+                  className={clsx(
+                    'flex items-center gap-2.5 rounded-md px-2.5 py-1 whitespace-nowrap transition hover:transition-none',
+                    route === id
+                      ? 'bg-neutral-800 font-medium text-neutral-100'
+                      : 'text-neutral-400 hover:text-neutral-100'
+                  )}
+                >
+                  <Icon className="size-4" /> {label}
+                </a>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div className="mt-auto hidden px-2.5 pt-4 text-xs leading-relaxed text-neutral-400 md:block">
           <SourceStatus source={source} />
-          <div className="mt-2">
+          <div className="mt-1">
             {source?.reload_on_save !== false && 'Reloads when you save. '}
             Updates when an agent runs a tool.
           </div>
         </div>
       </nav>
-      <main className="min-w-0 flex-1 p-6">
+      <main className="min-w-0 flex-1 px-4 py-6 md:px-8">
         {route === 'overview' && <OverviewView key={reloads} />}
         {route === 'statistics' && <StatisticsView options={options} reloads={reloads} />}
         {route === 'lifetime' && <LifetimeView latest={latest.lifetime} options={options} />}

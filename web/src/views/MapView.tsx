@@ -180,8 +180,8 @@ export function MapView({ latest, options }: Props) {
       ) : (
         <>
           <Updated at={latest.at} />
-          <div className="mb-5 flex flex-wrap gap-3">
-            <Stat label="Machines" value={machines.length} icon="assembling-machine-3" />
+          <div className="mb-8 flex flex-wrap gap-x-10 gap-y-4">
+            <Stat label="Machines" value={machines.length} />
             <Stat label="Working" value={counts.working} />
             <Stat label="Starved" value={counts.starved} />
             <Stat label="Blocked" value={counts.blocked} />
@@ -189,7 +189,7 @@ export function MapView({ latest, options }: Props) {
           </div>
           <Panel
             title={`${pretty(latest.result.surface)} around ${latest.result.center.x}, ${latest.result.center.y}`}
-            icon={<MapIcon className="size-4 text-amber-500" />}
+            icon={<MapIcon className="size-4 text-neutral-400" />}
             actions={
               <div className="flex flex-wrap items-center gap-4">
                 <label className="inline-flex items-center gap-1.5 text-xs text-neutral-400">

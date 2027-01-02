@@ -40,11 +40,7 @@ await build({
 })
 
 // Vite only lists bundled JavaScript, so the fonts' licenses are added here.
-for (const font of [
-  '@fontsource-variable/geist',
-  '@fontsource-variable/jetbrains-mono',
-  '@fontsource/titillium-web',
-])
+for (const font of ['@fontsource-variable/geist', '@fontsource-variable/jetbrains-mono'])
   fs.appendFileSync(
     path.join(output, 'web', 'dist', 'THIRD_PARTY_LICENSES.md'),
     `\n## ${font}\n\n${fs.readFileSync(path.join(root, 'node_modules', font, 'LICENSE'), 'utf8')}`

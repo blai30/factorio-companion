@@ -149,7 +149,7 @@ export function SvgIcon({
   )
 }
 
-/** Icon in a dark inset square, like an inventory slot. */
+/** Large icon with an optional count in the corner, like an inventory slot. */
 export function Slot({
   name,
   count,
@@ -160,10 +160,10 @@ export function Slot({
   technology?: boolean
 }) {
   return (
-    <span className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-sm bg-neutral-950 shadow-inner ring-1 shadow-black ring-neutral-700">
+    <span className="relative inline-flex size-8 shrink-0">
       <Icon name={name} technology={technology} className="size-8" />
       {count !== undefined && (
-        <span className="absolute right-0.5 bottom-0 text-xs font-semibold text-white tabular-nums text-shadow-black text-shadow-sm">
+        <span className="absolute right-0 -bottom-1 text-xs font-semibold text-white tabular-nums text-shadow-black text-shadow-sm">
           {count}
         </span>
       )}
@@ -175,7 +175,7 @@ export function Slot({
 export function Named({ name, className }: { name: string; className?: string }) {
   const [base = name, quality] = name.split('@')
   return (
-    <span className={clsx('inline-flex items-center gap-2', className)}>
+    <span className={clsx('inline-flex items-center gap-2 align-middle', className)}>
       <Icon name={name} className="size-5" />
       {quality ? `${pretty(base)} (${pretty(quality)})` : pretty(base)}
     </span>
@@ -186,7 +186,7 @@ export function Named({ name, className }: { name: string; className?: string })
 export function RichText({ text }: { text: string }) {
   const parts = text.split(/\[[a-z-]+=([a-z0-9-]+)\]/)
   return (
-    <span className="inline-flex items-center gap-1">
+    <span className="inline-flex items-center gap-1 align-middle">
       {parts.map((part, i) =>
         i % 2 === 1 ? (
           <Icon key={i} name={part} className="size-5" />
@@ -223,8 +223,8 @@ export function ScheduleList({
             <li
               key={i}
               className={clsx(
-                'flex flex-wrap items-center gap-3 rounded-sm px-2 py-1',
-                stop.current && 'bg-neutral-800 ring-1 ring-amber-500/60'
+                'flex flex-wrap items-center gap-3 rounded-md px-2 py-1',
+                stop.current && 'bg-neutral-800/60'
               )}
             >
               {planetIcons ? <Named name={stop.station} /> : <RichText text={stop.station} />}
@@ -244,7 +244,7 @@ export function ScheduleList({
 
 export function Chip({ children }: { children: ReactNode }) {
   return (
-    <span className="mr-1 mb-1 inline-flex items-center gap-1.5 rounded-sm bg-neutral-900 px-1.5 py-0.5 text-xs ring-1 ring-neutral-700">
+    <span className="mr-1 mb-1 inline-flex items-center gap-1.5 rounded-md bg-neutral-800 px-2 py-0.5 text-xs">
       {children}
     </span>
   )
@@ -262,7 +262,7 @@ export function ItemChips({ items }: { items: ItemCount[] }) {
 export function Dot({ color, children }: { color: string; children: ReactNode }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-xs">
-      <i className={clsx('size-2.5 rounded-xs', color)} /> {children}
+      <i className={clsx('size-2 rounded-xs', color)} /> {children}
     </span>
   )
 }
@@ -297,7 +297,7 @@ export function StackedBar({
     <svg
       viewBox="0 0 100 1"
       preserveAspectRatio="none"
-      className={clsx('h-2.5 overflow-hidden rounded-xs bg-neutral-900', className)}
+      className={clsx('h-1.5 overflow-hidden rounded-full bg-neutral-800', className)}
     >
       <title>{title}</title>
       {parts.map((part, i) => (
@@ -366,7 +366,7 @@ export function Meter({ value, className }: { value: number; className: string }
       aria-valuemax={100}
       viewBox="0 0 100 1"
       preserveAspectRatio="none"
-      className="h-2 w-full overflow-hidden rounded-xs bg-neutral-950"
+      className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-800"
     >
       <rect width={percent} height={1} className={className} />
     </svg>
@@ -387,21 +387,16 @@ export function Stat({
   label,
   value,
   detail,
-  icon,
 }: {
   label: ReactNode
   value: ReactNode
   detail?: string
-  icon?: string
 }) {
   return (
-    <div className="flex min-w-40 items-center gap-3 rounded-md border border-neutral-700 border-t-neutral-600 bg-neutral-800 px-4 py-3 shadow-md shadow-black/40">
-      {icon && <Slot name={icon} />}
-      <div>
-        <div className="text-xs text-neutral-400">{label}</div>
-        <div className="font-display text-2xl leading-tight font-bold">{value}</div>
-        {detail && <div className="text-xs text-neutral-400">{detail}</div>}
-      </div>
+    <div>
+      <div className="text-xs text-neutral-400">{label}</div>
+      <div className="text-2xl font-semibold tracking-tight tabular-nums">{value}</div>
+      {detail && <div className="text-xs text-neutral-400">{detail}</div>}
     </div>
   )
 }
@@ -420,16 +415,11 @@ export function Panel({
   className?: string
 }) {
   return (
-    <section
-      className={clsx(
-        'mb-4 rounded-md border border-neutral-700 border-t-neutral-600 bg-neutral-800 p-4 shadow-lg shadow-black/40',
-        className
-      )}
-    >
+    <section className={clsx('mb-4 min-w-0 rounded-lg bg-neutral-900 p-5', className)}>
       {title && (
         <header className="mb-3 flex items-center gap-2">
           {icon}
-          <h3 className="font-display text-base font-semibold tracking-wide">{title}</h3>
+          <h3 className="text-sm font-semibold">{title}</h3>
           <div className="ml-auto">{actions}</div>
         </header>
       )}
@@ -448,9 +438,9 @@ export function PageHeader({
   children?: ReactNode
 }) {
   return (
-    <header className="mb-5 flex flex-wrap items-end gap-4">
+    <header className="mb-6 flex flex-wrap items-center gap-4">
       <div>
-        <h2 className="font-display text-3xl font-bold">{title}</h2>
+        <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
         <p className="text-neutral-400">{description}</p>
       </div>
       <div className="ml-auto">{children}</div>
@@ -475,12 +465,20 @@ export function Field({
   )
 }
 
-export function Button({ className, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+/** `quiet` is for actions that repeat, like one per table row. */
+export function Button({
+  className,
+  quiet,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { quiet?: boolean }) {
   return (
     <button
       {...props}
       className={clsx(
-        'inline-flex cursor-pointer items-center gap-1.5 rounded-sm bg-amber-500 px-4 py-1.5 font-semibold text-neutral-950 shadow-md shadow-black/40 transition hover:bg-amber-400 hover:transition-none active:translate-y-px disabled:cursor-default disabled:opacity-50',
+        'inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3.5 py-1.5 font-medium transition hover:transition-none disabled:cursor-default disabled:opacity-50',
+        quiet
+          ? 'bg-neutral-800 text-neutral-200 hover:bg-neutral-700'
+          : 'bg-amber-500 text-neutral-950 hover:bg-amber-400',
         className
       )}
     />
@@ -492,7 +490,7 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
     <input
       {...props}
       className={clsx(
-        'rounded-sm border border-neutral-700 bg-neutral-950 px-2 py-1.5 text-sm text-neutral-100 shadow-inner shadow-black outline-none focus:border-amber-500',
+        'rounded-md bg-neutral-800 px-2.5 py-1.5 text-sm text-neutral-100 outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-60',
         className
       )}
     />
@@ -504,7 +502,7 @@ export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectE
     <select
       {...props}
       className={clsx(
-        'rounded-sm border border-neutral-700 bg-neutral-950 px-2 py-1.5 text-sm text-neutral-100 shadow-inner shadow-black outline-none focus:border-amber-500',
+        'rounded-md bg-neutral-800 px-2.5 py-1.5 text-sm text-neutral-100 outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-60',
         className
       )}
     />
@@ -585,7 +583,7 @@ export function MapCanvas({
           height={height}
           ref={zoom.containerRef}
           className={clsx(
-            'touch-none rounded-sm bg-neutral-950 shadow-inner shadow-black',
+            'touch-none rounded-md bg-neutral-950',
             zoom.isDragging ? 'cursor-grabbing' : 'cursor-grab'
           )}
           onPointerDown={zoom.dragStart}
@@ -603,8 +601,10 @@ export function MapCanvas({
 
 export function Table({ children }: { children: ReactNode }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-sm">{children}</table>
+    <div className="-mx-2 overflow-x-auto">
+      <table className="w-full border-collapse text-sm [&_tbody_tr]:hover:bg-neutral-800/40">
+        {children}
+      </table>
     </div>
   )
 }
@@ -661,7 +661,7 @@ export function DataTable<TData extends RowData>({
                       type="button"
                       onClick={column.getToggleSortingHandler()}
                       className={clsx(
-                        'group inline-flex cursor-pointer items-center gap-1 transition hover:text-neutral-100 hover:transition-none',
+                        'group inline-flex cursor-pointer items-center gap-1 align-middle transition hover:text-neutral-100 hover:transition-none',
                         numeric && 'flex-row-reverse',
                         sorted && 'text-amber-400'
                       )}
@@ -739,8 +739,8 @@ export function Td({
     <td
       title={title}
       className={clsx(
-        'border-b border-neutral-700/60 px-2 py-1.5 align-middle',
-        numeric && 'text-right tabular-nums',
+        'border-t border-neutral-800 px-2 py-2 align-middle',
+        numeric && 'text-right whitespace-nowrap tabular-nums',
         className
       )}
     >

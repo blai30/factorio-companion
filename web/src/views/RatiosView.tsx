@@ -62,11 +62,7 @@ function FlowDiagram({ flows, width }: { flows: Flow[]; width: number }) {
   const margin = 150
 
   return (
-    <svg
-      width={width}
-      height={height}
-      className="rounded-sm bg-neutral-950 shadow-inner shadow-black"
-    >
+    <svg width={width} height={height}>
       <Sankey<NodeDatum, LinkDatum>
         root={graph}
         nodeId={(node) => node.id}
@@ -136,24 +132,23 @@ function Results({ result }: { result: SolveResult }) {
   const [target] = Object.keys(result.targets_per_min)
   return (
     <>
-      <div className="mb-5 flex flex-wrap gap-3">
+      <div className="mb-8 flex flex-wrap gap-x-10 gap-y-4">
         {target && (
           <Stat
-            label="Target"
+            label={`Target: ${pretty(target)}`}
             value={`${fmt(result.targets_per_min[target] ?? 0)}/min`}
-            icon={target}
           />
         )}
-        <Stat label="Machines" value={machineCount} icon="assembling-machine-3" />
-        <Stat label="Power" value={`${fmt(result.total_power_mw)} MW`} icon="steam-turbine" />
-        <Stat label="Raw inputs" value={raw.length} icon="iron-ore" />
+        <Stat label="Machines" value={machineCount} />
+        <Stat label="Power" value={`${fmt(result.total_power_mw)} MW`} />
+        <Stat label="Raw inputs" value={raw.length} />
       </div>
       {result.flows.length > 0 && (
-        <Panel title="Flow (per minute)" icon={<Workflow className="size-4 text-amber-500" />}>
+        <Panel title="Flow (per minute)" icon={<Workflow className="size-4 text-neutral-400" />}>
           <Responsive>{(width) => <FlowDiagram flows={result.flows} width={width} />}</Responsive>
         </Panel>
       )}
-      <Panel title="Machines" icon={<Table2 className="size-4 text-amber-500" />}>
+      <Panel title="Machines" icon={<Table2 className="size-4 text-neutral-400" />}>
         <Table>
           <thead>
             <tr>
@@ -203,7 +198,7 @@ function Results({ result }: { result: SolveResult }) {
         </Table>
       </Panel>
       {raw.length > 0 && (
-        <Panel title="Raw inputs" icon={<Pickaxe className="size-4 text-amber-500" />}>
+        <Panel title="Raw inputs" icon={<Pickaxe className="size-4 text-neutral-400" />}>
           <div className="mb-3">
             {raw.map(([item, rate]) => (
               <Chip key={item}>

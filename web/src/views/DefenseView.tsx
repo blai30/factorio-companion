@@ -220,7 +220,7 @@ function MapPanel({
   return (
     <Panel
       title="Map"
-      icon={<MapIcon className="size-4 text-amber-500" />}
+      icon={<MapIcon className="size-4 text-neutral-400" />}
       actions={
         <div className="flex flex-wrap items-center gap-4">
           {LAYERS.map((layer) => (
@@ -291,7 +291,7 @@ function WarningsPanel({ surface }: { surface: DefenseSurface }) {
 
 function HotSpotsPanel({ spots, onFocus }: { spots: HotSpot[]; onFocus: (spot: HotSpot) => void }) {
   return (
-    <Panel title="Hot spots" icon={<MapPin className="size-4 text-amber-500" />}>
+    <Panel title="Hot spots" icon={<MapPin className="size-4 text-neutral-400" />}>
       {spots.length === 0 ? (
         <p className="text-sm text-neutral-400">No attack evidence or turret problems found.</p>
       ) : (
@@ -343,7 +343,7 @@ function HotSpotsPanel({ spots, onFocus }: { spots: HotSpot[]; onFocus: (spot: H
 function AdvicePanel({ surface }: { surface: DefenseSurface }) {
   if (!surface.pollution) return null
   return (
-    <Panel title="Cut emissions" icon={<Leaf className="size-4 text-lime-400" />}>
+    <Panel title="Cut emissions" icon={<Leaf className="size-4 text-neutral-400" />}>
       {surface.advice.length === 0 ? (
         <p className="text-sm text-neutral-400">
           No free module slots or cleaner researched machines found for machines that emit.
@@ -431,7 +431,7 @@ function PollutionPanel({ surface }: { surface: DefenseSurface }) {
   return (
     <Panel
       title={pollutantName(pollution.pollutant)}
-      icon={<Cloud className="size-4 text-lime-400" />}
+      icon={<Cloud className="size-4 text-neutral-400" />}
     >
       <div className="grid gap-6 lg:grid-cols-3">
         <Table>
@@ -489,7 +489,7 @@ function PollutionPanel({ surface }: { surface: DefenseSurface }) {
 function TurretsPanel({ surface }: { surface: DefenseSurface }) {
   if (!armed(surface)) return null
   return (
-    <Panel title="Turrets" icon={<Shield className="size-4 text-amber-500" />}>
+    <Panel title="Turrets" icon={<Shield className="size-4 text-neutral-400" />}>
       {surface.turrets.length === 0 ? (
         <p className="text-sm text-neutral-400">No turrets on this planet.</p>
       ) : (
@@ -533,7 +533,7 @@ function TurretsPanel({ surface }: { surface: DefenseSurface }) {
 function AmmoPanel({ surface }: { surface: DefenseSurface }) {
   if (surface.ammo.length === 0) return null
   return (
-    <Panel title="Ammo" icon={<Crosshair className="size-4 text-amber-500" />}>
+    <Panel title="Ammo" icon={<Crosshair className="size-4 text-neutral-400" />}>
       <Table>
         <thead>
           <tr>
@@ -586,7 +586,7 @@ function AmmoPanel({ surface }: { surface: DefenseSurface }) {
 function SpidertronsPanel({ surface }: { surface: DefenseSurface }) {
   if (surface.spidertrons.length === 0) return null
   return (
-    <Panel title="Spidertrons" icon={<Bug className="size-4 text-amber-500" />}>
+    <Panel title="Spidertrons" icon={<Bug className="size-4 text-neutral-400" />}>
       <Table>
         <thead>
           <tr>
@@ -625,7 +625,7 @@ function ArtilleryPanel({ surface }: { surface: DefenseSurface }) {
   const { artillery, land_mines: mines } = surface
   if (!artillery && !mines) return null
   return (
-    <Panel title="Artillery and land mines" icon={<Target className="size-4 text-amber-500" />}>
+    <Panel title="Artillery and land mines" icon={<Target className="size-4 text-neutral-400" />}>
       <div className="grid gap-6 md:grid-cols-2">
         {artillery && (
           <div className="space-y-1 text-sm">
@@ -664,7 +664,7 @@ function LossesPanel({ surface }: { surface: DefenseSurface }) {
   if (!armed(surface)) return null
   const { kills } = surface
   return (
-    <Panel title="Losses" icon={<Skull className="size-4 text-rose-400" />}>
+    <Panel title="Losses" icon={<Skull className="size-4 text-neutral-400" />}>
       <p className="mb-3 text-sm text-neutral-400">
         Enemies killed: {fmt(kills.one_hour)} in the last hour, {fmt(kills.ten_hours)} in 10 hours,{' '}
         {fmt(kills.fifty_hours)} in 50 hours.
@@ -722,7 +722,7 @@ function SurfaceDetail({
   const lost = surface.losses.reduce((sum, row) => sum + row.ten_hours, 0)
   return (
     <>
-      <div className="mb-3 flex flex-wrap gap-3">
+      <div className="mb-6 flex flex-wrap gap-x-10 gap-y-4">
         <Stat label="Evolution" value={surface.evolution.toFixed(2)} />
         {pollution && (
           <Stat
@@ -826,10 +826,10 @@ export function DefenseView({ latest, options }: Props) {
                   type="button"
                   onClick={() => choose(surface.surface)}
                   className={clsx(
-                    'cursor-pointer rounded-sm px-3 py-1 ring-1 transition hover:transition-none',
+                    'cursor-pointer rounded-md px-3 py-1 transition hover:transition-none',
                     surface.surface === current.surface
-                      ? 'bg-neutral-800 text-amber-400 ring-amber-500/60'
-                      : 'text-neutral-300 ring-neutral-700 hover:bg-neutral-800'
+                      ? 'bg-neutral-800 text-neutral-100'
+                      : 'text-neutral-400 hover:text-neutral-100'
                   )}
                 >
                   <Named name={surface.surface} />

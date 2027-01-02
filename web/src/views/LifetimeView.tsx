@@ -244,7 +244,7 @@ function WeaponsPanel({ weapons }: { weapons: LifetimeReport['weapons'] }) {
   const mines = weapons.land_mines
   if (weapons.rows.length === 0 && !mines && weapons.unattributed === 0) return null
   return (
-    <Panel title="Kills by weapon" icon={<Crosshair className="size-4 text-amber-500" />}>
+    <Panel title="Kills by weapon" icon={<Crosshair className="size-4 text-neutral-400" />}>
       <Table>
         <thead>
           <tr>
@@ -299,7 +299,7 @@ function WeaponsPanel({ weapons }: { weapons: LifetimeReport['weapons'] }) {
 function TopTurretsPanel({ turrets }: { turrets: LifetimeReport['weapons']['top_turrets'] }) {
   if (turrets.length === 0) return null
   return (
-    <Panel title="Top turrets" icon={<Trophy className="size-4 text-amber-500" />}>
+    <Panel title="Top turrets" icon={<Trophy className="size-4 text-neutral-400" />}>
       <Table>
         <thead>
           <tr>
@@ -331,7 +331,7 @@ function TopTurretsPanel({ turrets }: { turrets: LifetimeReport['weapons']['top_
 function PollutionPanel({ rows }: { rows: LifetimeReport['pollution'] }) {
   if (rows.length === 0) return null
   return (
-    <Panel title="Pollution" icon={<Cloud className="size-4 text-amber-500" />}>
+    <Panel title="Pollution" icon={<Cloud className="size-4 text-neutral-400" />}>
       <Table>
         <thead>
           <tr>
@@ -365,7 +365,7 @@ function Report({ report }: { report: LifetimeReport }) {
   )
   return (
     <>
-      <div className="mb-5 flex flex-wrap gap-3">
+      <div className="mb-8 flex flex-wrap gap-x-10 gap-y-4">
         <Stat label="Play time" value={formatPlayTime(report.ticks_played)} />
         <Stat label="Items produced" value={fmt(totals.items_produced)} />
         <Stat label="Items recycled" value={fmt(totals.items_recycled)} />
@@ -382,7 +382,7 @@ function Report({ report }: { report: LifetimeReport }) {
       </div>
       <TablePanel
         title="Produced and used"
-        icon={<ArrowLeftRight className="size-4 text-amber-500" />}
+        icon={<ArrowLeftRight className="size-4 text-neutral-400" />}
         columns={flowColumns}
         rows={report.flows}
         sortBy="produced"
@@ -400,7 +400,7 @@ function Report({ report }: { report: LifetimeReport }) {
       <div className="grid grid-cols-1 items-start gap-x-4 xl:grid-cols-2">
         <TablePanel
           title="Kills"
-          icon={<Swords className="size-4 text-amber-500" />}
+          icon={<Swords className="size-4 text-neutral-400" />}
           columns={killColumns}
           rows={kills}
           sortBy="count"
@@ -421,7 +421,7 @@ function Report({ report }: { report: LifetimeReport }) {
         <TopTurretsPanel turrets={report.weapons.top_turrets} />
         <TablePanel
           title="Losses"
-          icon={<Skull className="size-4 text-rose-400" />}
+          icon={<Skull className="size-4 text-neutral-400" />}
           columns={lostColumns}
           rows={report.lost}
           sortBy="count"
@@ -429,14 +429,14 @@ function Report({ report }: { report: LifetimeReport }) {
         />
         <TablePanel
           title="Built and mined"
-          icon={<Hammer className="size-4 text-amber-500" />}
+          icon={<Hammer className="size-4 text-neutral-400" />}
           columns={buildingColumns}
           rows={report.building}
           sortBy="built"
         />
         <TablePanel
           title="Recycled"
-          icon={<Recycle className="size-4 text-amber-500" />}
+          icon={<Recycle className="size-4 text-neutral-400" />}
           columns={recycledColumns}
           rows={report.recycled.rows}
           sortBy="count"
@@ -448,14 +448,14 @@ function Report({ report }: { report: LifetimeReport }) {
         />
         <TablePanel
           title="Oddities"
-          icon={<Sparkles className="size-4 text-amber-500" />}
+          icon={<Sparkles className="size-4 text-neutral-400" />}
           columns={flowColumns}
           rows={report.notable}
           sortBy="used"
         />
         <TablePanel
           title="Rocket cargo (whole save)"
-          icon={<Rocket className="size-4 text-amber-500" />}
+          icon={<Rocket className="size-4 text-neutral-400" />}
           columns={cargoColumns}
           rows={rockets.cargo}
           sortBy="count"

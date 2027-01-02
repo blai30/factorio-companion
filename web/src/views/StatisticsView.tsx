@@ -42,7 +42,7 @@ export function WindowPicker({
     <div
       role="radiogroup"
       aria-label="Time window"
-      className="inline-flex overflow-hidden rounded-sm border border-neutral-700 bg-neutral-950"
+      className="inline-flex flex-wrap rounded-lg bg-neutral-900 p-0.5"
     >
       {HISTORY_WINDOWS.map((window) => (
         <button
@@ -52,10 +52,10 @@ export function WindowPicker({
           aria-checked={value === window}
           onClick={() => onChange(window)}
           className={clsx(
-            'cursor-pointer px-3 py-1.5 text-xs font-semibold tabular-nums transition hover:transition-none',
+            'cursor-pointer rounded-md px-3 py-1 text-xs font-medium tabular-nums transition hover:transition-none',
             value === window
-              ? 'bg-amber-500 text-neutral-950'
-              : 'text-neutral-300 hover:bg-neutral-800'
+              ? 'bg-neutral-700 text-neutral-100'
+              : 'text-neutral-400 hover:text-neutral-100'
           )}
         >
           {window}
@@ -83,7 +83,7 @@ function ItemCharts({
       <div className="mb-3">
         <ChartLegend keys={keys} color={color} variant="line" />
       </div>
-      <div className={clsx('grid gap-4', !compact && 'xl:grid-cols-2')}>
+      <div className={clsx('grid grid-cols-1 gap-4', !compact && 'xl:grid-cols-2')}>
         <div>
           <h4 className="mb-2 text-xs text-neutral-400">Produced per minute</h4>
           <TimeChart
@@ -178,14 +178,14 @@ export function ItemTrendPanel({
   return (
     <Panel
       title={compact ? 'Production trend' : 'Items and fluids'}
-      icon={<Factory className="size-4 text-amber-500" />}
+      icon={<Factory className="size-4 text-neutral-400" />}
     >
       {onNamesChange && (
         <form onSubmit={add} className="mb-4 flex flex-wrap items-center gap-2">
           {shown.map((name) => (
             <span
               key={name}
-              className="inline-flex items-center gap-1.5 rounded-sm bg-neutral-900 py-1 pr-1 pl-2 text-xs ring-1 ring-neutral-700"
+              className="inline-flex items-center gap-1.5 rounded-md bg-neutral-800 py-1 pr-1 pl-2 text-xs"
             >
               <Named name={name} />
               <button
@@ -279,7 +279,7 @@ function PowerCharts({
   const toSeries = (rows: PowerSeries[]) =>
     rows.map((row) => ({ key: row.name, values: row.watts }))
   return (
-    <div className={clsx('grid gap-4', !compact && 'xl:grid-cols-2')}>
+    <div className={clsx('grid grid-cols-1 gap-4', !compact && 'xl:grid-cols-2')}>
       <div>
         <h4 className="mb-2 text-xs text-neutral-400">Generation by source</h4>
         <div className="mb-3">
@@ -344,7 +344,7 @@ export function PowerTrendPanel({
   return (
     <Panel
       title={data ? `Electricity on ${pretty(data.surface)}` : 'Electricity'}
-      icon={<Zap className="size-4 text-amber-500" />}
+      icon={<Zap className="size-4 text-neutral-400" />}
       actions={
         onSurfaceChange && (
           <Select

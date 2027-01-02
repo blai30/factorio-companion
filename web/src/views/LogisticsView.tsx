@@ -81,29 +81,25 @@ function NetworkCard({ network }: { network: LogisticNetwork }) {
   return (
     <Panel
       title={`${pretty(network.surface)} #${network.network_id}`}
-      icon={<Bot className="size-4 text-amber-500" />}
+      icon={<Bot className="size-4 text-neutral-400" />}
       actions={<Gps value={network.sample_position} />}
     >
-      <div className="mb-3 flex flex-wrap gap-3">
+      <div className="mb-6 flex flex-wrap gap-x-10 gap-y-4">
         <Stat
           label="Logistic robots free"
           value={`${fmt(logistic.available)} / ${fmt(logistic.total)}`}
-          icon="logistic-robot"
         />
         <Stat
           label="Construction robots free"
           value={`${fmt(construction.available)} / ${fmt(construction.total)}`}
-          icon="construction-robot"
         />
         <Stat
           label="Charging / waiting"
           value={`${fmt(charging.charging)} / ${fmt(charging.waiting)}`}
-          icon="roboport"
         />
         <Stat
           label="Storage slots free"
           value={`${fmt(storage.free_slots)} / ${fmt(storage.slots)}`}
-          icon="storage-chest"
         />
       </div>
       {logistic.total > 0 && (
@@ -214,7 +210,7 @@ export function LogisticsView({ latest, options }: Props) {
                 ? `Unfulfilled requests (top ${report.unfulfilled.length} of ${total})`
                 : 'Unfulfilled requests'
             }
-            icon={<PackageX className="size-4 text-amber-500" />}
+            icon={<PackageX className="size-4 text-neutral-400" />}
           >
             {report.unfulfilled.length === 0 ? (
               <p className="text-neutral-400">Every request is being filled.</p>
@@ -265,7 +261,7 @@ export function LogisticsView({ latest, options }: Props) {
           {mobileNetworks.length > 0 && (
             <Panel
               title={`Personal roboports (${mobileNetworks.length})`}
-              icon={<Bot className="size-4 text-amber-500" />}
+              icon={<Bot className="size-4 text-neutral-400" />}
             >
               <Table>
                 <thead>

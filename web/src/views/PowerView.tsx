@@ -163,7 +163,7 @@ function NetworksTable({ networks }: { networks: PowerNetwork[] }) {
               </tr>
               {expanded && (
                 <tr>
-                  <td colSpan={8} className="border-b border-neutral-700/60 px-2 pt-1 pb-3">
+                  <td colSpan={8} className="px-2 pt-1 pb-4">
                     <div className="grid gap-6 md:grid-cols-2">
                       <EntryList title="Top consumers" entries={network.top_consumers} />
                       <EntryList title="Top producers" entries={network.top_producers} />
@@ -230,10 +230,10 @@ export function PowerView({ latest, options, reloads }: Props) {
       ) : (
         <>
           <Updated at={latest.at} />
-          <div className="mb-5 flex flex-wrap gap-3">
-            <Stat label="Usage" value={fmtWatts(usage)} icon="steam-turbine" />
-            <Stat label="Capacity" value={fmtWatts(capacity)} icon="steam-engine" />
-            <Stat label="Networks" value={networks.length} icon="medium-electric-pole" />
+          <div className="mb-8 flex flex-wrap gap-x-10 gap-y-4">
+            <Stat label="Usage" value={fmtWatts(usage)} />
+            <Stat label="Capacity" value={fmtWatts(capacity)} />
+            <Stat label="Networks" value={networks.length} />
             <Stat
               label="With warnings"
               value={<span className={warned > 0 ? 'text-rose-400' : undefined}>{warned}</span>}
@@ -248,7 +248,7 @@ export function PowerView({ latest, options, reloads }: Props) {
           {networks.length === 0 ? (
             <Empty>No electric networks.</Empty>
           ) : (
-            <Panel title="Networks" icon={<Zap className="size-4 text-amber-500" />}>
+            <Panel title="Networks" icon={<Zap className="size-4 text-neutral-400" />}>
               <NetworksTable networks={networks} />
             </Panel>
           )}
