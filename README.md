@@ -115,13 +115,17 @@ Items, machines, planets, signals, and technologies show their in-game icons and
 
 Ask the agent to "open the dashboard" to get the link from `open_dashboard`.
 
-|                                                                     |                                                                             |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| ![Statistics](docs/screenshots/statistics.png) Statistics           | ![Production chain](docs/screenshots/production-chain.png) Production chain |
-| ![Machines](docs/screenshots/machines.png) Machines                 | ![Logistics](docs/screenshots/logistics.png) Logistics                      |
-| ![Space platforms](docs/screenshots/platforms.png) Space platforms  | ![Trains](docs/screenshots/trains.png) Trains                               |
-| ![Belts](docs/screenshots/belts.png) Belts                          | ![Status map](docs/screenshots/map.png) Status map                          |
-| ![Circuit networks](docs/screenshots/circuits.png) Circuit networks | ![Achievements](docs/screenshots/achievements.png) Achievements             |
+|                                                                             |                                                                    |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| ![Statistics](docs/screenshots/statistics.png) Statistics                   | ![Lifetime stats](docs/screenshots/lifetime.png) Lifetime stats    |
+| ![Achievements](docs/screenshots/achievements.png) Achievements             | ![Bottleneck](docs/screenshots/bottleneck.png) Bottleneck          |
+| ![Production chain](docs/screenshots/production-chain.png) Production chain | ![Machines](docs/screenshots/machines.png) Machines                |
+| ![Quality](docs/screenshots/quality.png) Quality                            | ![Research](docs/screenshots/research.png) Research                |
+| ![Power](docs/screenshots/power.png) Power                                  | ![Logistics](docs/screenshots/logistics.png) Logistics             |
+| ![Belts](docs/screenshots/belts.png) Belts                                  | ![Trains](docs/screenshots/trains.png) Trains                      |
+| ![Circuit networks](docs/screenshots/circuits.png) Circuit networks         | ![Status map](docs/screenshots/map.png) Status map                 |
+| ![Defense](docs/screenshots/defense.png) Defense                            | ![Space platforms](docs/screenshots/platforms.png) Space platforms |
+| ![Settings](docs/screenshots/settings.png) Settings                         |                                                                    |
 
 ## Tools
 
