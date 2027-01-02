@@ -10,6 +10,7 @@ import {
   FlaskConical,
   Gauge,
   Gem,
+  History,
   LayoutDashboard,
   LoaderCircle,
   Map as MapIcon,
@@ -30,6 +31,7 @@ import { BeltsView } from '@/views/BeltsView.tsx'
 import { BottleneckView } from '@/views/BottleneckView.tsx'
 import { CircuitsView } from '@/views/CircuitsView.tsx'
 import { DefenseView } from '@/views/DefenseView.tsx'
+import { LifetimeView } from '@/views/LifetimeView.tsx'
 import { LogisticsView } from '@/views/LogisticsView.tsx'
 import { MachinesView } from '@/views/MachinesView.tsx'
 import { MapView } from '@/views/MapView.tsx'
@@ -46,6 +48,7 @@ import { TrainsView } from '@/views/TrainsView.tsx'
 const ROUTES = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'statistics', label: 'Statistics', icon: ChartLine },
+  { id: 'lifetime', label: 'Lifetime stats', icon: History },
   { id: 'power', label: 'Power', icon: Zap },
   { id: 'research', label: 'Research', icon: FlaskConical },
   { id: 'bottleneck', label: 'Bottleneck', icon: Crosshair },
@@ -82,6 +85,7 @@ function useRoute(): Route {
 // Pages that show an agent result, keyed by route. The API path matches the key.
 // Belts are left out: sampling advances the shared copy, so it only runs when someone asks.
 const RERUN: Partial<Record<Route, keyof Latest>> = {
+  lifetime: 'lifetime',
   ratios: 'ratios',
   machines: 'machines',
   power: 'power',
@@ -217,6 +221,7 @@ export function App() {
       <main className="min-w-0 flex-1 p-6">
         {route === 'overview' && <OverviewView key={reloads} />}
         {route === 'statistics' && <StatisticsView options={options} reloads={reloads} />}
+        {route === 'lifetime' && <LifetimeView latest={latest.lifetime} options={options} />}
         {route === 'power' && (
           <PowerView latest={latest.power} options={options} reloads={reloads} />
         )}

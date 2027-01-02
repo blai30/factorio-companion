@@ -24,6 +24,7 @@ import {
   writeUserSettings,
 } from './config.ts'
 import { buildDefenseReport, type RawDefenseReport } from './defense.ts'
+import { buildLifetimeReport, type RawLifetimeReport } from './lifetime.ts'
 import { type AchievementText, gameLanguage, loadAchievementText } from './locale.ts'
 import { buildLogisticsReport, type RawLogisticsReport } from './logistics.ts'
 import { buildPlatformsReport, type RawPlatformsReport } from './platforms.ts'
@@ -38,6 +39,7 @@ import {
   type CircuitReport,
   type DefenseReport,
   type GameStatus,
+  type LifetimeReport,
   type LogisticsReport,
   type MachineGroup,
   type MachineSetup,
@@ -90,6 +92,7 @@ export type Latest = {
   bottleneck?: { request: Record<string, unknown>; result: BottleneckReport; at: number }
   quality?: { request: Record<string, unknown>; result: QualityReport; at: number }
   defense?: { request: Record<string, unknown>; result: DefenseReport; at: number }
+  lifetime?: { request: Record<string, unknown>; result: LifetimeReport; at: number }
   achievements?: { request: Record<string, unknown>; result: AchievementsReport; at: number }
 }
 
@@ -359,6 +362,13 @@ export class GameService {
       throw new UserError(`${surface} has no enemies and no pollution.`)
     }
     this.remember('defense', { request: args, result: report, at: Date.now() })
+    return { ...report, _source: raw._source }
+  }
+
+  async lifetime(args: Record<string, unknown>) {
+    const raw = await this.call('lifetime', args)
+    const report = buildLifetimeReport(raw as unknown as RawLifetimeReport)
+    this.remember('lifetime', { request: args, result: report, at: Date.now() })
     return { ...report, _source: raw._source }
   }
 

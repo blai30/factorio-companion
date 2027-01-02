@@ -6,6 +6,7 @@ import type {
   DefenseReport,
   HistoryWindow,
   ItemHistory,
+  LifetimeReport,
   LogisticsReport,
   MachineGroup,
   MapReport,
@@ -40,6 +41,7 @@ export type Latest = {
   bottleneck?: { request: Record<string, unknown>; result: BottleneckReport; at: number }
   quality?: { request: Record<string, unknown>; result: QualityReport; at: number }
   defense?: { request: Record<string, unknown>; result: DefenseReport; at: number }
+  lifetime?: { request: Record<string, unknown>; result: LifetimeReport; at: number }
   achievements?: { request: Record<string, unknown>; result: AchievementsReport; at: number }
 }
 

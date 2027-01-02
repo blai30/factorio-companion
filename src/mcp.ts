@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { filterAchievements } from './achievements.ts'
 import { APP_VERSION } from './config.ts'
+import { trimLifetimeReport } from './lifetime.ts'
 import { type GameService, UserError } from './service.ts'
 import { ACHIEVEMENT_STATUSES, HISTORY_WINDOWS } from './shared/types.ts'
 
@@ -45,8 +46,10 @@ Typical workflow:
 13. Defense and pollution: get_defense covers attacks and what drives them: evolution, pollution or spores reaching
    spawners, where to cut emissions, turrets, spidertrons, artillery, and land mines (empty, unpowered, weak ammo by
    real damage against the local enemies, resisted damage types), losses, and attack hot spots.
+14. Lifetime totals: get_lifetime_stats answers "how many X have I made/used/killed/built/lost in this save". Use
+   get_production_stats for current rates.
 
-Visual dashboard: results of calculate_ratios, find_bottleneck, get_quality, get_defense, find_machines, inspect_circuit_network, get_logistics, get_space_platforms, get_trains, get_belt_flow and show_area_map are
+Visual dashboard: results of calculate_ratios, find_bottleneck, get_quality, get_defense, get_lifetime_stats, find_machines, inspect_circuit_network, get_logistics, get_space_platforms, get_trains, get_belt_flow and show_area_map are
 also drawn in a local web dashboard (production flow diagram, machine status heatmap, circuit graph). Call
 open_dashboard to get its URL and share it with the user when a picture would help.
 Positions are shown as [gps=x,y,surface] strings which the user can paste into Factorio chat to ping the spot.
@@ -474,6 +477,35 @@ The surface map is only drawn in the dashboard.`,
   )
 
   server.registerTool(
+    'get_lifetime_stats',
+    {
+      description: `Totals since the save started, for every surface (or one). totals: items produced, enemies killed, asteroids
+destroyed, entities built, mined, and lost. flows: items and fluids produced and used (used is everything consumed, so
+ammo counts both firing and crafting). kills: by enemy type, asteroids, nature (trees, rocks), and other. weapons:
+kills and damage per turret type and trains. The game only keeps those on standing turrets and existing trains, and
+unattributed is the rest (mines, grenades, spidertrons, players, destroyed turrets). It can't say which weapon killed
+which enemy. lost: own entities destroyed. building: built and mined per entity. rockets: launches and cargo (always the
+whole save). notable: atomic bombs, grenades, fish, eggs, etc. pollution: emitted and absorbed per planet. The game doesn't
+record player deaths, eggs hatched, or distance traveled by trains. Also shown in the dashboard.`,
+      inputSchema: {
+        surface: z.string().optional().describe('Only this surface. Default: every surface.'),
+        items: z
+          .array(z.string())
+          .optional()
+          .describe(
+            'Only these items/fluids in flows (internal names). Default: the most produced.'
+          ),
+        limit: z.number().int().min(1).default(30).describe('Rows per list. Totals are never cut.'),
+      },
+    },
+    ({ items, limit, ...args }) =>
+      wrap(async () => {
+        const { _source, ...report } = await service.lifetime(args)
+        return { ...trimLifetimeReport(report, limit, items), _source }
+      })
+  )
+
+  server.registerTool(
     'get_achievements',
     {
       description: `Achievements: unlocked state and unlock date (from Steam's local cache), progress toward counters (from
@@ -865,7 +897,7 @@ machines needed for a target, and power. Handy for 'is it better to use prod mod
   server.registerTool(
     'open_dashboard',
     {
-      description: `Get the URL of the local visual dashboard (save overview, power networks, research planner, quality overview, defense and pollution, achievements, production flow diagrams, machine status heatmaps,
+      description: `Get the URL of the local visual dashboard (save overview, power networks, research planner, quality overview, defense and pollution, lifetime stats, achievements, production flow diagrams, machine status heatmaps,
 logistic networks, space platforms, trains, belt flow, circuit network graphs, ratio calculator). Share it with the user when a visual would help; it updates live as you call tools.`,
     },
     () =>
@@ -874,6 +906,7 @@ logistic networks, space platforms, trains, belt flow, circuit network graphs, r
         views: [
           '#/overview',
           '#/statistics',
+          '#/lifetime',
           '#/power',
           '#/research',
           '#/bottleneck',

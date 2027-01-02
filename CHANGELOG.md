@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Lifetime stats page and `get_lifetime_stats` tool
+
 ## 0.6.0
 
 ### Added

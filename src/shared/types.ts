@@ -981,6 +981,54 @@ export type TrainsReport = {
   note?: string
 }
 
+export type LifetimeCount = { name: string; count: number }
+
+export type LifetimeFlow = {
+  name: string
+  kind: 'item' | 'fluid'
+  produced: number
+  /** Everything consumed: crafting ingredients, fired ammo, fuel, research, etc. */
+  used: number
+}
+
+export type LifetimeTurret = { name: string; kills: number; damage: number; gps: string }
+
+export type LifetimePollution = {
+  surface: string
+  pollutant: string
+  emitted: number
+  absorbed: number
+}
+
+/** Totals since the save started. */
+export type LifetimeReport = {
+  ticks_played: number
+  totals: {
+    items_produced: number
+    enemies_killed: number
+    asteroids_destroyed: number
+    built: number
+    mined: number
+    lost: number
+  }
+  /** Counted for the whole save, even when the report covers one surface. */
+  rockets: { launched: number; cargo: LifetimeCount[] }
+  flows: LifetimeFlow[]
+  kills: Record<'enemies' | 'asteroids' | 'nature' | 'other', LifetimeCount[]>
+  weapons: {
+    /** Only weapons still standing. Damage is null for trains. */
+    rows: { name: string; placed: number; kills: number; damage: number | null }[]
+    /** Enemy and asteroid kills no standing turret or train accounts for. */
+    unattributed: number
+    top_turrets: LifetimeTurret[]
+  }
+  lost: LifetimeCount[]
+  building: { name: string; built: number; mined: number }[]
+  /** Nukes, grenades, fish, eggs, etc. Listed even at zero. */
+  notable: LifetimeFlow[]
+  pollution: LifetimePollution[]
+}
+
 export type LaneState = 'empty' | 'backed_up' | 'at_capacity' | 'sparse' | 'flowing'
 
 export type BeltLane = {

@@ -95,6 +95,7 @@ The app serves a dashboard at http://127.0.0.1:7323. The sidebar shows the loade
 
 - Overview: play time, eSPM and SPM, planets and platforms, research, power by source, production and power graphs, top production, shortfalls, productivity research, and mods
 - Statistics: production, consumption, and electricity graphs from 5 seconds to 1000 hours (the same history as the in-game statistics windows)
+- Lifetime stats: totals since the save started for items and fluids produced and used, kills by enemy and by turret type, losses, entities built and mined, rocket cargo, and pollution
 - Power: every electric network with usage, capacity, load, accumulator charge and runtime, and lightning income on Fulgora, plus warnings for overloaded or near-capacity networks, lightning that doesn't keep up, solar that won't last the night, and draining accumulators
 - Research: queue with an ETA per tech, eSPM and SPM, lab capacity, science pack supply against what labs need (stale packs count for less), and what limits research
 - Bottleneck: why research or an item is slow, traced step by step down to the root cause (starved machines, backed-up lines, missing power, under-built steps with how many machines to add, shipping between planets, stale science packs), plus other problems found on the way
@@ -138,6 +139,7 @@ Ask the agent to "open the dashboard" to get the link from `open_dashboard`.
 | `find_bottleneck`                    | Why research or an item is slow: a chain from the target down to the root cause (no power, starved, backed up, under-built with machines to add, shipping between surfaces, stale science packs), plus other problems found on the way                                          |
 | `get_quality`                        | Quality sources with odds per tier, upcycling loops (craft + recycle, self-recycling) with yield and stalls per tier, uncommon+ items held vs placed, and upgrades from idle quality machines and modules                                                                       |
 | `get_defense`                        | Enemies, evolution, pollution or spores emitted vs absorbed, spawners in the cloud, where to cut emissions, turrets, spidertrons, artillery, and land mines (empty, unpowered, weaker ammo than researched by real damage, resisted damage types), losses, and attack hot spots |
+| `get_lifetime_stats`                 | Totals since the save started: produced and used, kills by enemy and by turret type, losses, built and mined, rocket cargo, and pollution                                                                                                                                       |
 | `get_achievements`                   | Unlocked achievements, progress, and what the loaded save can still earn (with the reason when it can't)                                                                                                                                                                        |
 | `get_logistics`                      | Logistic robot networks: robots, charging queues, storage, and requests robots haven't filled, each with a likely cause                                                                                                                                                         |
 | `get_space_platforms`                | Space platforms: state, route, speed, schedule, hub requests waiting on rockets, thrusters and fuel, asteroid chunks, turret ammo, and flagged problems                                                                                                                         |
@@ -239,6 +241,7 @@ Layout:
 - `src/icons.ts`: finds in-game icons in the Factorio install by name
 - `src/locale.ts`: reads in-game display names from the Factorio install
 - `src/achievements.ts`: achievement statuses and eligibility rules
+- `src/lifetime.ts`: lifetime totals, kill categories, and kills per weapon
 - `src/account.ts`, `src/achievements-dat.ts`, `src/steam-stats.ts`: find and parse `achievements.dat` and Steam's achievement cache (read-only)
 - `src/shared/types.ts`: types shared with the frontend
 - `scripts/package.ts`: builds the release folder
