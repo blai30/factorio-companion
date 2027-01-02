@@ -1,10 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 ### Added
 
 - Lifetime stats page and `get_lifetime_stats` tool
+
+### Fixed
+
+- Missing icons for worms and pentapods
 
 ## 0.6.0
 
