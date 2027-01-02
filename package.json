@@ -1,6 +1,6 @@
 {
   "name": "factorio-companion",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
   "description": "Companion app with a dashboard and MCP server for analyzing your Factorio game (production, ratios, circuits) without mods",
   "keywords": [
