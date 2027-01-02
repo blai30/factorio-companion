@@ -16,6 +16,8 @@ function fakeDataDir() {
     'base/graphics/icons/fluid/barreling/empty-barrel.png',
     'space-age/graphics/icons/foundry.png',
     'base/graphics/icons/signal/signal_A.png',
+    'base/graphics/icons/small-worm.png',
+    'space-age/graphics/icons/small-wriggler-premature.png',
     'base/graphics/technology/mining-productivity.png',
     'base/graphics/technology/inserter-capacity.png',
     'base/graphics/technology/weapon-shooting-speed-2.png',
@@ -40,6 +42,17 @@ describe('IconIndex', () => {
 
   it("prefers the later-loaded mod's icon", () => {
     assert.equal(icons.find('foundry'), path.join(root, 'space-age/graphics/icons/foundry.png'))
+  })
+
+  it('resolves worms and pentapods', () => {
+    assert.equal(
+      icons.find('small-worm-turret'),
+      path.join(root, 'base/graphics/icons/small-worm.png')
+    )
+    assert.equal(
+      icons.find('small-wriggler-pentapod-premature'),
+      path.join(root, 'space-age/graphics/icons/small-wriggler-premature.png')
+    )
   })
 
   it('resolves renamed icons and filled barrels', () => {

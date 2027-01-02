@@ -84,7 +84,12 @@ export class IconIndex {
   /** Path of the icon for an item, fluid, entity, recipe, planet or signal name, or null if there isn't one. */
   find(name: string): string | null {
     const files = this.index('icons')
-    const alias = ALIASES[name] ?? (name.endsWith('-barrel') ? 'empty-barrel' : name)
+    const alias =
+      ALIASES[name] ??
+      (name.endsWith('-barrel')
+        ? 'empty-barrel'
+        : // Enemy files leave these out: small-worm.png, small-wriggler-premature.png.
+          name.replace('-worm-turret', '-worm').replace('-pentapod', ''))
     // Virtual signal files use an underscore: signal-A -> signal_A.png, signal-each -> signal_each.png.
     return files.get(alias) ?? files.get(alias.replace(/^signal-/, 'signal_')) ?? null
   }
