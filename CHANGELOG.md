@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Quality on Lifetime stats
+- Search and filters on the Lifetime stats tables
+- Items recycled
+- Player deaths
+- Land mines exploded and destroyed
+
+### Fixed
+
+- Exploded land mines listed as kills
+- `get_lifetime_stats` saying player deaths aren't recorded
+
 ## 0.7.0
 
 ### Added

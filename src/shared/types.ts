@@ -981,17 +981,19 @@ export type TrainsReport = {
   note?: string
 }
 
-export type LifetimeCount = { name: string; count: number }
+/** Quality is left out when it's normal, or when the game doesn't record it. */
+export type LifetimeName = { name: string; quality?: string }
 
-export type LifetimeFlow = {
-  name: string
+export type LifetimeCount = LifetimeName & { count: number }
+
+export type LifetimeFlow = LifetimeName & {
   kind: 'item' | 'fluid'
   produced: number
   /** Everything consumed: crafting ingredients, fired ammo, fuel, research, etc. */
   used: number
 }
 
-export type LifetimeTurret = { name: string; kills: number; damage: number; gps: string }
+export type LifetimeTurret = LifetimeName & { kills: number; damage: number; gps: string }
 
 export type LifetimePollution = {
   surface: string
@@ -1005,8 +1007,10 @@ export type LifetimeReport = {
   ticks_played: number
   totals: {
     items_produced: number
+    items_recycled: number
     enemies_killed: number
     asteroids_destroyed: number
+    player_deaths: number
     built: number
     mined: number
     lost: number
@@ -1014,16 +1018,25 @@ export type LifetimeReport = {
   /** Counted for the whole save, even when the report covers one surface. */
   rockets: { launched: number; cargo: LifetimeCount[] }
   flows: LifetimeFlow[]
+  /** From standing recyclers only. Removed ones aren't counted. */
+  recycled: {
+    /** By what each recycler is set to now. */
+    rows: { name: string; machines: number; count: number }[]
+    /** Items the same recyclers took before. The game doesn't record which. */
+    earlier: number
+  }
   kills: Record<'enemies' | 'asteroids' | 'nature' | 'other', LifetimeCount[]>
   weapons: {
     /** Only weapons still standing. Damage is null for trains. */
-    rows: { name: string; placed: number; kills: number; damage: number | null }[]
+    rows: (LifetimeName & { placed: number; kills: number; damage: number | null })[]
+    /** The game doesn't record what mines kill. Null without any mines. */
+    land_mines: { placed: number; exploded: number; destroyed: number } | null
     /** Enemy and asteroid kills no standing turret or train accounts for. */
     unattributed: number
     top_turrets: LifetimeTurret[]
   }
   lost: LifetimeCount[]
-  building: { name: string; built: number; mined: number }[]
+  building: (LifetimeName & { built: number; mined: number })[]
   /** Nukes, grenades, fish, eggs, etc. Listed even at zero. */
   notable: LifetimeFlow[]
   pollution: LifetimePollution[]

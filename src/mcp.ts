@@ -479,14 +479,17 @@ The surface map is only drawn in the dashboard.`,
   server.registerTool(
     'get_lifetime_stats',
     {
-      description: `Totals since the save started, for every surface (or one). totals: items produced, enemies killed, asteroids
-destroyed, entities built, mined, and lost. flows: items and fluids produced and used (used is everything consumed, so
-ammo counts both firing and crafting). kills: by enemy type, asteroids, nature (trees, rocks), and other. weapons:
-kills and damage per turret type and trains. The game only keeps those on standing turrets and existing trains, and
-unattributed is the rest (mines, grenades, spidertrons, players, destroyed turrets). It can't say which weapon killed
-which enemy. lost: own entities destroyed. building: built and mined per entity. rockets: launches and cargo (always the
-whole save). notable: atomic bombs, grenades, fish, eggs, etc. pollution: emitted and absorbed per planet. The game doesn't
-record player deaths, eggs hatched, or distance traveled by trains. Also shown in the dashboard.`,
+      description: `Totals since the save started, for every surface (or one). Rows are split by quality (no quality field means
+normal). totals: items produced and recycled, enemies killed, asteroids destroyed, player deaths, entities built, mined,
+and lost. flows: items and fluids produced and used (used is everything consumed, so ammo counts both firing and
+crafting). recycled: items recycled, by what each standing recycler is set to now, plus earlier (unknown items the same recyclers
+took before). It's an estimate, and removed recyclers aren't counted. kills: by enemy type, asteroids, nature (trees, rocks), and other. weapons: kills and damage per turret type and
+trains. The game only keeps those on standing turrets and existing trains, and unattributed is the rest (mines, grenades,
+spidertrons, players, destroyed turrets). It can't say which weapon killed which enemy. land_mines: placed now, exploded,
+and destroyed without exploding. Kills by mines aren't recorded. lost: own entities destroyed. building: built and mined
+per entity. rockets: launches and cargo (always the whole save, without quality). notable: atomic bombs, grenades, fish,
+eggs, etc. pollution: emitted and absorbed per planet. The game doesn't record eggs hatched, distance traveled by trains,
+or items lost inside destroyed chests. Also shown in the dashboard.`,
       inputSchema: {
         surface: z.string().optional().describe('Only this surface. Default: every surface.'),
         items: z

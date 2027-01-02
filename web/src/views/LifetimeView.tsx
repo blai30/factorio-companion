@@ -2,6 +2,7 @@ import {
   formatPlayTime,
   type LifetimeCount,
   type LifetimeFlow,
+  type LifetimeName,
   type LifetimeReport,
 } from '@shared/types.ts'
 import {
@@ -9,6 +10,7 @@ import {
   Cloud,
   Crosshair,
   Hammer,
+  Recycle,
   Rocket,
   Search,
   Skull,
@@ -16,9 +18,9 @@ import {
   Swords,
   Trophy,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ComponentProps, type ReactNode } from 'react'
 
-import { fmt, pretty, type Latest, type Options } from '@/api.ts'
+import { fmt, pretty, withQuality, type Latest, type Options } from '@/api.ts'
 import {
   Button,
   columnHelper,
@@ -42,23 +44,29 @@ import {
 
 type Props = { latest: Latest['lifetime']; options: Options | null }
 
+type Column<Row extends LifetimeName> = ComponentProps<typeof DataTable<Row>>['columns']
+type Kill = LifetimeCount & { category: keyof LifetimeReport['kills'] }
 type Building = LifetimeReport['building'][number]
+type Recycled = LifetimeReport['recycled']['rows'][number]
 
-const KILL_GROUPS = [
-  { key: 'enemies', title: 'Enemies' },
-  { key: 'asteroids', title: 'Asteroids' },
-  { key: 'nature', title: 'Trees and rocks' },
-  { key: 'other', title: 'Other' },
-] as const
+const KILL_CATEGORIES = {
+  enemies: 'Enemies',
+  asteroids: 'Asteroids',
+  nature: 'Trees and rocks',
+  other: 'Other',
+}
+const KILL_KEYS = Object.keys(KILL_CATEGORIES) as Kill['category'][]
 
 const whole = (value: number) => Math.round(value).toLocaleString()
+
+const nameOf = (row: LifetimeName) => withQuality(row.name, row.quality)
 
 const flowColumn = columnHelper<LifetimeFlow>()
 const flowColumns = flowColumn.columns([
   flowColumn.accessor((row) => pretty(row.name), {
     id: 'name',
     header: 'Name',
-    cell: ({ row }) => <Named name={row.original.name} />,
+    cell: ({ row }) => <Named name={nameOf(row.original)} />,
   }),
   flowColumn.accessor('produced', {
     header: 'Produced',
@@ -72,12 +80,44 @@ const flowColumns = flowColumn.columns([
   }),
 ])
 
+const killColumn = columnHelper<Kill>()
+const killColumns = killColumn.columns([
+  killColumn.accessor((row) => pretty(row.name), {
+    id: 'name',
+    header: 'Name',
+    cell: ({ row }) => <Named name={nameOf(row.original)} />,
+  }),
+  killColumn.accessor((row) => KILL_CATEGORIES[row.category], { id: 'category', header: 'Type' }),
+  killColumn.accessor('count', {
+    header: 'Killed',
+    cell: ({ getValue }) => whole(getValue()),
+    meta: { numeric: true },
+  }),
+])
+
+const countColumn = columnHelper<LifetimeCount>()
+const countColumns = (header: string) =>
+  countColumn.columns([
+    countColumn.accessor((row) => pretty(row.name), {
+      id: 'name',
+      header: 'Name',
+      cell: ({ row }) => <Named name={nameOf(row.original)} />,
+    }),
+    countColumn.accessor('count', {
+      header,
+      cell: ({ getValue }) => whole(getValue()),
+      meta: { numeric: true },
+    }),
+  ])
+const lostColumns = countColumns('Lost')
+const cargoColumns = countColumns('Launched')
+
 const buildingColumn = columnHelper<Building>()
 const buildingColumns = buildingColumn.columns([
   buildingColumn.accessor((row) => pretty(row.name), {
     id: 'name',
     header: 'Entity',
-    cell: ({ row }) => <Named name={row.original.name} />,
+    cell: ({ row }) => <Named name={nameOf(row.original)} />,
   }),
   buildingColumn.accessor('built', {
     header: 'Built',
@@ -91,91 +131,118 @@ const buildingColumns = buildingColumn.columns([
   }),
 ])
 
-function CountList({ rows }: { rows: LifetimeCount[] }) {
-  return (
-    <ul className="max-h-96 divide-y divide-neutral-700/60 overflow-y-auto pr-2 scheme-dark">
-      {rows.map((row) => (
-        <li key={row.name} className="flex items-center justify-between gap-4 py-1.5">
-          <Named name={row.name} />
-          <span className="tabular-nums">{whole(row.count)}</span>
-        </li>
-      ))}
-    </ul>
-  )
-}
+const recycledColumn = columnHelper<Recycled>()
+const recycledColumns = recycledColumn.columns([
+  recycledColumn.accessor((row) => pretty(row.name), {
+    id: 'name',
+    header: 'Item',
+    cell: ({ row }) => <Named name={row.original.name} />,
+  }),
+  recycledColumn.accessor('machines', {
+    header: 'Recyclers',
+    cell: ({ getValue }) => whole(getValue()),
+    meta: { numeric: true },
+  }),
+  recycledColumn.accessor('count', {
+    header: 'Recycled',
+    cell: ({ getValue }) => whole(getValue()),
+    meta: { numeric: true },
+  }),
+])
 
-function FlowsPanel({ flows }: { flows: LifetimeFlow[] }) {
-  const [kind, setKind] = useState<LifetimeFlow['kind']>('item')
+/** A sortable table with a search box, a quality filter when rows have different qualities, and an optional extra filter. */
+function TablePanel<Row extends LifetimeName>({
+  title,
+  icon,
+  columns,
+  rows,
+  sortBy,
+  filter,
+  note,
+}: {
+  title: string
+  icon: ReactNode
+  columns: Column<Row>
+  rows: Row[]
+  sortBy: string
+  filter?: {
+    label: string
+    initial: string
+    options: { value: string; label: string }[]
+    matches: (row: Row, value: string) => boolean
+  }
+  note?: string
+}) {
   const [search, setSearch] = useState('')
+  const [quality, setQuality] = useState('')
+  const [filterValue, setFilterValue] = useState(filter?.initial ?? '')
+  const qualities = [...new Set(rows.map((row) => row.quality ?? 'normal'))]
+  // A surface change can remove the chosen options.
+  const activeQuality = qualities.includes(quality) ? quality : ''
+  const activeFilter = filter?.options.some((option) => option.value === filterValue)
+    ? filterValue
+    : (filter?.initial ?? '')
   const query = search.trim().toLowerCase()
-  const shown = flows.filter(
+  const shown = rows.filter(
     (row) =>
-      row.kind === kind &&
+      (!activeQuality || (row.quality ?? 'normal') === activeQuality) &&
+      (!filter || filter.matches(row, activeFilter)) &&
       (!query || row.name.includes(query) || pretty(row.name).toLowerCase().includes(query))
   )
   return (
-    <Panel
-      title="Produced and used"
-      icon={<ArrowLeftRight className="size-4 text-amber-500" />}
-      actions={
-        <div className="flex flex-wrap gap-2">
+    <Panel title={title} icon={icon}>
+      <div className="mb-3 flex flex-wrap gap-2">
+        <Input
+          aria-label={`Search ${title.toLowerCase()}`}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Search"
+        />
+        {filter && (
           <Select
-            aria-label="Items or fluids"
-            value={kind}
-            onChange={(event) => setKind(event.target.value as LifetimeFlow['kind'])}
+            aria-label={filter.label}
+            value={activeFilter}
+            onChange={(event) => setFilterValue(event.target.value)}
           >
-            <option value="item">Items</option>
-            <option value="fluid">Fluids</option>
+            {filter.options.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </Select>
-          <Input
-            aria-label="Search items or fluids"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search"
-          />
-        </div>
-      }
-    >
+        )}
+        {qualities.length > 1 && (
+          <Select
+            aria-label="Quality"
+            value={activeQuality}
+            onChange={(event) => setQuality(event.target.value)}
+          >
+            <option value="">Any quality</option>
+            {qualities.map((name) => (
+              <option key={name} value={name}>
+                {pretty(name)}
+              </option>
+            ))}
+          </Select>
+        )}
+      </div>
       {shown.length === 0 ? (
-        <p className="text-neutral-400">Nothing matches.</p>
+        <p className="text-neutral-400">
+          {rows.length === 0 ? 'Nothing yet.' : 'Nothing matches.'}
+        </p>
       ) : (
-        <div className="max-h-128 overflow-y-auto pr-2 scheme-dark">
-          <DataTable
-            columns={flowColumns}
-            data={shown}
-            sorting={[{ id: 'produced', desc: true }]}
-          />
+        <div className="max-h-112 overflow-y-auto pr-2 scheme-dark">
+          <DataTable columns={columns} data={shown} sorting={[{ id: sortBy, desc: true }]} />
         </div>
       )}
-      <p className="mt-2 text-sm text-neutral-400">
-        Used counts everything consumed. Ammo includes both firing and crafting.
-      </p>
-    </Panel>
-  )
-}
-
-function KillsPanel({ kills }: { kills: LifetimeReport['kills'] }) {
-  const groups = KILL_GROUPS.filter(({ key }) => kills[key].length > 0)
-  return (
-    <Panel title="Kills" icon={<Swords className="size-4 text-amber-500" />}>
-      {groups.length === 0 ? (
-        <p className="text-neutral-400">Nothing killed yet.</p>
-      ) : (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          {groups.map(({ key, title }) => (
-            <div key={key}>
-              <h4 className="mb-2 text-xs font-medium text-neutral-400">{title}</h4>
-              <CountList rows={kills[key]} />
-            </div>
-          ))}
-        </div>
-      )}
+      {note && <p className="mt-2 text-sm text-neutral-400">{note}</p>}
     </Panel>
   )
 }
 
 function WeaponsPanel({ weapons }: { weapons: LifetimeReport['weapons'] }) {
-  if (weapons.rows.length === 0 && weapons.unattributed === 0) return null
+  const mines = weapons.land_mines
+  if (weapons.rows.length === 0 && !mines && weapons.unattributed === 0) return null
   return (
     <Panel title="Kills by weapon" icon={<Crosshair className="size-4 text-amber-500" />}>
       <Table>
@@ -189,15 +256,30 @@ function WeaponsPanel({ weapons }: { weapons: LifetimeReport['weapons'] }) {
         </thead>
         <tbody>
           {weapons.rows.map((row) => (
-            <tr key={row.name}>
+            <tr key={nameOf(row)}>
               <Td>
-                <Named name={row.name} />
+                <Named name={nameOf(row)} />
               </Td>
               <Td numeric>{whole(row.placed)}</Td>
               <Td numeric>{whole(row.kills)}</Td>
               <Td numeric>{row.damage === null ? '-' : fmt(row.damage)}</Td>
             </tr>
           ))}
+          {mines && (
+            <tr>
+              <Td>
+                <Named name="land-mine" />
+                <div className="text-xs text-neutral-400">
+                  {whole(mines.exploded)} exploded, {whole(mines.destroyed)} destroyed
+                </div>
+              </Td>
+              <Td numeric>{whole(mines.placed)}</Td>
+              <Td numeric className="text-neutral-400">
+                Unknown
+              </Td>
+              <Td numeric>-</Td>
+            </tr>
+          )}
           <tr>
             <Td className="text-neutral-400">Other or unknown</Td>
             <Td numeric>-</Td>
@@ -231,41 +313,13 @@ function TopTurretsPanel({ turrets }: { turrets: LifetimeReport['weapons']['top_
           {turrets.map((turret) => (
             <tr key={turret.gps}>
               <Td>
-                <Named name={turret.name} />
+                <Named name={nameOf(turret)} />
               </Td>
               <Td>
                 <Gps value={turret.gps} />
               </Td>
               <Td numeric>{whole(turret.kills)}</Td>
               <Td numeric>{fmt(turret.damage)}</Td>
-            </tr>
-          ))}
-        </tbody>
-      </Table>
-    </Panel>
-  )
-}
-
-function NotablePanel({ rows }: { rows: LifetimeFlow[] }) {
-  if (rows.length === 0) return null
-  return (
-    <Panel title="Oddities" icon={<Sparkles className="size-4 text-amber-500" />}>
-      <Table>
-        <thead>
-          <tr>
-            <Th>Item</Th>
-            <Th numeric>Produced</Th>
-            <Th numeric>Used</Th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.name}>
-              <Td>
-                <Named name={row.name} />
-              </Td>
-              <Td numeric>{whole(row.produced)}</Td>
-              <Td numeric>{whole(row.used)}</Td>
             </tr>
           ))}
         </tbody>
@@ -306,11 +360,15 @@ function PollutionPanel({ rows }: { rows: LifetimeReport['pollution'] }) {
 
 function Report({ report }: { report: LifetimeReport }) {
   const { totals, rockets } = report
+  const kills = KILL_KEYS.flatMap((category) =>
+    report.kills[category].map((row): Kill => ({ ...row, category }))
+  )
   return (
     <>
       <div className="mb-5 flex flex-wrap gap-3">
         <Stat label="Play time" value={formatPlayTime(report.ticks_played)} />
         <Stat label="Items produced" value={fmt(totals.items_produced)} />
+        <Stat label="Items recycled" value={fmt(totals.items_recycled)} />
         <Stat label="Enemies killed" value={whole(totals.enemies_killed)} />
         <Stat label="Asteroids destroyed" value={whole(totals.asteroids_destroyed)} />
         <Stat
@@ -319,36 +377,90 @@ function Report({ report }: { report: LifetimeReport }) {
           detail={`${whole(totals.mined)} mined`}
         />
         <Stat label="Entities lost" value={whole(totals.lost)} />
+        <Stat label="Player deaths" value={whole(totals.player_deaths)} />
         <Stat label="Rockets launched" value={whole(rockets.launched)} detail="Whole save" />
       </div>
-      <FlowsPanel flows={report.flows} />
-      <KillsPanel kills={report.kills} />
+      <TablePanel
+        title="Produced and used"
+        icon={<ArrowLeftRight className="size-4 text-amber-500" />}
+        columns={flowColumns}
+        rows={report.flows}
+        sortBy="produced"
+        filter={{
+          label: 'Items or fluids',
+          initial: 'item',
+          options: [
+            { value: 'item', label: 'Items' },
+            { value: 'fluid', label: 'Fluids' },
+          ],
+          matches: (row, value) => row.kind === value,
+        }}
+        note="Used counts everything consumed. Ammo includes both firing and crafting."
+      />
       <div className="grid grid-cols-1 items-start gap-x-4 xl:grid-cols-2">
+        <TablePanel
+          title="Kills"
+          icon={<Swords className="size-4 text-amber-500" />}
+          columns={killColumns}
+          rows={kills}
+          sortBy="count"
+          filter={{
+            label: 'Type',
+            initial: '',
+            options: [
+              { value: '', label: 'Any type' },
+              ...KILL_KEYS.filter((key) => report.kills[key].length > 0).map((key) => ({
+                value: key,
+                label: KILL_CATEGORIES[key],
+              })),
+            ],
+            matches: (row, value) => !value || row.category === value,
+          }}
+        />
         <WeaponsPanel weapons={report.weapons} />
         <TopTurretsPanel turrets={report.weapons.top_turrets} />
-        <Panel title="Built and mined" icon={<Hammer className="size-4 text-amber-500" />}>
-          <div className="max-h-96 overflow-y-auto pr-2 scheme-dark">
-            <DataTable
-              columns={buildingColumns}
-              data={report.building}
-              sorting={[{ id: 'built', desc: true }]}
-            />
-          </div>
-        </Panel>
-        {report.lost.length > 0 && (
-          <Panel title="Losses" icon={<Skull className="size-4 text-rose-400" />}>
-            <CountList rows={report.lost} />
-          </Panel>
-        )}
-        <NotablePanel rows={report.notable} />
-        {rockets.cargo.length > 0 && (
-          <Panel
-            title="Rocket cargo (whole save)"
-            icon={<Rocket className="size-4 text-amber-500" />}
-          >
-            <CountList rows={rockets.cargo} />
-          </Panel>
-        )}
+        <TablePanel
+          title="Losses"
+          icon={<Skull className="size-4 text-rose-400" />}
+          columns={lostColumns}
+          rows={report.lost}
+          sortBy="count"
+          note="The game doesn't record items lost inside destroyed chests."
+        />
+        <TablePanel
+          title="Built and mined"
+          icon={<Hammer className="size-4 text-amber-500" />}
+          columns={buildingColumns}
+          rows={report.building}
+          sortBy="built"
+        />
+        <TablePanel
+          title="Recycled"
+          icon={<Recycle className="size-4 text-amber-500" />}
+          columns={recycledColumns}
+          rows={report.recycled.rows}
+          sortBy="count"
+          note={`Estimated from standing recyclers, by what each one is set to now.${
+            report.recycled.earlier > 0
+              ? ` They also took ${whole(report.recycled.earlier)} other items earlier.`
+              : ''
+          }`}
+        />
+        <TablePanel
+          title="Oddities"
+          icon={<Sparkles className="size-4 text-amber-500" />}
+          columns={flowColumns}
+          rows={report.notable}
+          sortBy="used"
+        />
+        <TablePanel
+          title="Rocket cargo (whole save)"
+          icon={<Rocket className="size-4 text-amber-500" />}
+          columns={cargoColumns}
+          rows={rockets.cargo}
+          sortBy="count"
+          note="The game doesn't record the quality of launched items."
+        />
         <PollutionPanel rows={report.pollution} />
       </div>
     </>
